@@ -96,13 +96,13 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/cli.rb:8
 class RuboCop::CLI
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:26
   def initialize; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:22
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:24
   def config_store; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:22
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:24
   def options; end
 
   # @api public
@@ -114,59 +114,59 @@ class RuboCop::CLI
   # @param args [Array<String>] command line arguments
   # @return [Integer] UNIX exit code
   #
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:41
   def run(args = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:164
   def act_on_options; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:219
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:221
   def apply_default_formatter; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:133
   def execute_runners; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:205
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:207
   def handle_editor_mode; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:209
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:211
   def handle_exiting_options; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:152
   def parallel_by_default!; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:89
   def profile_if_needed; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:233
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:235
   def report_pending_cops; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:121
   def require_gem(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:129
   def run_command(name); end
 
   # Options that decide which cops run, as opposed to how configuration is loaded.
   #
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:194
   def set_cop_selection_options_to_config_loader; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:186
   def set_options_to_config_loader; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:200
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:202
   def set_options_to_pending_cops_reporter; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:141
   def suggest_extensions; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:145
   def validate_options_vs_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli.rb:237
+  # pkg:gem/rubocop#lib/rubocop/cli.rb:239
   def warn_if_cache_root_changed(early, desired); end
 end
 
@@ -316,6 +316,44 @@ class RuboCop::CLI::Command::Base
   end
 end
 
+# Shared handling for commands that take a list of cop names.
+#
+# Validation happens here rather than during option parsing because the
+# registry is not complete until the configuration has been loaded, which
+# is also why `--only` and `--except` are validated from the runner.
+# @api private
+#
+# pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:12
+module RuboCop::CLI::Command::CopNames
+  private
+
+  # Not memoized: the MCP server lives long enough for a plugin to register
+  # a cop after a lookup has missed it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:31
+  def cop_class_for(name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:45
+  def department?(name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:49
+  def department_message(name); end
+
+  # The cops among `names` that exist, so a command can report on what it
+  # understood before {#validate_cop_names!} objects to the rest.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:17
+  def known_cop_classes(names); end
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:35
+  def unknown_cop_message(name); end
+
+  # @raise [IncorrectCopNameError] if any name is not a cop
+  #
+  # pkg:gem/rubocop#lib/rubocop/cli/command/cop_names.rb:22
+  def validate_cop_names!(names); end
+end
+
 # Run all the selected cops and report the result.
 # @api private
 #
@@ -369,6 +407,20 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/cli/command/execute_runner.rb:12
 RuboCop::CLI::Command::ExecuteRunner::INTEGRATION_FORMATTERS = T.let(T.unsafe(nil), Array)
+
+# Explains what cops do, as described by {Cop::CopExplanation}.
+# @api private
+#
+# pkg:gem/rubocop#lib/rubocop/cli/command/explain.rb:8
+class RuboCop::CLI::Command::Explain < ::RuboCop::CLI::Command::Base
+  include ::RuboCop::CLI::Command::CopNames
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/explain.rb:13
+  def initialize(env); end
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/explain.rb:19
+  def run; end
+end
 
 # Generate a .rubocop.yml file in the current directory.
 # @api private
@@ -426,87 +478,89 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:9
 class RuboCop::CLI::Command::ShowCops < ::RuboCop::CLI::Command::Base
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:24
+  include ::RuboCop::CLI::Command::CopNames
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:26
   def initialize(env); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:41
   def run; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:95
   def config_lines(cop); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:91
   def cops_of_department(cops, department); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:51
   def print_available_cops; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:74
   def print_cop_details(cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:62
   def print_cops_of_department(registry, department, show_all); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:83
   def selected_cops_of_department(cops, department); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+# pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
 class RuboCop::CLI::Command::ShowCops::ExactMatcher < ::Struct
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:13
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:15
   def match?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
   def pattern; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
   def pattern=(_); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
     def [](*_arg0); end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
     def inspect; end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
     def keyword_init?; end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
     def members; end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:12
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:14
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+# pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
 class RuboCop::CLI::Command::ShowCops::WildcardMatcher < ::Struct
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:19
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:21
   def match?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
   def pattern; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
   def pattern=(_); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
     def [](*_arg0); end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
     def inspect; end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
     def keyword_init?; end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
     def members; end
 
-    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:18
+    # pkg:gem/rubocop#lib/rubocop/cli/command/show_cops.rb:20
     def new(*_arg0); end
   end
 end
@@ -517,18 +571,20 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:9
 class RuboCop::CLI::Command::ShowDocsUrl < ::RuboCop::CLI::Command::Base
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:12
+  include ::RuboCop::CLI::Command::CopNames
+
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:14
   def initialize(env); end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:18
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:20
   def run; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:38
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:40
   def cops_array; end
 
-  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cli/command/show_docs_url.rb:29
   def print_documentation_url; end
 end
 
@@ -631,7 +687,7 @@ class RuboCop::CLI::Environment
   def run(name); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cli.rb:20
+# pkg:gem/rubocop#lib/rubocop/cli.rb:22
 class RuboCop::CLI::Finished < ::StandardError; end
 
 # pkg:gem/rubocop#lib/rubocop/cli.rb:11
@@ -652,7 +708,7 @@ RuboCop::CLI::STATUS_SUCCESS = T.let(T.unsafe(nil), Integer)
 # pkg:gem/rubocop#lib/rubocop/cache_config.rb:6
 class RuboCop::CacheConfig
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cache_config.rb:7
+    # pkg:gem/rubocop#lib/rubocop/cache_config.rb:10
     def root_dir; end
 
     # Lightweight cache root computation that reads CacheRootDirectory from
@@ -661,10 +717,15 @@ class RuboCop::CacheConfig
     # before loading configuration files. Please note that this method doesn't
     # take into account any `inherit_from` dependencies.
     #
-    # pkg:gem/rubocop#lib/rubocop/cache_config.rb:34
+    # pkg:gem/rubocop#lib/rubocop/cache_config.rb:37
     def root_dir_from_toplevel_config(cache_root_override = T.unsafe(nil)); end
   end
 end
+
+# The directory within the cache root where the server keeps its state files.
+#
+# pkg:gem/rubocop#lib/rubocop/cache_config.rb:8
+RuboCop::CacheConfig::SERVER_DIR = T.let(T.unsafe(nil), String)
 
 # Converts RuboCop objects to and from the serialization format JSON.
 # @api private
@@ -682,15 +743,33 @@ class RuboCop::CachedData
 
   private
 
+  # A corrector cannot be serialized, so the edits it would make are cached
+  # separately; without this a cache hit would report no corrections.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:67
+  def add_corrections(hash, offense); end
+
+  # Only offenses suppressed by a directive can carry one, so keep the key out of the
+  # common case rather than writing a null for every cached offense.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:59
+  def add_justification(hash, offense); end
+
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:89
+  def corrections_from_cache(offense); end
+
   # Restore an offense object loaded from a JSON file.
   #
-  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:79
   def deserialize_offenses(offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:47
+  def encode_to_utf8(value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:99
   def location_from_source_buffer(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:43
   def message(offense); end
 
   # pkg:gem/rubocop#lib/rubocop/cached_data.rb:23
@@ -700,7 +779,7 @@ class RuboCop::CachedData
   # and be global only. For these, trying to create the buffer will likely fail, for example
   # because of unknown encoding comments.
   #
-  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cached_data.rb:112
   def source_buffer; end
 end
 
@@ -713,8 +792,13 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/changed_files.rb:12
 class RuboCop::ChangedFiles
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:16
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:25
   def initialize(revision = T.unsafe(nil)); end
+
+  # @return [Array<String>] the files among these that changed
+  #
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:42
+  def filter(files); end
 
   # Files that were added or modified since the revision, as absolute paths.
   # Deleted files are left out - there is nothing left to inspect - and
@@ -723,10 +807,16 @@ class RuboCop::ChangedFiles
   #
   # @return [Set<String>]
   #
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:26
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:35
   def paths; end
 
   private
+
+  # Hashed rather than hardcoded, since its id depends on the repository's
+  # object format (SHA-1 or SHA-256).
+  #
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:75
+  def empty_tree; end
 
   # git hands back bytes, which Ruby tags with the encoding the process
   # happens to have been started in - splitting those bytes as US-ASCII raises
@@ -739,33 +829,40 @@ class RuboCop::ChangedFiles
   # the way out, while Ruby reports file names in the local code page, so the
   # two have to be reconciled.
   #
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:83
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:105
   def filesystem_path(path); end
 
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:95
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:117
   def git(*args); end
 
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:105
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:127
   def git_error_message(stderr); end
 
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:38
-  def modified_paths; end
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:53
+  def modified_paths(revision = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:34
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:49
   def repository_root; end
 
   # The `-z` above is what makes these usable: without it git wraps any path
   # that is not plain ASCII in quotes and octal escapes, and those files drop
   # out of the comparison without a word.
   #
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:69
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:91
   def split_paths(output); end
 
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:53
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:69
   def unborn_head?; end
 
-  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:60
+  # pkg:gem/rubocop#lib/rubocop/changed_files.rb:79
   def untracked_paths; end
+
+  class << self
+    # Whether git can resolve `name` to a commit in the current repository.
+    #
+    # pkg:gem/rubocop#lib/rubocop/changed_files.rb:17
+    def revision?(name); end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/changed_files.rb:13
@@ -813,12 +910,15 @@ class RuboCop::CommentConfig
 
   # The names of the cops that are opted in by an `enable` comment directive
   # or a `+` argument of a `push`/`next` directive, used to mobilize cops
-  # disabled in the config on demand.
+  # disabled in the config on demand. Departments are expanded for the
+  # opt-in forms only: a plain `enable` naming a department usually just
+  # closes a `disable` of it, and expanding it would switch on every
+  # config-disabled cop of the department for the rest of the file.
   #
   # @api private
   # @return [Set<String>]
   #
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:85
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:88
   def opt_in_cops; end
 
   # pkg:gem/rubocop#lib/rubocop/comment_config.rb:30
@@ -829,60 +929,63 @@ class RuboCop::CommentConfig
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:117
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:126
   def analyze; end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:161
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:170
   def analyze_cop(analysis, directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:181
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:190
   def analyze_disabled(analysis, directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:185
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:194
   def analyze_rest(analysis, directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:172
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:181
   def analyze_single_line(analysis, directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:189
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:198
   def cop_line_ranges(analysis); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:193
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:202
   def each_directive; end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:101
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:98
   def extra_enabled_comments_with_names(extras:, names:); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:234
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:243
   def handle_enable_all(directive, names, extras); end
 
   # Collect cops that have been disabled or enabled by name in a directive comment
   # so that `Lint/RedundantCopEnableDirective` can register offenses correctly.
   #
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:248
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:257
   def handle_switch(directive, names, extras); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:152
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:161
   def inject_disabled_cops_directives(analyses); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:227
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:236
   def non_comment_token_line_numbers; end
+
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:113
+  def opted_in_by(directive); end
 
   # `Style/DisableCopsWithinSourceCodeDirective` cannot be disabled via
   # directive comments when it is explicitly enabled with `Enabled: true`.
   # This prevents users from bypassing the cop by writing a disable
   # directive that targets this cop itself.
   #
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:222
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:231
   def prevent_directive_disabling?(cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:209
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:218
   def qualified_cop_name(cop_name); end
 
   # Push/pop and next-statement directives close themselves, so they
   # play no part in the disable/enable pairing.
   #
-  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:204
+  # pkg:gem/rubocop#lib/rubocop/comment_config.rb:213
   def self_closing_directive?(directive); end
 end
 
@@ -1140,19 +1243,19 @@ class RuboCop::Config
   # pkg:gem/rubocop#lib/rubocop/config.rb:31
   def initialize(hash = T.unsafe(nil), loaded_path = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def [](*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def []=(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:239
+  # pkg:gem/rubocop#lib/rubocop/config.rb:257
   def active_support_extensions_enabled?; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:126
+  # pkg:gem/rubocop#lib/rubocop/config.rb:128
   def add_excludes_from_higher_level(highest_config); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:267
+  # pkg:gem/rubocop#lib/rubocop/config.rb:285
   def allowed_camel_case_file?(file); end
 
   # Paths specified in configuration files starting with .rubocop are
@@ -1161,42 +1264,42 @@ class RuboCop::Config
   # config/default.yml, for example, are not relative to RuboCop's config
   # directory since that wouldn't work.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:308
+  # pkg:gem/rubocop#lib/rubocop/config.rb:326
   def base_dir_for_path_parameters; end
 
   # @return [String, nil]
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:338
+  # pkg:gem/rubocop#lib/rubocop/config.rb:356
   def bundler_lock_file_path; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:84
+  # pkg:gem/rubocop#lib/rubocop/config.rb:80
   def check; end
 
   # @return [Boolean] whether config for this badge has 'Include' or 'Exclude' keys
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:183
+  # pkg:gem/rubocop#lib/rubocop/config.rb:185
   def clusivity_config_for_badge?(badge); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:203
+  # pkg:gem/rubocop#lib/rubocop/config.rb:221
   def cop_enabled?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def delete(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:138
+  # pkg:gem/rubocop#lib/rubocop/config.rb:140
   def deprecation_check; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def dig(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:207
+  # pkg:gem/rubocop#lib/rubocop/config.rb:225
   def disabled_new_cops?; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def each(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def each_key(*, **, &); end
 
   # Whether the given pending cop should be enabled, based on the `NewCops` setting of
@@ -1204,97 +1307,111 @@ class RuboCop::Config
   # `disable`, `pending`, or a version, in which case pending cops added in that version
   # or earlier are enabled.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:219
+  # pkg:gem/rubocop#lib/rubocop/config.rb:237
   def enabled_new_cop?(qualified_cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:211
+  # pkg:gem/rubocop#lib/rubocop/config.rb:229
   def enabled_new_cops?; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def fetch(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:286
+  # pkg:gem/rubocop#lib/rubocop/config.rb:304
   def file_to_exclude?(file); end
 
   # Returns true if the file matches any include pattern. If a block is given, the block is called
   # to determine if the pattern is relevant (true returned by the block) or should be skipped
   # (false returned).
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:250
+  # pkg:gem/rubocop#lib/rubocop/config.rb:268
   def file_to_include?(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:199
+  # pkg:gem/rubocop#lib/rubocop/config.rb:217
   def for_all_cops; end
 
   # @return [Config] for the given cop merged with that of its department (if any)
   # Note: the 'Enabled' attribute is same as that returned by `for_cop`
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:165
+  # pkg:gem/rubocop#lib/rubocop/config.rb:167
   def for_badge(badge); end
 
   # @return [Config] for the given cop / cop name.
   # Note: the 'Enabled' attribute is calculated according to the department's
   # and 'AllCops' configuration; other attributes are not inherited.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:152
+  # pkg:gem/rubocop#lib/rubocop/config.rb:154
   def for_cop(cop); end
 
   # @return [Config] for the given department name.
   # Note: the 'Enabled' attribute will be present only if specified
   # at the department's level
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:194
+  # pkg:gem/rubocop#lib/rubocop/config.rb:212
   def for_department(department_name); end
 
   # @return [Config, Hash] for the given cop / cop name.
   # If the given cop is enabled, returns its configuration hash.
   # Otherwise, returns an empty hash.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:159
+  # pkg:gem/rubocop#lib/rubocop/config.rb:161
   def for_enabled_cop(cop); end
 
   # Returns target's locked gem versions (i.e. from Gemfile.lock or gems.locked)
   # @returns [Hash{String => Gem::Version}] The locked gem versions, keyed by the gems' names.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:364
+  # pkg:gem/rubocop#lib/rubocop/config.rb:382
   def gem_versions_in_target; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:376
+  # pkg:gem/rubocop#lib/rubocop/config.rb:394
   def inspect; end
 
   # True if this is a config file that is shipped with RuboCop
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:109
+  # pkg:gem/rubocop#lib/rubocop/config.rb:111
   def internal?; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def key?(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def keys(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:80
+  # pkg:gem/rubocop#lib/rubocop/config.rb:76
   def loaded_features; end
 
   # pkg:gem/rubocop#lib/rubocop/config.rb:21
   def loaded_path; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:76
+  # pkg:gem/rubocop#lib/rubocop/config.rb:72
   def loaded_plugins; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:114
+  # pkg:gem/rubocop#lib/rubocop/config.rb:116
   def make_excludes_absolute; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def map(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def merge(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:318
+  # Loading a plugin merges the configuration of its cops into the default configuration,
+  # which only the configurations resolved afterwards are based on. For a configuration
+  # resolved by `ConfigLoader`, a cop that has an entry in the default configuration but not in
+  # this configuration therefore comes from a plugin that this configuration does not load,
+  # such as a `rubocop-rspec` cop for the root `.rubocop.yml` when only `spec/.rubocop.yml`
+  # loads `rubocop-rspec`.
+  #
+  # @return [Boolean] whether the default configuration has an entry for the cop of the badge
+  #   that this configuration does not have
+  # @api private
+  #
+  # pkg:gem/rubocop#lib/rubocop/config.rb:203
+  def missing_default_config_for?(badge); end
+
+  # pkg:gem/rubocop#lib/rubocop/config.rb:336
   def parser_engine; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:299
+  # pkg:gem/rubocop#lib/rubocop/config.rb:317
   def path_relative_to_config(path); end
 
   # Returns the names of the target's gems that are sourced from a local path
@@ -1302,124 +1419,129 @@ class RuboCop::Config
   # uses `gemspec`), whose code therefore lives in the project itself.
   # @returns [Array<String>, nil] The gem names, or nil without a lockfile.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:372
+  # pkg:gem/rubocop#lib/rubocop/config.rb:390
   def path_sourced_gems_in_target; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:295
+  # pkg:gem/rubocop#lib/rubocop/config.rb:313
   def patterns_to_exclude; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:291
+  # pkg:gem/rubocop#lib/rubocop/config.rb:309
   def patterns_to_include; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:349
+  # pkg:gem/rubocop#lib/rubocop/config.rb:367
   def pending_cops; end
 
   # Returns true if there's a chance that an Include pattern matches hidden
   # files, false if that's definitely not possible.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:278
+  # pkg:gem/rubocop#lib/rubocop/config.rb:296
   def possibly_include_hidden?; end
 
   # Whether preview behavior is on, for cops that gate an unstable change
   # behind it and for cops that are themselves `Enabled: preview`.
   # `--preview` / `--no-preview` win over `AllCops: Preview`.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:232
+  # pkg:gem/rubocop#lib/rubocop/config.rb:250
   def preview?(options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def replace(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:104
+  # pkg:gem/rubocop#lib/rubocop/config.rb:106
   def signature; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:333
+  # pkg:gem/rubocop#lib/rubocop/config.rb:351
   def smart_loaded_path; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:243
+  # pkg:gem/rubocop#lib/rubocop/config.rb:261
   def string_literals_frozen_by_default?; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:322
+  # pkg:gem/rubocop#lib/rubocop/config.rb:340
   def target_rails_version; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:98
+  # pkg:gem/rubocop#lib/rubocop/config.rb:100
   def target_ruby_version(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def to_h(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def to_hash(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:100
+  # pkg:gem/rubocop#lib/rubocop/config.rb:102
   def to_s; end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:96
+  # pkg:gem/rubocop#lib/rubocop/config.rb:98
   def transform_values(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:98
+  # pkg:gem/rubocop#lib/rubocop/config.rb:100
   def validate(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:91
+  # pkg:gem/rubocop#lib/rubocop/config.rb:87
   def validate_after_resolution; end
+
+  # @api private
+  #
+  # pkg:gem/rubocop#lib/rubocop/config.rb:93
+  def validate_parser_engine; end
 
   private
 
   # Returns a `Gem::Version` for values like `'1.19'` or `1.19`, and `nil`
   # for non-version values like `'N/A'` or `'<<next>>'`.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:480
+  # pkg:gem/rubocop#lib/rubocop/config.rb:498
   def comparable_version(value); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:440
+  # pkg:gem/rubocop#lib/rubocop/config.rb:458
   def department_of(qualified_cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:428
+  # pkg:gem/rubocop#lib/rubocop/config.rb:446
   def enable_cop?(qualified_cop_name, cop_options); end
 
   # @param [Gem::Version] gem_version an object like `Gem::Version.new("7.1.2.3")`
   # @return [Float] The major and minor version, like `7.1`
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:407
+  # pkg:gem/rubocop#lib/rubocop/config.rb:425
   def gem_version_to_major_minor_float(gem_version); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:382
+  # pkg:gem/rubocop#lib/rubocop/config.rb:400
   def match_relative_or_absolute_path?(pattern, relative_file_path, absolute_file_path); end
 
   # Whether the cop's pending status is resolved by a `NewCops` setting,
   # so that it should not appear in the pending cops warning.
   # Unlike `enabled_new_cop?`, `disable` counts as covered.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:459
+  # pkg:gem/rubocop#lib/rubocop/config.rb:477
   def new_cops_covered?(qualified_cop_name); end
 
   # The effective `NewCops` setting for the given cop: the department-level
   # setting if present, otherwise the `AllCops` setting.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:449
+  # pkg:gem/rubocop#lib/rubocop/config.rb:467
   def new_cops_setting_for(qualified_cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config.rb:469
+  # pkg:gem/rubocop#lib/rubocop/config.rb:487
   def new_cops_version_covers?(new_cops_version, qualified_cop_name); end
 
   # @returns [Hash{String => Gem::Version}] The locked gem versions, keyed by the gems' names.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:413
+  # pkg:gem/rubocop#lib/rubocop/config.rb:431
   def read_gem_versions_from_target_lockfile; end
 
   # @returns [Array<String>, nil] The names of the gems sourced from a local path.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:421
+  # pkg:gem/rubocop#lib/rubocop/config.rb:439
   def read_path_sourced_gems_from_target_lockfile; end
 
   # @return [Float, nil] The Rails version as a `major.minor` Float.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:394
+  # pkg:gem/rubocop#lib/rubocop/config.rb:412
   def read_rails_version_from_bundler_lock_file; end
 
   # @return [Float, nil] The Rails version as a `major.minor` Float.
   #
-  # pkg:gem/rubocop#lib/rubocop/config.rb:389
+  # pkg:gem/rubocop#lib/rubocop/config.rb:407
   def target_rails_version_from_bundler_lock_file; end
 
   class << self
@@ -1541,14 +1663,14 @@ class RuboCop::ConfigLoader
     # Used to add features that were required inside a config or from
     # the CLI using `--require`.
     #
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:225
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:228
     def add_loaded_features(loaded_features); end
 
     # @api private
     # Used to add plugins that were required inside a config or from
     # the CLI using `--plugin`.
     #
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:218
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:221
     def add_loaded_plugins(loaded_plugins); end
 
     # pkg:gem/rubocop#lib/rubocop/config_loader.rb:94
@@ -1562,7 +1684,7 @@ class RuboCop::ConfigLoader
     # configuration and still need the same treatment `merge_with_default`
     # would have given them.
     #
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:203
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:206
     def apply_default_overrides(config); end
 
     # pkg:gem/rubocop#lib/rubocop/config_loader.rb:35
@@ -1669,8 +1791,8 @@ class RuboCop::ConfigLoader
 
     # Merges the given configuration with the default one.
     #
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:192
-    def merge_with_default(config, config_file, unset_nil: T.unsafe(nil)); end
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:193
+    def merge_with_default(config, config_file, unset_nil: T.unsafe(nil), resolve_preview: T.unsafe(nil)); end
 
     # pkg:gem/rubocop#lib/rubocop/config_loader.rb:26
     def preview; end
@@ -1682,31 +1804,31 @@ class RuboCop::ConfigLoader
     # searches will go past this directory.
     # @deprecated Use `RuboCop::ConfigFinder.project_root` instead.
     #
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:182
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:183
     def project_root; end
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:239
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:242
     def check_duplication(yaml_code, absolute_path); end
 
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:231
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:234
     def file_path(file); end
 
     # Read the specified file, or exit with a friendly, concise message on
     # stderr. Care is taken to use the standard OS exit code for a "file not
     # found" error.
     #
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:259
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:262
     def read_file(absolute_path); end
 
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:235
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:238
     def resolver; end
 
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:265
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:268
     def yaml_tree_to_hash(yaml_tree); end
 
-    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:275
+    # pkg:gem/rubocop#lib/rubocop/config_loader.rb:278
     def yaml_tree_to_hash!(yaml_tree); end
   end
 end
@@ -1730,7 +1852,7 @@ class RuboCop::ConfigLoaderResolver
   # `Preview` those replace the current defaults. The section is dropped either
   # way, so the resolved configuration only ever shows what is in effect.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:176
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:182
   def apply_preview_defaults(default_configuration, preview); end
 
   # When one .rubocop.yml file inherits from another .rubocop.yml file, the Include paths in the
@@ -1738,14 +1860,14 @@ class RuboCop::ConfigLoaderResolver
   # derived configuration, we need to make those paths relative to where the derived configuration
   # file is.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:65
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:66
   def fix_include_paths(base_config_path, hash, path, key, value); end
 
   # Return a recursive merge of two hashes. That is, a normal hash merge,
   # with the addition that any value that is a hash, and occurs in both
   # arguments, will also be merged. And so on.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:122
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:128
   def merge(base_hash, derived_hash, **opts); end
 
   # Merges the given configuration with the default one. If
@@ -1756,25 +1878,30 @@ class RuboCop::ConfigLoaderResolver
   # When the `--disable-all-cops` or `--enable-all-cops` CLI option is given,
   # it takes precedence over the configuration values.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:97
-  def merge_with_default(config, config_file, unset_nil:); end
+  # With `resolve_preview: false` the `Preview` sections of the default
+  # configuration are left in place and preview is treated as off. That is
+  # what extending the default configuration itself needs: preview gets
+  # applied later, when a project configuration is resolved against it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:103
+  def merge_with_default(config, config_file, unset_nil:, resolve_preview: T.unsafe(nil)); end
 
   # An `Enabled: true` setting in user configuration for a cop overrides an
   # `Enabled: false` setting for its department.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:141
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:147
   def override_department_setting_for_cops(base_hash, derived_hash); end
 
   # If a cop was previously explicitly enabled, but then superseded by the
   # department being disabled, disable it.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:158
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:164
   def override_enabled_for_disabled_departments(base_hash, derived_hash); end
 
   # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:38
   def resolve_inheritance(path, hash, file, debug); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:75
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:76
   def resolve_inheritance_from_gems(hash); end
 
   # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:11
@@ -1785,62 +1912,73 @@ class RuboCop::ConfigLoaderResolver
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:284
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:309
   def base_configs(path, inherit_from, file); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:252
-  def determine_inherit_mode(hash, key); end
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:194
+  def defaults_with_preview(config, resolve_preview); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:221
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:277
+  def determine_inherit_mode(hash, key, preview); end
+
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:235
   def disabled?(hash, department); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:225
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:239
   def duplicate_setting?(base_hash, derived_hash, key, inherited_file); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:246
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:260
   def duplicate_setting_warning(opts, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:343
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:368
   def gem_config_path(gem_name, relative_config_path); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:321
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:346
   def handle_disabled_by_default(config, new_default_configuration, base_defaults); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:188
-  def inherit_mode_for_default(config); end
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:202
+  def inherit_mode_for_default(config, preview); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:296
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:321
   def inherited_file(path, inherit_from, file); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:280
+  # The `AllCops: Preview` in effect once inheritance is resolved: the file
+  # itself wins, then the files it inherits from, last one first. It has to be
+  # known before merging, since the keys are merged in whatever order they
+  # appear and `AllCops` may well come after the cops whose `Exclude` it affects.
+  #
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:270
+  def inherited_preview?(hash, base_configs); end
+
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:305
   def merge_hashes?(base_hash, derived_hash, key); end
 
   # `config` has already been through `handle_disabled_by_default` by this
   # point, which returns a plain hash, so read `AllCops` directly rather than
   # going through `Config#for_all_cops`.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:207
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:221
   def preview?(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:317
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:342
   def remote_config?(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:213
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:227
   def resolve_default_overrides(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:272
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:297
   def should_merge?(mode, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:276
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:301
   def should_override?(mode, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:258
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:283
   def should_union?(derived_hash, base_hash, root_mode, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:339
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:364
   def transform(config, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:234
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:248
   def warn_on_duplicate_setting(base_hash, derived_hash, key, **opts); end
 
   # Under `Preview`, `Exclude` is merged rather than replaced, so that excluding
@@ -1848,8 +1986,8 @@ class RuboCop::ConfigLoaderResolver
   # from the default configuration or from a file named in `inherit_from`. An
   # explicit `inherit_mode` still wins, in either direction.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:196
-  def with_preview_exclude_merge(mode, config); end
+  # pkg:gem/rubocop#lib/rubocop/config_loader_resolver.rb:210
+  def with_preview_exclude_merge(mode, preview); end
 end
 
 # Raised when a RuboCop configuration file is not found.
@@ -1865,11 +2003,20 @@ class RuboCop::ConfigObsoletion
   # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:66
   def initialize(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:84
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:93
   def deprecated_cop_name?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:79
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:88
   def legacy_cop_names; end
+
+  # Messages for every violated rule, regardless of severity, without raising.
+  # Used for configuration the user does not own (a plugin's defaults), where an
+  # obsolete key should be reported but must not stop the run. Extracted cops are
+  # left out: whether their gem is loaded is only known once every plugin has been
+  # integrated, and this is called while plugins are still loading.
+  #
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:84
+  def messages; end
 
   # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:72
   def reject_obsolete!; end
@@ -1882,28 +2029,28 @@ class RuboCop::ConfigObsoletion
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:151
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:160
   def cop_rules; end
 
   # Cop rules are keyed by the name of the original cop
   #
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:112
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:121
   def load_cop_rules(rules); end
 
   # Parameter rules may apply to multiple cops and multiple parameters
   # and are given as an array. Each combination is turned into a separate
   # rule object.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:125
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:134
   def load_parameter_rules(rules); end
 
   # Default rules for obsoletions are in config/obsoletion.yml
   # Additional rules files can be added with `RuboCop::ConfigObsoletion.files << filename`
   #
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:92
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:101
   def load_rules; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:138
+  # pkg:gem/rubocop#lib/rubocop/config_obsoletion.rb:147
   def obsoletions; end
 
   class << self
@@ -2243,25 +2390,25 @@ class RuboCop::ConfigStore
   # If type (file/dir) is known beforehand,
   # prefer using #for_file or #for_dir for improved performance
   #
-  # pkg:gem/rubocop#lib/rubocop/config_store.rb:57
+  # pkg:gem/rubocop#lib/rubocop/config_store.rb:58
   def for(file_or_dir); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_store.rb:66
+  # pkg:gem/rubocop#lib/rubocop/config_store.rb:67
   def for_dir(dir); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_store.rb:47
+  # pkg:gem/rubocop#lib/rubocop/config_store.rb:48
   def for_file(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_store.rb:51
+  # pkg:gem/rubocop#lib/rubocop/config_store.rb:52
   def for_pwd; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_store.rb:38
+  # pkg:gem/rubocop#lib/rubocop/config_store.rb:39
   def force_default_config!; end
 
   # pkg:gem/rubocop#lib/rubocop/config_store.rb:33
   def options_config=(options_config); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_store.rb:42
+  # pkg:gem/rubocop#lib/rubocop/config_store.rb:43
   def unvalidated; end
 
   # pkg:gem/rubocop#lib/rubocop/config_store.rb:7
@@ -2278,19 +2425,19 @@ end
 class RuboCop::ConfigValidator
   extend ::RuboCop::SimpleForwardable
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:30
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:33
   def initialize(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:28
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:31
   def for_all_cops(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:28
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:31
   def smart_loaded_path(*, **, &); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:67
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:80
   def target_ruby_version; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:36
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:39
   def validate; end
 
   # Validations that should only be run after all config resolving has
@@ -2299,80 +2446,96 @@ class RuboCop::ConfigValidator
   # chain has been loaded so that only the final value is validated, and
   # any obsolete but overridden values are ignored.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:63
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:66
   def validate_after_resolution; end
+
+  # Checks that the parser engine can parse the target Ruby version. This is
+  # for the runner to call before it parses a file, because a configuration
+  # that no file is inspected with is free to name any engine.
+  #
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:73
+  def validate_parser_engine; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:102
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:146
   def alert_about_unrecognized_cops(invalid_cop_names); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:315
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:370
   def check_cop_config_value(hash, parent = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:75
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:88
   def check_obsoletions; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:82
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:115
+  def check_parser_engine; end
+
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:131
+  def check_parser_gem(parser_engine, old_ruby); end
+
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:95
   def check_target_ruby; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:254
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:309
   def each_invalid_parameter(cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:118
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:162
   def list_unknown_cops(invalid_cop_names); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:211
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:266
   def new_cops_value_for_department(name, section); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:218
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:273
   def new_cops_version_value?(value); end
 
   # FIXME: Handling colors in exception messages like this is ugly.
   #
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:336
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:391
   def param_error_message(parent, key, value, supposed_values); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:304
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:359
   def reject_conflicting_safe_settings; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:295
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:350
   def reject_mutually_exclusive_defaults; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:141
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:185
   def suggestion(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:73
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:86
   def target_ruby; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:188
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:243
   def validate_all_cops_new_cops_parameter; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:173
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:217
   def validate_all_cops_parameters; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:199
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:254
   def validate_department_new_cops_parameters; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:269
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:324
   def validate_enforced_styles(valid_cop_names); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:178
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:223
   def validate_fail_level_parameter; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:168
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:212
   def validate_new_cops_parameter; end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:240
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:295
   def validate_parameter_names(valid_cop_names); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:226
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:281
   def validate_parameter_shape(valid_cop_names); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:289
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:233
+  def validate_preview_parameter; end
+
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:344
   def validate_support_and_has_list(name, formats, valid); end
 
-  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:157
+  # pkg:gem/rubocop#lib/rubocop/config_validator.rb:201
   def validate_syntax_cop; end
 end
 
@@ -2407,6 +2570,12 @@ RuboCop::ConfigValidator::NEW_COPS_VALUES = T.let(T.unsafe(nil), Array)
 # pkg:gem/rubocop#lib/rubocop/config_validator.rb:20
 RuboCop::ConfigValidator::NEW_COPS_VERSION_PATTERN = T.let(T.unsafe(nil), Regexp)
 
+# pkg:gem/rubocop#lib/rubocop/config_validator.rb:27
+RuboCop::ConfigValidator::PARSER_GEM_ENGINES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/config_validator.rb:26
+RuboCop::ConfigValidator::PRISM_PARSER_ENGINES = T.let(T.unsafe(nil), Array)
+
 # pkg:gem/rubocop#lib/rubocop/cop/util.rb:4
 module RuboCop::Cop; end
 
@@ -2417,7 +2586,7 @@ module RuboCop::Cop; end
 module RuboCop::Cop::Alignment
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:26
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:30
   def check_alignment(items, base_column = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:12
@@ -2428,33 +2597,36 @@ module RuboCop::Cop::Alignment
 
   # @api public
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:62
   def display_column(range); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:49
   def each_bad_alignment(items, base_column); end
 
   # @deprecated Use processed_source.line_with_comment?(line)
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:73
   def end_of_line_comment(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:18
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:22
   def indentation(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:22
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:26
   def offset(node); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:82
   def register_offense(offense_node, message_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:18
+  def using_tabs?; end
 
   # @api public
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/alignment.rb:68
   def within?(inner, outer); end
 end
 
@@ -2487,16 +2659,16 @@ class RuboCop::Cop::AlignmentCorrector
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:168
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:180
     def alignment_column(align_to); end
 
     # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:55
     def autocorrect_line(corrector, line_begin_pos, expr, column_delta, taboo_ranges); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:136
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:148
     def block_comment_within?(expr); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:142
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:154
     def calculate_range(expr, line_begin_pos, column_delta); end
 
     # The number of columns a single tab spans. This must match the width
@@ -2525,28 +2697,34 @@ class RuboCop::Cop::AlignmentCorrector
     #   nil.
     # - The source map of `__FILE__` responds to neither :begin nor :end.
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:132
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:144
     def delimited_string_literal?(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:154
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:166
     def each_line(expr); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:178
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:190
     def indentation_string(column); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:117
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:129
     def inside_string_range(node); end
 
     # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:111
     def inside_string_ranges(node); end
 
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:117
+    def source_string_ranges; end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:125
+    def string_ranges(node); end
+
     # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:93
     def target_tab_indentation(leading, column_delta); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:186
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:198
     def using_tabs?; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:162
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/alignment_corrector.rb:174
     def whitespace_range(node); end
   end
 end
@@ -2797,55 +2975,63 @@ module RuboCop::Cop::AutocorrectLogic
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:59
+  # When LSP is enabled or the `--editor-mode` option is on, it is considered as editing
+  # source code, and autocorrection with `AutoCorrect: contextual` will not be performed.
+  # The `editing` option says the same without the rest of LSP mode, which
+  # is about showing offenses in an editor.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:60
+  def contextual_autocorrect_held_back?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:64
   def disable_offense(offense_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:157
   def disable_offense_at_end_of_line(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:165
   def disable_offense_before_and_after(range_by_lines); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:91
   def disable_offense_with_eol_or_surround_comment(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:161
   def eol_comment; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:99
   def eol_comment_would_be_inside_literal?(offense_range, literal_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:116
   def heredoc_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:106
   def line_with_eol_comment_too_long?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:151
   def max_line_length; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:77
   def multiline_ranges(offense_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:128
   def multiline_string?(node); end
 
   # Expand the given range to include all of any lines it covers. Does not
   # include newline at end of the last line.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:141
   def range_by_lines(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:132
   def range_of_first_line(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:124
   def string_continuation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:112
   def surrounding_heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/autocorrect_logic.rb:120
   def surrounding_percent_array?(node); end
 end
 
@@ -2953,7 +3139,7 @@ class RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/base.rb:164
   def initialize(config = T.unsafe(nil), options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:288
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:293
   def active_support_extensions_enabled?; end
 
   # Adds an offense that has no particular location.
@@ -2972,43 +3158,48 @@ class RuboCop::Cop::Base
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:375
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:384
   def always_autocorrect?; end
 
   # Called before any investigation
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:361
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:370
   def begin_investigation(processed_source, offset: T.unsafe(nil), original: T.unsafe(nil)); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:343
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:352
   def callbacks_needed; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/base.rb:43
   def config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:262
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:256
   def config_to_allow_offenses; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:266
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:260
   def config_to_allow_offenses=(hash); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:381
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:390
   def contextual_autocorrect?; end
 
   # Configuration Helpers
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:250
   def cop_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:242
   def cop_name; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:312
+  # @api private
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:395
+  def disabled_autocorrect?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:317
   def excluded_file?(file); end
 
   # This method should be overridden when a cop's behavior depends
@@ -3027,10 +3218,10 @@ class RuboCop::Cop::Base
   # ResultCache system when those external dependencies change,
   # ie when the ResultCache should be invalidated.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:244
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:238
   def external_dependency_checksum; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:385
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:400
   def inspect; end
 
   # Gets called if no message is specified when calling `add_offense` or
@@ -3040,12 +3231,12 @@ class RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/base.rb:191
   def message(_range = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:252
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:246
   def name; end
 
   # @deprecated Make potential errors with previous API more obvious
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:334
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:343
   def offenses; end
 
   # Called after all on_... have been called
@@ -3067,18 +3258,19 @@ class RuboCop::Cop::Base
   def on_other_file; end
 
   # There should be very limited reasons for a Cop to do it's own parsing
+  # The source is parsed the way the file under investigation was.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:317
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:323
   def parse(source, path = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:280
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:285
   def parser_engine; end
 
   # Whether the user opted in to unstable behavior, with `--preview` or
   # `AllCops: Preview`. Cops branch on this to ship a change that is not
   # ready to be the default yet.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:299
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:304
   def preview?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/base.rb:43
@@ -3093,126 +3285,141 @@ class RuboCop::Cop::Base
   # @api private
   # Called between investigations
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:323
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:332
   def ready; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:303
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:308
   def relevant_file?(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:292
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:297
   def string_literals_frozen_by_default?; end
 
-  # Returns a gems locked versions (i.e. from Gemfile.lock or gems.locked)
-  # @returns [Gem::Version | nil] The locked gem version, or nil if the gem is not present.
+  # Returns the version of a gem in the target, by default its locked version
+  # (i.e. from Gemfile.lock or gems.locked).
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:276
+  # The requirements declared with `requires_gem` are checked against the version
+  # this method returns, so an extension that lets users state the version of its
+  # gem in `AllCops` (e.g. `TargetFrameworkVersion`) can override it for that gem,
+  # returning a `Gem::Version`, and fall back to `super` for any other gem.
+  #
+  # @param [String] gem_name
+  # @return [Gem::Version, nil] The gem version, or nil if the gem is not present.
+  #
+  # @api public
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:280
   def target_gem_version(gem_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:284
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:289
   def target_rails_version; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:270
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:264
   def target_ruby_version; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:512
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:544
   def annotate(message); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:403
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:434
   def apply_correction(corrector); end
 
   # @return [Symbol] offense status
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:476
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:508
   def attempt_correction(range, corrector); end
 
   # Reserved for Cop::Cop
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:399
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:430
   def callback_argument(range); end
 
   # Called to complete an investigation
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:428
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:459
   def complete_investigation; end
 
   # @return [Symbol, Corrector] offense status
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:446
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:477
   def correct(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:564
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:596
   def covering_disabled_range(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:417
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:448
   def current_corrector; end
 
   # Reserved for Commissioner:
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:409
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:440
   def current_offense_locations; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:421
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:452
   def current_offenses; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:413
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:444
   def currently_disabled_lines; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:579
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:611
   def custom_severity; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:575
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:607
   def default_severity; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:490
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:522
   def disable_uncorrectable(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:541
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:573
   def enabled_line?(line_number); end
 
   # A multi-line offense is suppressed by a directive on any line of its
   # range, not only its first line, matching the intuition that the
   # directive is attached to the offending code.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:550
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:582
   def enabled_lines?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:518
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:550
   def file_name_matches_any?(file, parameter, default_result); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:508
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:540
   def find_message(range, message); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:571
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:603
   def find_severity(_range, severity); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:533
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:565
   def matches_absolute_include_pattern?(patterns, file); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:592
+  # @return [Offense]
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:413
+  def new_offense(range, severity, message, status, corrector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:624
   def range_for_original(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:497
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:529
   def range_from_node_or_range(node_or_range); end
 
   # Actually private methods
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:438
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:469
   def reset_investigation; end
 
   # The `--` reason on the directive that suppresses offenses on this
   # range, or `nil` when the directive carries none.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:559
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:591
   def suppression_reason(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:603
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:635
   def target_satisfies_all_gem_version_requirements?; end
 
   # @return [Symbol] offense status
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:461
+  # pkg:gem/rubocop#lib/rubocop/cop/base.rb:492
   def use_corrector(range, corrector); end
 
   class << self
@@ -3233,7 +3440,7 @@ class RuboCop::Cop::Base
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/base.rb:348
+    # pkg:gem/rubocop#lib/rubocop/cop/base.rb:357
     def callbacks_needed; end
 
     # pkg:gem/rubocop#lib/rubocop/cop/base.rb:103
@@ -3314,7 +3521,7 @@ class RuboCop::Cop::Base
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/cop/base.rb:393
+    # pkg:gem/rubocop#lib/rubocop/cop/base.rb:408
     def restrict_on_send; end
   end
 end
@@ -3326,7 +3533,7 @@ end
 # pkg:gem/rubocop#lib/rubocop/cop/base.rb:57
 RuboCop::Cop::Base::DEPARTMENT_SEVERITIES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/rubocop#lib/rubocop/cop/base.rb:425
+# pkg:gem/rubocop#lib/rubocop/cop/base.rb:456
 RuboCop::Cop::Base::EMPTY_OFFENSES = T.let(T.unsafe(nil), Array)
 
 # Reports of an investigation.
@@ -3613,74 +3820,72 @@ RuboCop::Cop::Bundler::DuplicatedGroup::SOURCE_BLOCK_NAMES = T.let(T.unsafe(nil)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:83
 class RuboCop::Cop::Bundler::GemComment < ::RuboCop::Cop::Base
-  include ::RuboCop::Cop::VisibilityHelp
-  include ::RuboCop::Cop::DefNode
   include ::RuboCop::Cop::GemDeclaration
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:93
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:134
   def checked_options_present?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:108
   def commented?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:104
   def commented_any_descendant?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:158
   def contains_checked_options?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:162
   def gem_options(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:129
   def ignored_gem?(node); end
 
   # The args node1 & node2 may represent a RuboCop::AST::Node
   # or a Parser::Source::Comment. Both respond to #loc.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:115
   def precede?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:125
   def preceding_comment?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:119
   def preceding_lines(node); end
 
   # Version specifications that restrict all updates going forward. This excludes versions
   # like ">= 1.0" or "!= 2.0.3".
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:151
   def restrictive_version_specified_gem?(node); end
 
   # Besides the gem name, all other *positional* arguments to `gem` are version specifiers,
   # as long as it has one we know there's at least one version specifier.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:144
   def version_specified_gem?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:88
+# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:87
 RuboCop::Cop::Bundler::GemComment::CHECKED_OPTIONS_CONFIG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:87
+# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:86
 RuboCop::Cop::Bundler::GemComment::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:91
+# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:90
 RuboCop::Cop::Bundler::GemComment::RESTRICTIVE_VERSION_PATTERN = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:90
+# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:89
 RuboCop::Cop::Bundler::GemComment::RESTRICTIVE_VERSION_SPECIFIERS_OPTION = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:92
+# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:91
 RuboCop::Cop::Bundler::GemComment::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:89
+# pkg:gem/rubocop#lib/rubocop/cop/bundler/gem_comment.rb:88
 RuboCop::Cop::Bundler::GemComment::VERSION_SPECIFIERS_OPTION = T.let(T.unsafe(nil), String)
 
 # Verifies that a project contains Gemfile or gems.rb file and correct
@@ -3956,16 +4161,11 @@ class RuboCop::Cop::Bundler::OrderedGems < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::OrderedGemNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/ordered_gems.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/bundler/ordered_gems.rb:55
   def gem_declarations(param0); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/bundler/ordered_gems.rb:43
   def on_new_investigation; end
-
-  private
-
-  # pkg:gem/rubocop#lib/rubocop/cop/bundler/ordered_gems.rb:56
-  def previous_declaration(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/bundler/ordered_gems.rb:39
@@ -4065,42 +4265,42 @@ module RuboCop::Cop::CheckLineBreakable
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:220
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:224
   def all_on_same_line?(nodes); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:240
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:244
   def already_on_multiple_lines?(node); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:143
   def breakable_collection?(node, elements); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:246
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:250
   def chained_to_heredoc?(node); end
 
   # @api private
   # The result depends only on the given node, but the check may traverse all children of
   # a large collection and is repeated for each contained element, so memoize it per node.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:195
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:199
   def children_could_be_broken_up?(node, children); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:211
   def compute_children_could_be_broken_up?(children); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:158
   def contained_by_breakable_collection_on_same_line?(node); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:178
   def contained_by_multiline_collection_that_could_be_broken_up?(node); end
 
   # @api private
@@ -4114,30 +4314,37 @@ module RuboCop::Cop::CheckLineBreakable
   def extract_first_element_over_column_limit(node, elements, max); end
 
   # @api private
+  # If a method call or definition is not parenthesized, the first element cannot be moved,
+  # because it can result in changed behavior or a syntax error.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:96
-  def first_argument_is_heredoc?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:94
+  def first_element_movable?(node); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:116
+  def heredoc_begin_position(node); end
+
+  # @api private
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:231
   def process_args(args); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:129
   def safe_to_ignore?(node); end
 
   # @api private
   # If a `send` or `csend` node contains a heredoc argument, splitting cannot happen
   # after the heredoc or else it will cause a syntax error.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:104
   def shift_elements_for_heredoc_arg(node, elements, index); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_line_breakable.rb:124
   def within_column_limit?(element, max, line); end
 end
 
@@ -4146,22 +4353,28 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:7
 module RuboCop::Cop::CheckSingleLineSuitability
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:8
+  include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::LineLengthHelp
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:10
   def suitable_as_single_line?(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:32
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:38
   def comment_within?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:46
   def safe_to_split?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:23
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:29
   def to_single_line(source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:16
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:18
   def too_long?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/check_single_line_suitability.rb:22
+  def too_long_as_single_line?(line_range); end
 end
 
 # Common functionality for checking length of code segments.
@@ -4186,6 +4399,12 @@ module RuboCop::Cop::CodeLength
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/code_length.rb:23
   def count_comments?; end
+
+  # Where the header of a definition ends: the name of a class, module or
+  # method, the `self` of `class << self`, or the opening of a block.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/code_length.rb:70
+  def header_end(node); end
 
   # Returns true for lines that shall not be included in the count.
   #
@@ -5027,6 +5246,128 @@ class RuboCop::Cop::Cop::Correction < ::Struct
   end
 end
 
+# Reads the documentation comment a cop carries above its class definition
+# and splits it into the sections worth showing on their own.
+#
+# YARD is a development dependency, so the comment is read straight from the
+# source rather than through a doclet.
+# @api private
+#
+# pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:11
+class RuboCop::Cop::CopDocumentation
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:14
+  def initialize(cop_class); end
+
+  # @return [Array<Array(String, Array<String>)>] title and body per section
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:19
+  def sections; end
+
+  private
+
+  # Walks up from the class definition for as long as the lines are comments.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:48
+  def collect_comment_above(lines, index); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:30
+  def comment_lines; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:71
+  def section_title(tag, argument); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:38
+  def source_location; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:57
+  def split_on_first_tag(comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:76
+  def strip_blank(lines); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:64
+  def tagged_sections(lines); end
+end
+
+# pkg:gem/rubocop#lib/rubocop/cop/cop_documentation.rb:12
+RuboCop::Cop::CopDocumentation::TAG = T.let(T.unsafe(nil), Regexp)
+
+# Explains what a single cop does: its description, how it is configured,
+# whether it corrects, and the examples from its own documentation.
+#
+# Rendered as plain text, which is what `--explain` prints and what the MCP
+# server hands to an agent.
+# @api private
+#
+# pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:11
+class RuboCop::Cop::CopExplanation
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:19
+  def initialize(cop_class, config); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:25
+  def to_s; end
+
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:88
+  def autocorrect_description; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:109
+  def configuration_lines; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:51
+  def description_lines; end
+
+  # The comment above the class opens by restating the description, which
+  # is already printed above, so that opening is dropped.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:127
+  def documentation_sections(description); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:115
+  def format_value(value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:31
+  def lines; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:74
+  def patterns_line(label, patterns); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:55
+  def property_lines; end
+
+  # `Exclude` patterns are absolutized against the config that set them,
+  # which makes for a wall of identical prefixes. A user config can also
+  # hold a regexp rather than a glob.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:84
+  def readable_pattern(pattern); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:119
+  def reference_lines; end
+
+  # Which files the cop looks at. A cop that only runs on Gemfiles
+  # explains an absent offense better than anything else here does.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:67
+  def scope_lines; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:44
+  def section(title, body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:135
+  def strip_blank(lines); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:102
+  def version_lines; end
+end
+
+# Keys that describe the cop to RuboCop itself rather than something a
+# user would set, so they are reported in their own section or not at all.
+#
+# pkg:gem/rubocop#lib/rubocop/cop/cop_explanation.rb:14
+RuboCop::Cop::CopExplanation::METADATA_KEYS = T.let(T.unsafe(nil), Array)
+
 # This class takes a source buffer and rewrite its source
 # based on the different correction rules supplied.
 #
@@ -5307,35 +5648,41 @@ end
 class RuboCop::Cop::EachToForCorrector
   extend ::RuboCop::AST::NodePattern::Macros
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:12
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:9
   def initialize(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:18
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:15
   def call(corrector); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:23
   def argument_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:23
   def block_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:46
+  def closing_keyword; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:23
   def collection_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:26
-  def correction; end
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:33
+  def loop_variable(argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:36
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:25
+  def loop_variables; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:56
   def offending_range; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:42
+  def opening_keyword; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:50
+  def padding_needed?(position); end
 end
-
-# pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:10
-RuboCop::Cop::EachToForCorrector::CORRECTION_WITHOUT_ARGUMENTS = T.let(T.unsafe(nil), String)
-
-# pkg:gem/rubocop#lib/rubocop/cop/correctors/each_to_for_corrector.rb:9
-RuboCop::Cop::EachToForCorrector::CORRECTION_WITH_ARGUMENTS = T.let(T.unsafe(nil), String)
 
 # This class does empty line autocorrection
 #
@@ -5401,6 +5748,74 @@ end
 
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/end_keyword_alignment.rb:10
 RuboCop::Cop::EndKeywordAlignment::MSG = T.let(T.unsafe(nil), String)
+
+# Common functionality for checking whether a method body can become the
+# body of an endless method definition without changing its meaning.
+#
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:7
+module RuboCop::Cop::EndlessMethodBodyHelp
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:107
+  def argument_receiving_call(def_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:123
+  def assigned_value(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:60
+  def body_disallowed_outside_statement?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:70
+  def command_body_outside_statement?(body); end
+
+  # `return foo` is a command too, even as `return(foo)`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:131
+  def command_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:50
+  def command_disallowed_in_endless_body?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:80
+  def command_position?(def_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:114
+  def do_end_block_body_in_command_argument?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:14
+  def endless_method_body?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:66
+  def endless_method_with_command_body?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:41
+  def ends_with_anonymous_argument?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:35
+  def ends_with_omitted_hash_value?(body); end
+
+  # `def foo = bar and baz` parses as `(def foo = bar) and baz`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:24
+  def low_precedence_body?(body); end
+
+  # `foo = 1, 2` and `foo = *bar` assign an array without brackets.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:31
+  def multiple_values?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:139
+  def negated_command_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:90
+  def setter_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:94
+  def statement_body?(def_node, parent); end
+end
+
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/endless_method_body_help.rb:8
+RuboCop::Cop::EndlessMethodBodyHelp::STATEMENT_BODY_PARENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # Common functionality for rewriting endless methods to normal method definitions
 #
@@ -5475,44 +5890,47 @@ end
 class RuboCop::Cop::ForToEachCorrector
   extend ::RuboCop::AST::NodePattern::Macros
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:11
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:9
   def initialize(for_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:17
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:15
   def call(corrector); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:60
+  def block_parameters; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:52
   def collection_end; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:25
   def collection_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:36
-  def collection_source; end
-
   # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:27
   def correction; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:40
   def end_range; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:25
   def for_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:48
   def keyword_begin; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:34
   def requires_parentheses?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:80
+  def trailing_comma_required?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:71
+  def trailing_commas_in_parentheses; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:25
   def variable_node; end
 end
-
-# pkg:gem/rubocop#lib/rubocop/cop/correctors/for_to_each_corrector.rb:9
-RuboCop::Cop::ForToEachCorrector::CORRECTION = T.let(T.unsafe(nil), String)
 
 # This module encapsulates the ability to forbid certain identifiers in a cop.
 #
@@ -5817,7 +6235,7 @@ class RuboCop::Cop::Gemspec::DependencyVersion < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:112
   def add_dependency_method?(method_name); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:96
@@ -5826,28 +6244,25 @@ class RuboCop::Cop::Gemspec::DependencyVersion < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:100
   def allowed_gems; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:126
   def forbidden_offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:132
   def forbidden_style?; end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:112
-  def match_block_variable_name?(receiver_name); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:104
   def message(_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:116
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:120
   def required_offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:136
   def required_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/dependency_version.rb:140
   def version_specification?(expression); end
 end
 
@@ -6149,7 +6564,7 @@ class RuboCop::Cop::Gemspec::OrderedDependencies < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::OrderedGemNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/ordered_dependencies.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/ordered_dependencies.rb:88
   def dependency_declarations(param0); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/gemspec/ordered_dependencies.rb:69
@@ -6157,11 +6572,8 @@ class RuboCop::Cop::Gemspec::OrderedDependencies < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/gemspec/ordered_dependencies.rb:89
-  def get_dependency_name(node); end
-
   # pkg:gem/rubocop#lib/rubocop/cop/gemspec/ordered_dependencies.rb:83
-  def previous_declaration(node); end
+  def get_dependency_name(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/gemspec/ordered_dependencies.rb:65
@@ -6695,57 +7107,66 @@ end
 # This is a special case that just ensures the kwsplat is aligned with the rest of the hash
 # since a `kwsplat` does not have a key, separator or value.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:173
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:208
 class RuboCop::Cop::HashAlignmentStyles::KeywordSplatAlignment
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:209
   def deltas(first_pair, current_pair); end
 end
 
 # Handles calculation of deltas when the enforced style is 'separator'.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:148
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:169
 class RuboCop::Cop::HashAlignmentStyles::SeparatorAlignment
   include ::RuboCop::Cop::HashAlignmentStyles::ValueAlignment
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:151
+  # Keys are right-aligned by the column their last line ends on.
+  # A key spanning several lines ends on a line other than the one it starts on,
+  # so moving its first line would never change that column and the correction
+  # would be repeated on every pass. Such pairs are left alone, and so is every pair
+  # when the first key spans several lines, since there is then no column to right-align to.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:181
+  def deltas(first_pair, current_pair); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:172
   def deltas_for_first_pair(_first_pair); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:193
   def hash_rocket_delta(first_pair, current_pair); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:189
   def key_delta(first_pair, current_pair); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:197
   def value_delta(first_pair, current_pair); end
 end
 
 # Handles calculation of deltas when the enforced style is 'table'.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:91
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:112
 class RuboCop::Cop::HashAlignmentStyles::TableAlignment
   include ::RuboCop::Cop::HashAlignmentStyles::ValueAlignment
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:115
   def deltas_for_first_pair(first_pair); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:129
   def hash_rocket_delta(first_pair, current_pair); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:125
   def key_delta(first_pair, current_pair); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:163
   def max_delimiter_width(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:159
   def max_key_width(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:155
   def multiline_key_end_columns(hash_node); end
 
   # The column the separator should land on: the shared key margin
@@ -6754,10 +7175,10 @@ class RuboCop::Cop::HashAlignmentStyles::TableAlignment
   # multiline key's (newline-including) source length, so it's a
   # separate candidate rather than folded into `max_key_width`.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:145
   def target_operator_column(first_pair); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:133
   def value_delta(first_pair, current_pair); end
 end
 
@@ -6768,18 +7189,28 @@ module RuboCop::Cop::HashAlignmentStyles::ValueAlignment
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:57
   def checkable_layout?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:61
+  # With several enforced styles, deltas are computed even for a hash this style
+  # can't check. A pair that doesn't begin its line can't be moved without
+  # deleting whatever precedes it, so it's left alone.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:65
   def deltas(first_pair, current_pair); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:79
   def alignable_values?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:81
-  def separator_delta(first_pair, current_pair, key_delta); end
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:89
+  def pair_after_kwsplat_on_same_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:102
+  def separator_delta(first_pair, current_pair, shift); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:98
+  def separator_shift(current_pair, key_delta); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_alignment_styles.rb:85
   def value_on_later_line?(pair); end
 end
 
@@ -6787,78 +7218,84 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:7
 module RuboCop::Cop::HashShorthandSyntax
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:32
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:41
   def on_hash_for_mixed_shorthand(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:53
   def on_pair(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:166
   def brackets?(method_dispatch_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:196
   def breakdown_value_types_of_hash(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:144
   def def_node_that_require_parentheses(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:206
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:225
   def each_omittable_value_pair(hash_value_type_breakdown, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:221
   def each_omitted_value_pair(hash_value_type_breakdown, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:122
   def enforced_shorthand_syntax; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:158
   def find_ancestor_method_dispatch_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:109
   def hash_rockets_enforced?(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:208
   def hash_with_mixed_shorthand_syntax?(hash_value_type_breakdown); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:193
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:212
   def hash_with_values_that_cant_be_omitted?(hash_value_type_breakdown); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:216
   def ignore_explicit_omissible_hash_shorthand_syntax?(hash_value_type_breakdown); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:103
   def ignore_hash_shorthand_syntax?(pair_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:97
   def ignore_mixed_hash_shorthand_syntax?(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:258
+  def keyword_value?(pair_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:181
   def last_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:229
   def mixed_shorthand_syntax_check(hash_value_type_breakdown); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:114
+  def no_mixed_keys_enforces_hash_rockets?(pairs); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:247
   def no_mixed_shorthand_syntax_check(hash_value_type_breakdown); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:76
   def register_offense(node, message, replacement); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:126
   def require_hash_value?(hash_key_source, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:135
   def require_hash_value_for_around_hash_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:189
   def requires_parentheses_context?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:170
   def use_element_of_hash_literal_as_receiver?(ancestor, parent); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:175
   def use_modifier_form_without_parenthesized_method_call?(ancestor); end
 end
 
@@ -6871,43 +7308,50 @@ RuboCop::Cop::HashShorthandSyntax::DO_NOT_MIX_MSG_PREFIX = T.let(T.unsafe(nil), 
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:11
 RuboCop::Cop::HashShorthandSyntax::DO_NOT_MIX_OMIT_VALUE_MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
 class RuboCop::Cop::HashShorthandSyntax::DefNode < ::Struct
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:32
   def first_argument; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:27
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:36
   def last_argument; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
   def node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
   def node=(_); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:15
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:24
   def selector; end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
     def [](*_arg0); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
     def inspect; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
     def keyword_init?; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
     def members; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:14
+    # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:23
     def new(*_arg0); end
   end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:9
 RuboCop::Cop::HashShorthandSyntax::EXPLICIT_HASH_VALUE_MSG = T.let(T.unsafe(nil), String)
+
+# A keyword parameter can be named after a keyword, as in `def foo(if:)`,
+# but the parameter can only be referenced by an omitted hash value,
+# so `{ if: }` has no explicit form: `{ if: if }` is invalid Ruby.
+#
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:17
+RuboCop::Cop::HashShorthandSyntax::KEYWORDS = T.let(T.unsafe(nil), Set)
 
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/hash_shorthand_syntax.rb:8
 RuboCop::Cop::HashShorthandSyntax::OMIT_HASH_VALUE_MSG = T.let(T.unsafe(nil), String)
@@ -7378,66 +7822,75 @@ class RuboCop::Cop::LambdaLiteralToMethodCorrector
   # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:13
   def call(corrector); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:32
+  def replace_delimiters?; end
+
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:128
   def arg_to_unparenthesized_call?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:148
+  def argument_source(argument); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:38
   def arguments; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:112
   def arguments_begin_pos; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:108
   def arguments_end_pos; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:120
   def block_begin; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:116
   def block_end; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:38
   def block_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:63
   def insert_arguments(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:47
   def insert_separating_space(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:92
   def lambda_arg_string; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:38
   def method; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:102
   def needs_separating_space?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:158
+  def operator_expression?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:57
   def remove_arguments(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:70
   def remove_leading_whitespace(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:78
   def remove_trailing_whitespace(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:36
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:40
   def remove_unparenthesized_whitespace(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:83
   def replace_delimiters(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:53
   def replace_selector(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:124
   def selector_end; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/lambda_literal_to_method_corrector.rb:144
   def separating_space?; end
 end
 
@@ -7506,19 +7959,22 @@ class RuboCop::Cop::Layout::AccessModifierIndentation < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:58
   def check_body(body, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:69
-  def check_modifier(send_node, end_range); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:73
+  def check_modifier(send_node, base_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:96
   def expected_indent_offset; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:69
+  def indentation_base_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:92
   def message(range); end
 
   # An offset that is not expected, but correct if the configuration is
   # changed.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/access_modifier_indentation.rb:102
   def unexpected_indent_offset; end
 end
 
@@ -7578,40 +8034,43 @@ class RuboCop::Cop::Layout::ArgumentAlignment < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:97
   def arguments_or_first_arg_pairs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:83
   def arguments_with_last_arg_pairs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:113
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:71
   def autocorrect_incompatible_with_other_cops?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:129
   def base_column(node, first_argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:67
+  def binary_operator_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:149
   def enforce_hash_argument_with_separator?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:121
   def fixed_indentation?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:75
   def flattened_arguments(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:117
   def message(_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:106
   def multiple_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:140
   def target_method_lineno(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/argument_alignment.rb:125
   def with_first_argument_style?; end
 end
 
@@ -7850,74 +8309,78 @@ RuboCop::Cop::Layout::BeginEndAlignment::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:70
 class RuboCop::Cop::Layout::BlockAlignment < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::Alignment
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:79
   def block_end_align_target?(param0 = T.unsafe(nil), param1); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:89
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:94
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:93
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:96
   def style_parameter_name; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:263
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:290
   def add_space_before(corrector, loc, delta); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:240
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:267
   def alt_start_msg(start_loc, source_line_column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:166
+  def anchor_indentation(ancestor_node, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:152
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:102
   def block_end_align_target(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:120
   def check_block_alignment(start_node, block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:229
   def compute_do_source_line_column(node, end_loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:282
   def compute_start_col(ancestor_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:116
   def disqualified_parent?(parent, node); end
 
   # When the `do` or `{` is on a continuation line of multiline method
   # arguments, the indentation of that line is not a meaningful
   # alignment target; anchor on the method dispatch position instead.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:276
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:303
   def do_line_anchor_loc(node, do_loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:285
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:312
   def do_line_begins_inside_argument?(node, do_loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:112
   def end_align_target?(node, parent); end
 
   # In offense message, we want to show the assignment LHS rather than
   # the entire assignment.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:224
   def find_lhs_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:195
   def format_message(start_loc, end_loc, do_source_line_column, error_source_line_column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:250
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:277
   def format_source_line_column(source_line_column); end
 
   # The continuation line indentation is only an unmeaningful alignment target when
@@ -7925,33 +8388,39 @@ class RuboCop::Cop::Layout::BlockAlignment < ::RuboCop::Cop::Base
   # For a bare argument list without parentheses the indentation is the author's
   # deliberate alignment, so the anchor must not move to the method dispatch line.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:300
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:327
   def inside_parentheses?(node, pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:232
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:259
   def loc_to_source_line_column(loc); end
 
   # `end` aligned with an argument continuation line that holds the `do`
   # was accepted before the anchor moved to the method dispatch line;
   # keep accepting it so that such code does not become an offense.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:253
   def permitted_do_line_columns(do_loc, indentation_of_do_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:134
   def register_offense(block_node, start_loc, end_loc, do_source_line_column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:267
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:294
   def remove_space_before(corrector, end_pos, delta); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:175
+  def replace_end_indentation(corrector, node, indentation); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:183
+  def shift_end_to_start_col(corrector, ancestor_node, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:205
   def start_for_block_node(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:212
   def start_for_line_node(block_node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:75
+# pkg:gem/rubocop#lib/rubocop/cop/layout/block_alignment.rb:76
 RuboCop::Cop::Layout::BlockAlignment::MSG = T.let(T.unsafe(nil), String)
 
 # Checks whether the end statement of a do..end block
@@ -7981,28 +8450,51 @@ class RuboCop::Cop::Layout::BlockEndNewline < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::Alignment
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:33
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:46
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:46
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:59
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:58
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:115
+  def code_end_pos(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:108
+  def correct_with_heredoc(corrector, offense_range, heredoc); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:92
+  def heredoc_argument_after_block_end(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:85
+  def heredoc_correction?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:98
   def last_heredoc_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:75
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:123
   def offense_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:79
+  def overlaps_inner_heredoc_correction?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:63
   def register_offense(node, offense_range); end
+
+  class << self
+    # Moving the closing brace below a heredoc leaves behind text that another cop
+    # inserts right after the brace in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:35
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/block_end_newline.rb:31
@@ -8130,13 +8622,19 @@ class RuboCop::Cop::Layout::CaseIndentation < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:195
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:201
   def base_column(case_node, base); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:228
+  def base_location(case_node, base); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:152
   def check_when(when_node, branch_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:221
+  def configured_base_location(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:190
   def detect_incorrect_style(when_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:138
@@ -8145,19 +8643,22 @@ class RuboCop::Cop::Layout::CaseIndentation < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:148
   def enforced_style_end?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:175
   def incorrect_style(when_node, branch_type); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:163
   def indent_one_step?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:167
+  # Under tabs one step is a single tab character, which counts as one column
+  # regardless of the configured indentation width.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:169
   def indentation_width; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:209
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:212
   def replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/case_indentation.rb:205
   def whitespace_range(node); end
 end
 
@@ -8341,6 +8842,9 @@ class RuboCop::Cop::Layout::ClassStructure < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::CommentsHelp
   extend ::RuboCop::Cop::AutoCorrector
 
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:438
+  def class_method_visibility_modifier?(param0 = T.unsafe(nil), method_name:); end
+
   # Validates code style on class declaration.
   # Add offense when find a node out of expected order.
   # A node is out of order when its category is expected earlier than
@@ -8349,10 +8853,10 @@ class RuboCop::Cop::Layout::ClassStructure < ::RuboCop::Cop::Base
   # Consecutive elements of the same category are reported only once,
   # on the first element of the group.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:216
   def on_class(class_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:231
   def on_sclass(class_node); end
 
   private
@@ -8360,31 +8864,45 @@ class RuboCop::Cop::Layout::ClassStructure < ::RuboCop::Cop::Base
   # Autocorrect by moving the node, together with the contiguous group of
   # same-category elements that follows it, to its expected position.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:231
-  def autocorrect(corrector, node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:265
+  def autocorrect(corrector, node, collapsing_nodes); end
 
   # A dynamic constant blocks every element: the cop does not move such constants,
   # and letting other elements jump over one would change execution order just the same.
   # A bare visibility modifier blocks only the elements whose meaning depends on
   # the visibility section they appear in.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:390
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:493
   def barrier?(node, sibling); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:433
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:533
   def begin_pos_with_comment(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:456
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:314
+  def blank_between?(first, second); end
+
+  # Whether the line above the node, or above the comment attached to it, is blank.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:329
+  def blank_line_above?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:556
   def buffer; end
 
   # Setting categories hash allow you to group methods in group to match
   # in the {expected_order}.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:468
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:568
   def categories; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:301
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:387
   def class_elements(class_node); end
+
+  # Only `private_class_method` reaches a singleton method; a bare `private` does not.
+  # Such a call follows the definition it names, so only right siblings are searched.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:429
+  def class_method_category(node); end
 
   # Classifies a node to match with something in the {expected_order}
   # @param node to be analysed
@@ -8394,26 +8912,35 @@ class RuboCop::Cop::Layout::ClassStructure < ::RuboCop::Cop::Base
   #   by method name
   # @return String otherwise trying to {humanize_node} of the current node
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:254
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:340
   def classify(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:339
+  # The moved elements whose removal takes the blank lines above them. An offense disabled
+  # by a directive moves nothing. An element that is another's insertion anchor keeps its
+  # blanks, as the insertion would otherwise land inside the removal.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:253
+  def collapsing_nodes(nodes); end
+
+  # Whether the line after the node holds a remaining element or a comment.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:321
+  def directly_followed?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:442
   def dynamic_constant?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:423
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:526
   def end_position_for(node); end
 
   # Load expected order from `ExpectedOrder` config.
   # Define new terms in the expected order by adding new {categories}.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:462
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:562
   def expected_order; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:286
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:372
   def find_category(name); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:452
-  def find_heredoc(node); end
 
   # Categorize a node according to the {expected_order}
   # Try to match {categories} values against the node's method_name given
@@ -8421,63 +8948,103 @@ class RuboCop::Cop::Layout::ClassStructure < ::RuboCop::Cop::Base
   # @param node to be analysed.
   # @return [String] with the key category or the `method_name` as string
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:273
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:359
   def find_send_node_category(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:324
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:410
   def flatten_class_elements(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:330
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:552
+  def heredocs(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:416
   def humanize_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:317
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:403
   def ignore?(node, classification); end
 
   # The expected position of the node: the first left sibling within its movable span
   # whose category is expected to appear after the node's.
   # Requiring a strictly later category keeps the order of elements sharing a category stable.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:350
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:453
   def insertion_anchor(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:417
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:520
   def marked_as_private_constant?(node, name); end
 
   # The node together with the contiguous same-category right siblings,
   # so that the whole group moves in a single pass while the offense is
   # reported only on its first element.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:363
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:466
   def movable_group(node); end
 
   # Left siblings the node may be reordered with: those after the last barrier.
   # Ignored elements within the span are simply jumped over.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:379
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:482
   def movable_span(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:214
+  # The node's movable group, or none when the node itself cannot be moved.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:280
+  def moved_group(node); end
+
+  # The moved elements in runs of siblings with only blank lines between them, since a
+  # comment between two of them stays behind.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:308
+  def moved_runs(moved_nodes); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:235
   def out_of_order_elements(class_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:407
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:510
   def private_constant?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:448
+  # The moved elements whose blank lines above them are all that would separate the code
+  # around their run: in each run that a remaining element or a comment directly follows,
+  # the first one with blank lines above it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:300
+  def separators(moved_nodes); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:548
   def start_line_position(node); end
+
+  # The node's own lines together with the blank lines above it, which would otherwise
+  # join whatever follows.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:288
+  def vacated_range(node, range, collapsing_nodes); end
 
   # Whether moving the node across a bare visibility modifier would change its meaning.
   # This is the case for `def` nodes and for macros whose category is classified by visibility
   # (e.g. `attr_accessor` when the expected order lists `private_attribute_macros`).
   # Inline visibility (`private def foo`, `def self.foo`) travels with the node.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:398
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:501
   def visibility_dependent?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:292
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:378
   def walk_over_nested_class_definition(class_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:444
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:544
   def whole_line_comment_at_line?(line); end
+
+  class << self
+    # A moved element is inserted before the line break that precedes its anchor.
+    # When the anchor follows a blank line, `Layout/EmptyLines`,
+    # `Layout/EmptyLinesAroundAccessModifier` or `Layout/EmptyLinesAroundClassBody`
+    # may remove that line break in the same pass. A moved element is removed with the
+    # line break before it, and `Style/AccessModifierDeclarations`,
+    # `Style/BisectedAttrAccessor` or `Style/RedundantInitialize` may remove the same
+    # element with the line break after it, joining the lines around it.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:198
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/class_structure.rb:182
@@ -8907,8 +9474,11 @@ class RuboCop::Cop::Layout::DefEndAlignment < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/def_end_alignment.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/def_end_alignment.rb:67
   def autocorrect(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/def_end_alignment.rb:73
+  def outermost_def_modifier(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/def_end_alignment.rb:41
@@ -8940,48 +9510,56 @@ class RuboCop::Cop::Layout::DotPosition < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:41
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:30
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:49
+  # The dot and the gap it moves across are replaced in one action, so that another
+  # correction that rewrites a range spanning the dot clashes with this one instead of
+  # leaving the moved dot behind.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:48
   def autocorrect(corrector, dot, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:109
   def correct_dot_position_style?(dot_line, selector_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:136
   def end_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:132
   def heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:124
   def last_heredoc_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:105
   def line_between?(first_line, second_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:74
   def message(dot); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:69
+  def move_dot_after_receiver(corrector, dot, dot_range, receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:64
+  def move_dot_before_selector(corrector, dot, dot_range, selector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:84
   def proper_dot_position?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:116
   def receiver_end_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:130
-  def selector_range(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:58
+  def removed_dot_range(dot); end
 
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:30
-    def autocorrect_incompatible_with; end
-  end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/dot_position.rb:140
+  def selector_range(node); end
 end
 
 # Checks the alignment of else keywords. Normally they should
@@ -9020,39 +9598,42 @@ class RuboCop::Cop::Layout::ElseAlignment < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::CheckAssignment
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:59
   def on_case(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:65
   def on_case_match(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:40
+  def on_csend(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:42
   def on_if(node, base = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:53
   def on_rescue(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:73
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:103
   def base_for_method_definition(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:82
   def base_range_of_if(node, base); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:91
   def base_range_of_rescue(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:128
   def check_alignment(base_range, else_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:112
   def check_assignment(node, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/else_alignment.rb:77
   def check_nested(node, base); end
 end
 
@@ -9241,19 +9822,19 @@ class RuboCop::Cop::Layout::EmptyLineAfterGuardClause < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:113
   def correct_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:185
   def heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:178
   def heredoc_line(node, heredoc_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:151
   def last_heredoc_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:166
   def last_heredoc_argument_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:217
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:203
   def multiple_statements_on_line?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:137
@@ -9266,24 +9847,18 @@ class RuboCop::Cop::Layout::EmptyLineAfterGuardClause < ::RuboCop::Cop::Base
   def next_line_empty_or_allowed_directive_comment?(line); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:143
-  def next_line_rescue_or_ensure?(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:157
   def next_sibling_empty_or_guard_clause?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:148
-  def next_sibling_parent_empty_or_else?(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:209
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:195
   def offense_location(node); end
 
   # SimpleCov excludes code from the coverage report by wrapping it in directive comments:
   # https://github.com/simplecov-ruby/simplecov#ignoringskipping-code
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:212
   def simplecov_directive_comment?(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:203
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_guard_clause.rb:189
   def use_heredoc_in_condition?(condition); end
 end
 
@@ -9435,42 +10010,48 @@ class RuboCop::Cop::Layout::EmptyLineAfterMultilineCondition < ::RuboCop::Cop::B
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:84
   def on_case(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:60
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:96
   def on_rescue(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:75
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:82
   def on_until_post(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:70
   def on_while(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:77
   def on_while_post(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:140
   def autocorrect(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:105
-  def check_condition(condition); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:125
+  def body_on_line?(body, line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:113
+  def check_condition(condition, following_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:109
+  def followed_by_statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:133
   def multiline_rescue_exceptions?(exception_nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:129
   def multiline_when_condition?(when_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_line_after_multiline_condition.rb:121
   def next_line_empty?(line); end
 end
 
@@ -9715,13 +10296,16 @@ class RuboCop::Cop::Layout::EmptyLines < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:44
+  def consecutive_blank_lines_possible?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:48
   def each_extra_empty_line(lines); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:66
   def exceeds_line_offset?(line_diff); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines.rb:70
   def previous_and_current_lines_empty?(line); end
 end
 
@@ -9757,43 +10341,54 @@ RuboCop::Cop::Layout::EmptyLines::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:30
 class RuboCop::Cop::Layout::EmptyLinesAfterModuleInclusion < ::RuboCop::Cop::Base
-  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:39
+  def on_new_investigation; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:43
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:105
   def allowed_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:54
-  def autocorrect(corrector, node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:74
+  def autocorrect(corrector, last_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:89
   def enable_directive_comment?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:75
+  # @return [Hash{Integer => Integer}] the last line of the heredocs
+  #   that begin on a line
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:64
+  def heredoc_end_lines; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:58
+  def last_line_with_heredocs(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:95
   def line_empty?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:85
   def next_line_empty_or_enable_directive_comment?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:113
   def next_line_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:99
   def require_empty_line?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:36
+# pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:35
 RuboCop::Cop::Layout::EmptyLinesAfterModuleInclusion::MODULE_INCLUSION_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:34
+# pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:33
 RuboCop::Cop::Layout::EmptyLinesAfterModuleInclusion::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:38
+# pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_after_module_inclusion.rb:37
 RuboCop::Cop::Layout::EmptyLinesAfterModuleInclusion::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Access modifiers should be surrounded by blank lines.
@@ -9868,59 +10463,74 @@ class RuboCop::Cop::Layout::EmptyLinesAroundAccessModifier < ::RuboCop::Cop::Bas
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:116
   def allowed_only_before_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:164
   def block_start?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:170
   def body_end?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:158
   def class_def?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:122
   def correct_next_line_if_denied_style(corrector, node, line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:154
   def empty_lines_around?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:105
   def expected_empty_lines?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:230
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:223
+  def followed_by_access_modifier?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:265
   def inside_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:180
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:196
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:189
   def message_for_around_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:206
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:199
   def message_for_only_before_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:176
   def next_empty_line_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:229
+  def next_line_blank_and_exists?(last_send_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:148
   def next_line_empty?(last_send_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:157
-  def next_line_empty_and_exists?(last_send_line); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:273
   def no_empty_lines_around_block_body?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:141
   def previous_line_empty?(send_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:137
   def previous_line_ignoring_comments(processed_source, send_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:209
+  def removable_blank_line_after?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:245
   def should_insert_line_after?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:235
   def should_insert_line_before?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:252
+  def statement_of(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:216
+  def trailing_in_block_with_empty_lines?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:258
+  def wraps_on_the_same_line?(parent); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_access_modifier.rb:48
@@ -10067,13 +10677,13 @@ class RuboCop::Cop::Layout::EmptyLinesAroundAttributeAccessor < ::RuboCop::Cop::
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:125
   def allow_alias?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:135
   def allow_alias_syntax?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:129
   def attribute_or_allowed_method?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:84
@@ -10088,7 +10698,7 @@ class RuboCop::Cop::Layout::EmptyLinesAroundAttributeAccessor < ::RuboCop::Cop::
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:102
   def next_line_enable_directive_comment?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:119
   def next_line_node(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_attribute_accessor.rb:112
@@ -10176,11 +10786,16 @@ class RuboCop::Cop::Layout::EmptyLinesAroundBlockBody < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:40
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:45
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:46
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:44
   def on_numblock(node); end
+
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:49
+  def body_start_line(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_block_body.rb:38
@@ -10195,62 +10810,80 @@ module RuboCop::Cop::Layout::EmptyLinesAroundBody
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::AST::NodePattern::Macros
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:20
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:25
+  def access_modifier_send?(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:22
   def constant_definition?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:23
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:28
   def empty_line_required?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:26
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:35
   def check(node, body, adjusted_first_line: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:81
-  def check_beginning(style, first_line); end
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:91
+  def check_beginning(style, body, first_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:67
-  def check_both(style, first_line, last_line); end
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:77
+  def check_both(style, body, first_line, last_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:145
   def check_deferred_empty_line(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:53
   def check_empty_lines_except_namespace(body, first_line, last_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:61
   def check_empty_lines_special(body, first_line, last_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:85
-  def check_ending(style, last_line); end
-
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:98
+  def check_ending(style, body, last_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:113
   def check_line(style, line, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:131
+  def check_no_empty_line_at_beginning(body, first_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:104
   def check_source(style, line_no, desc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:137
+  def deferred_empty_line_at_beginning?(body, first_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:201
   def deferred_message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:170
   def first_child_requires_empty_line?(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:178
   def first_empty_line_required_child(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:125
+  def leading_dot_line?(line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:197
   def message(type, desc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:160
   def namespace?(body, with_one_child: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:190
   def previous_line_ignoring_comments(send_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:186
+  def same_line_as_previous_statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:205
   def valid_body_style?(body); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:17
+RuboCop::Cop::Layout::EmptyLinesAroundBody::LEADING_DOT_TYPES = T.let(T.unsafe(nil), Set)
 
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/empty_lines_around_body.rb:15
 RuboCop::Cop::Layout::EmptyLinesAroundBody::MSG_DEFERRED = T.let(T.unsafe(nil), String)
@@ -10417,42 +11050,63 @@ class RuboCop::Cop::Layout::EmptyLinesAroundExceptionHandlingKeywords < ::RuboCo
   include ::RuboCop::Cop::Layout::EmptyLinesAroundBody
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:73
   def on_block(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:67
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:72
   def on_defs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:75
+  def on_itblock(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:77
   def on_kwbegin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:74
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:147
+  def beginning_left_to_block_body_cop?(body, keyword_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:183
+  def block_body_start_line(block_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:140
+  def block_body_with_empty_lines_style?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:83
   def check_body(body, line_of_def_or_kwbegin); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:134
+  def ending_left_to_block_body_cop?(body, keyword_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:121
   def keyword_locations(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:157
   def keyword_locations_in_ensure(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:153
   def keyword_locations_in_rescue(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:104
   def last_body_and_end_on_same_line?(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:113
   def message(location, keyword); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:174
+  def only_empty_lines_since_beginning?(body, keyword_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:165
+  def only_empty_lines_until_end?(body, keyword_line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/empty_lines_around_exception_handling_keywords.rb:117
   def style; end
 end
 
@@ -10655,55 +11309,61 @@ class RuboCop::Cop::Layout::EndAlignment < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::EndKeywordAlignment
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:107
   def on_case(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:114
   def on_case_match(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:92
   def on_class(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:99
-  def on_if(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:83
+  def on_csend(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:95
+  def on_if(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:93
   def on_module(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:85
   def on_sclass(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:103
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:99
   def on_while(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:173
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:171
   def alignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:182
   def alignment_node_for_variable_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:152
   def asgn_variable_align_with(outer_node, inner_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:208
-  def assignment_or_operator_method(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:200
+  def assignment_or_method_call(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:118
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:131
   def check_asgn_alignment(outer_node, inner_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:122
   def check_assignment(node, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:162
   def check_other_alignment(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/end_alignment.rb:142
+  def leading_node(rhs); end
 end
 
 # Checks for Windows-style line endings in the source code.
@@ -10796,99 +11456,109 @@ RuboCop::Cop::Layout::EndOfLine::MSG_MISSING = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:31
 class RuboCop::Cop::Layout::ExtraSpacing < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::LineLengthHelp
   include ::RuboCop::Cop::PrecedingFollowingAlignment
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:44
   def on_new_investigation; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:286
   def align_column(asgn_token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:249
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:263
   def align_equal_sign(corrector, token, align_to); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:239
-  def align_equal_signs(range, corrector); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:58
   def aligned_locations(locs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:147
   def aligned_on_other_column?(token, lines); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:114
   def aligned_tok?(previous_token, token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:261
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:275
   def all_relevant_assignment_lines(line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:281
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:295
   def allow_for_trailing_comments?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:169
   def build_group_profile(group); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:78
   def check_assignment(token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:92
   def check_other(token1, token2, ast); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:68
   def check_tokens(ast, token1, token2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:159
   def distinct_spacings(entries); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:248
+  def equal_sign_alignment(line_number); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:255
+  def exceeds_max_line_length?(tokens, align_to); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:102
   def extra_space_range(token1, token2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:244
   def force_equal_sign_alignment?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:163
   def group_profile(line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:213
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:222
   def ignored_range?(ast, start_pos); end
 
   # Returns an array of ranges that should not be reported. It's the
   # extra spaces between the keys and values in a multiline hash,
   # since those are handled by the Layout/HashAlignment cop.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:220
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:229
   def ignored_ranges(ast); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:196
   def nearest_spacing_differs?(line_numbers, token, spacing); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:188
   def nearest_spacing_varies?(previous_token, token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:216
   def prepare_alignment_data; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:178
   def record_line_spacings(by_column, typed, line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:208
   def spacing_before_token_at(line_number, column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:124
   def spacing_varies?(previous_token, token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:129
-  def uniform_alignment_allowed?(token, lines, spacings); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:139
+  def uniform_alignment_allowed?(token, lines, spacings, entries); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:40
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:37
+# pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:38
 RuboCop::Cop::Layout::ExtraSpacing::MSG_UNALIGNED_ASGN = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:36
+# pkg:gem/rubocop#lib/rubocop/cop/layout/extra_spacing.rb:37
 RuboCop::Cop::Layout::ExtraSpacing::MSG_UNNECESSARY = T.let(T.unsafe(nil), String)
 
 # Checks the indentation of the first argument in a method call.
@@ -11039,83 +11709,97 @@ class RuboCop::Cop::Layout::FirstArgumentIndentation < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:285
   def eligible_method_call?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:166
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:170
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:159
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:171
   def on_super(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:321
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:350
   def argument_alignment_applies?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:179
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:212
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:241
   def bare_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:232
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:261
   def base_indentation(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:260
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:289
   def base_range(send_node, arg_node); end
 
   # Returns the column of the given range. For single line ranges, this
   # is simple. For ranges with line breaks, we look a the last code line.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:301
   def column_of(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:293
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:322
   def comment_lines; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:314
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:343
   def conflicts_with_fixed_indentation_alignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:310
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:339
   def enable_layout_first_method_argument_line_break?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:305
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:334
   def enforce_first_argument_with_fixed_indentation?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:202
-  def find_top_level_send(send_node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:328
-  def indentation_of_method_line(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:196
-  def inner_call?(top_level_send); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:235
+  def enforce_hash_argument_with_separator?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:216
+  def find_top_level_send(send_node); end
+
+  # `Layout/ArgumentAlignment` with `with_fixed_indentation` indents the pairs of an
+  # unbraced hash to a fixed column, so they must not move along with the first element.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:228
+  def hash_elements_aligned_by_argument_alignment?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:357
+  def indentation_of_method_line(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:210
+  def inner_call?(top_level_send); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:245
   def message(arg_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:301
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:330
   def on_new_investigation; end
 
   # Takes the line number of a given code line and returns a string
   # containing the previous line that's not a comment line or a blank
   # line.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:284
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:313
   def previous_code_line(line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:175
   def should_check?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:198
   def should_correct_entire_chain?(send_node, top_level_send); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:240
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:269
   def special_inner_call_indentation?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:155
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/first_argument_indentation.rb:153
@@ -11252,6 +11936,10 @@ RuboCop::Cop::Layout::FirstArrayElementIndentation::MSG = T.let(T.unsafe(nil), S
 # Checks for a line break before the first element in a
 # multi-line array.
 #
+# NOTE: An array whose first element is an array literal is not checked when
+# `Layout/SpaceInsideArrayLiteralBrackets` is enabled with `EnforcedStyle: compact`,
+# since that style joins the two opening brackets.
+#
 # @example
 #
 #   # bad
@@ -11307,27 +11995,33 @@ RuboCop::Cop::Layout::FirstArrayElementIndentation::MSG = T.let(T.unsafe(nil), S
 #     :b => :c
 #   }]
 #
-# pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:64
+# pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:68
 class RuboCop::Cop::Layout::FirstArrayElementLineBreak < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::FirstElementLineBreak
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:74
   def on_array(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:89
   def allow_implicit_array_brackets?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:84
   def assignment_on_same_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:98
+  def compact_array_brackets_enforced?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:93
+  def compact_nested_array?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:103
   def ignore_last_element?; end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:68
+# pkg:gem/rubocop#lib/rubocop/cop/layout/first_array_element_line_break.rb:72
 RuboCop::Cop::Layout::FirstArrayElementLineBreak::MSG = T.let(T.unsafe(nil), String)
 
 # Checks the indentation of the first key in a hash literal
@@ -11460,7 +12154,7 @@ class RuboCop::Cop::Layout::FirstHashElementIndentation < ::RuboCop::Cop::Base
 
   # Returns the description of what the correct indentation is based on.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:196
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:210
   def base_description(indent_base_type); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:146
@@ -11469,22 +12163,28 @@ class RuboCop::Cop::Layout::FirstHashElementIndentation < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:150
   def check(hash_node, left_parenthesis); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:201
   def check_based_on_longest_key(hash_node, left_brace, left_parenthesis); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:165
+  def check_first_pair(hash_node, first_pair, left_brace, left_parenthesis); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:175
   def check_right_brace(right_brace, first_pair, left_brace, left_parenthesis); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:232
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:246
   def enforce_first_argument_with_fixed_indentation?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:209
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:223
   def message(base_description); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:217
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:231
   def message_for_right_brace(indent_base_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:189
+  def separator_aligned?(hash_node, first_pair); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_hash_element_indentation.rb:195
   def separator_style?(first_pair); end
 end
 
@@ -11620,19 +12320,27 @@ class RuboCop::Cop::Layout::FirstMethodArgumentLineBreak < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedMethods
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:100
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:84
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:101
   def on_super(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:105
   def ignore_last_element?; end
+
+  class << self
+    # A line break inserted after `(` while `Style/MethodCallWithArgsParentheses` removes
+    # the parentheses in the same pass leaves the method name alone on its line.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:80
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_argument_line_break.rb:76
@@ -11693,16 +12401,21 @@ class RuboCop::Cop::Layout::FirstMethodParameterLineBreak < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::FirstElementLineBreak
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:66
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:69
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:73
   def ignore_last_element?; end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:62
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/first_method_parameter_line_break.rb:60
@@ -11994,21 +12707,27 @@ class RuboCop::Cop::Layout::HashAlignment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:206
   def on_yield(node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:218
+  def unalignable_styles; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:218
+  def unalignable_styles=(_arg0); end
+
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:264
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:265
   def add_offenses; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:371
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:375
   def adjust(corrector, delta, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:299
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:311
   def alignment_for(pair); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:313
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:325
   def alignment_for_colons; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:309
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:321
   def alignment_for_hash_rockets; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:234
@@ -12017,43 +12736,40 @@ class RuboCop::Cop::Layout::HashAlignment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:222
   def autocorrect_incompatible_with_other_cops?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:282
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:285
   def check_delta(delta, node:, alignment:); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:246
   def check_pairs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:336
-  def clamped_key_delta(key_delta, key); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:340
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:344
   def correct_key_value(corrector, delta, key, value, separator); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:332
-  def correct_no_value(corrector, key_delta, key); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:317
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:329
   def correct_node(corrector, node, delta); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:384
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:388
   def enforce_first_argument_with_fixed_indentation?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:380
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:384
   def good_alignment?(column_deltas); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:290
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:302
   def ignore_hash_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:353
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:298
+  def key_out_of_line?(delta, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:357
   def new_alignment(key); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:275
   def register_offenses_with_format(offenses, format); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:240
   def reset!; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:389
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/hash_alignment.rb:393
   def same_line?(node1, node2); end
 end
 
@@ -12115,18 +12831,18 @@ class RuboCop::Cop::Layout::HeredocArgumentClosingParenthesis < ::RuboCop::Cop::
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:85
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:69
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:207
   def add_correct_closing_paren(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:294
   def add_correct_external_trailing_comma(node, corrector); end
 
   # Autocorrection note:
@@ -12156,93 +12872,106 @@ class RuboCop::Cop::Layout::HeredocArgumentClosingParenthesis < ::RuboCop::Cop::
   #   third_array_value,
   # ]
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:115
   def autocorrect(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:143
+  def body_boundary?(node, child); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:184
+  def code_after_closing_parenthesis_cannot_start_a_line?(node); end
 
   # Closing parenthesis helpers.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:178
   def end_keyword_before_closing_parenthesis?(parenthesized_send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:223
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:245
   def exist_argument_between_heredoc_end_and_closing_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:290
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:312
   def external_trailing_comma?(node); end
 
   # Returns nil if no trailing external comma.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:295
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:317
   def external_trailing_comma_offset_from_loc_end(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:153
   def extract_heredoc(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:149
   def extract_heredoc_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:231
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:253
   def find_most_bottom_of_heredoc_end(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:202
   def fix_closing_parenthesis(node, corrector); end
 
   # External trailing comma helpers.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:267
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:289
   def fix_external_trailing_comma(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:165
   def heredoc_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:220
   def incorrect_parenthesis_removal_begin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:214
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:236
   def incorrect_parenthesis_removal_end(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:267
   def internal_trailing_comma?(node); end
 
   # Returns nil if no trailing internal comma.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:250
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:272
   def internal_trailing_comma_offset_from_last_arg(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:123
   def outermost_send_on_same_line(heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:211
   def remove_incorrect_closing_paren(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:278
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:300
   def remove_incorrect_external_trailing_comma(node, corrector); end
 
   # Internal trailing comma helpers.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:239
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:261
   def remove_internal_trailing_comma(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:230
   def safe_to_remove_line_containing_closing_paren?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:136
   def send_missing_closing_parens?(parent, child, heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:169
   def single_line_send_with_heredoc_receiver?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:306
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:328
   def space?(pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:191
   def subsequent_closing_parentheses_in_same_line?(outermost_send); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:60
+    # `Layout/MultilineMethodCallBraceLayout` can move the same closing parenthesis after
+    # the last argument in the same pass, and both insertions are kept. `Style/RaiseArgs`
+    # removes the parentheses of `raise Error.new(<<~MSG ...)` around the moved one.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:64
     def autocorrect_incompatible_with; end
   end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:59
+RuboCop::Cop::Layout::HeredocArgumentClosingParenthesis::CODE_THAT_CAN_START_A_LINE = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_argument_closing_parenthesis.rb:57
 RuboCop::Cop::Layout::HeredocArgumentClosingParenthesis::MSG = T.let(T.unsafe(nil), String)
@@ -12289,66 +13018,75 @@ class RuboCop::Cop::Layout::HeredocIndentation < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
   extend ::RuboCop::Cop::TargetRubyVersion
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:62
   def on_heredoc(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:58
+  def on_new_investigation; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:54
   def squish_method?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:151
   def adjust_heredoc_squish(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:161
   def adjust_minus(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:156
   def adjust_squiggly(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:185
   def base_indent_level(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:181
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:196
   def heredoc_body(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:200
   def heredoc_end(node); end
 
   # Returns '~', '-' or nil
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:192
   def heredoc_indent_type(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:204
   def heredoc_squish?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:167
   def indented_body(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:174
   def indented_end(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:130
   def line_too_long?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:143
   def longest_line(lines); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:108
   def message(heredoc_indent_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:104
+  def offending_heredoc_bodies; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:83
   def register_offense(node, heredoc_indent_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:118
   def type_message(indentation_width, current_indent_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:147
   def unlimited_heredoc_length?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:126
   def width_message(indentation_width); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:100
+  def within_offending_heredoc?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/heredoc_indentation.rb:49
@@ -12507,11 +13245,17 @@ class RuboCop::Cop::Layout::IndentationConsistency < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:172
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:201
   def check_indented_internal_methods_style(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:180
   def check_normal_style(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:186
+  def governed_base_column(items); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:195
+  def indentation_width_enabled_at?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_consistency.rb:126
@@ -12519,6 +13263,9 @@ RuboCop::Cop::Layout::IndentationConsistency::MSG = T.let(T.unsafe(nil), String)
 
 # Checks that the indentation method is consistent.
 # Either tabs only or spaces only are used for indentation.
+#
+# With `EnforcedStyle: tabs`, spaces that follow the indenting tabs are
+# taken to be alignment rather than indentation, and are left alone.
 #
 # @example EnforcedStyle: spaces (default)
 #   # bad
@@ -12546,41 +13293,41 @@ RuboCop::Cop::Layout::IndentationConsistency::MSG = T.let(T.unsafe(nil), String)
 #     bar
 #   end
 #
-# pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:34
+# pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:37
 class RuboCop::Cop::Layout::IndentationStyle < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::Alignment
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:45
   def on_new_investigation; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:61
   def autocorrect(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:85
   def autocorrect_lambda_for_spaces(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:80
   def autocorrect_lambda_for_tabs(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:69
   def find_offense(line, lineno); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:91
   def in_string_literal?(ranges, tabs_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:112
   def message(_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:95
   def string_literal_ranges(ast); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:40
+# pkg:gem/rubocop#lib/rubocop/cop/layout/indentation_style.rb:43
 RuboCop::Cop::Layout::IndentationStyle::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for indentation that doesn't use the specified number of spaces.
@@ -13239,31 +13986,34 @@ class RuboCop::Cop::Layout::LineContinuationSpacing < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:65
   def find_offensive_spacing(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:126
   def ignore_range?(backtick_range); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:91
   def ignored_literal_ranges(ast); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:136
   def ignored_parent?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:130
   def ignored_ranges; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:49
   def investigate(line, line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:120
   def last_line(processed_source); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:73
   def message(_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:142
   def no_space_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:114
+  def output_record_separator_ranges(ast); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_continuation_spacing.rb:146
   def space_style?; end
 end
 
@@ -13349,20 +14099,29 @@ class RuboCop::Cop::Layout::LineEndStringConcatenationIndentation < ::RuboCop::C
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:153
   def add_offense_and_correction(node, message); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:109
   def always_indented?(dstr_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:144
   def base_column(child); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:113
-  def check_aligned(children, start_index); end
+  def check_aligned(children, start_index, target_column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:135
   def check_indented(children); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:140
+  def indented_column(children); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:128
+  def register_misaligned_run(run, column_delta); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:124
+  def same_column_runs(parts); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_end_string_concatenation_indentation.rb:103
   def strings_concatenated_with_backslash?(dstr_node); end
@@ -13446,93 +14205,108 @@ class RuboCop::Cop::Layout::LineLength < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:71
   def max=(value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:108
   def on_array(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:91
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:111
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:113
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:120
   def on_defs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:101
   def on_dstr(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:109
   def on_hash(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:135
   def on_investigation_end; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:95
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:122
   def on_new_investigation; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:94
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:105
   def on_potential_breakable_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:110
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:97
   def on_str(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:418
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:236
+  def after_heredoc_opener?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:587
   def allow_string_split?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:481
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:650
   def allowed_combination?(line, uri_range, qualified_name_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:414
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:583
   def allowed_heredoc; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:370
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:511
   def allowed_line?(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:259
-  def breakable_block_range(block_node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:377
+  def blank_between?(begin_pos, end_pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:493
-  def breakable_dstr?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:363
+  def blank_left_part?(node, content_begin_pos, pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:321
-  def breakable_dstr_begin_position(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:435
+  def blank_rest?(node, break_pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:125
-  def breakable_range; end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:125
-  def breakable_range=(_arg0); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:267
-  def breakable_range_after_semicolon(semicolon_token); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:541
+  def break_ranges(line_index); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:326
-  def breakable_range_by_line_index; end
+  def breakable_block_range(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:308
-  def breakable_space_position(node, substr); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:662
+  def breakable_dstr?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:250
-  def breakable_string?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:447
+  def breakable_dstr_begin_position(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:143
+  def breakable_range; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:143
+  def breakable_range=(_arg0); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:334
+  def breakable_range_after_semicolon(semicolon_token); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:463
+  def breakable_range_by_line_index; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:400
+  def breakable_space_position(node, substr); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:316
+  def breakable_string?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:471
   def breakable_string_delimiters; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:280
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:347
   def breakable_string_position(node); end
 
   # Locate where to break a string that is too long, ensuring that escape characters
@@ -13540,101 +14314,160 @@ class RuboCop::Cop::Layout::LineLength < ::RuboCop::Cop::Base
   # If the string contains spaces, use them to determine a place for a clean break;
   # otherwise, the string will be broken at the line length limit.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:292
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:385
   def breakable_string_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:448
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:417
+  def breakable_string_range_at_limit(source_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:475
+  def breakable_strings; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:617
   def check_directive_line(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:212
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:273
   def check_for_breakable_block(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:301
   def check_for_breakable_dstr(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:191
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:222
   def check_for_breakable_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:263
   def check_for_breakable_semicolons(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:223
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:288
   def check_for_breakable_str(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:350
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:491
   def check_line(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:465
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:634
   def check_line_for_exemptions(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:257
+  def compact_array_brackets_enforced?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:249
+  def compact_nested_array_break?(node, breakable_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:210
   def correct_endless_method_block_to_multiline(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:200
   def correctable_endless_method_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:330
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:467
   def endless_methods_by_line; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:398
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:413
+  def escape_sequence_start(text); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:567
   def excess_range(uri_range, line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:422
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:591
   def extract_heredocs(ast); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:150
   def handle_endless_method_line(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:338
+  # The correction puts the body and `end` on lines of their own, which
+  # separates an opener before the body, or on the last line, from its
+  # heredoc body.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:178
+  def heredoc_body_after_method?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:242
+  def heredoc_openers; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:479
   def heredocs; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:342
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:483
   def highlight_start(line); end
 
   # Find the largest possible substring of a string node to retain before a break
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:509
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:678
   def largest_possible_string(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:432
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:359
+  def leaves_two_parts?(node, content_begin_pos, pos); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:601
   def line_in_permitted_heredoc?(line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:409
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:578
   def max; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:412
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:581
   def max_line_length; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:475
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:559
+  def next_string_break_position(node, pos, delimiter); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:455
+  def opens_string?(begin_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:644
   def range_if_applicable(line, type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:441
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:610
   def receiver_contains_heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:163
   def register_endless_method_offense(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:380
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:521
   def register_offense(loc, line, line_index, length: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:187
   def register_required_endless_method_offense(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:158
   def require_endless_methods?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:376
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:517
   def shebang?(line, line_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:315
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:428
+  def size_before_whitespace_run(text, size); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:407
+  def space_before_word(node, max_pos); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:370
+  def starts_after_quote?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:548
+  def string_break_ranges(node, delimiter); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:441
   def string_content_length(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:498
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:667
   def string_delimiter(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:145
   def track_endless_method(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:87
+    def autocorrect_incompatible_with; end
+  end
 end
+
+# A trailing backslash, or a trailing unicode, hex, octal, meta or control escape whose
+# payload may be incomplete. An even run of backslashes is complete on its own.
+# Meta and control prefixes chain (`\M-\C-x`, `\c\M-x`), so a whole chain is one escape,
+# and a braced unicode escape may hold several space-separated codepoints.
+#
+# pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:79
+RuboCop::Cop::Layout::LineLength::ESCAPE_SEQUENCE_TAIL = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/line_length.rb:73
 RuboCop::Cop::Layout::LineLength::MSG = T.let(T.unsafe(nil), String)
@@ -13731,8 +14564,22 @@ class RuboCop::Cop::Layout::MultilineArrayBraceLayout < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::MultilineLiteralBraceLayout
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_array_brace_layout.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_array_brace_layout.rb:126
   def on_array(node); end
+
+  class << self
+    # Moving the closing bracket after a hash literal or method call element while
+    # `Layout/MultilineHashBraceLayout` or `Layout/MultilineMethodCallBraceLayout` moves
+    # that element's closing brace in the same pass places the bracket after whatever
+    # follows the moved brace, such as a comment.
+    # Moving it while `Style/ConcatArrayLiterals` removes the brackets in the same pass
+    # leaves the bracket behind. Moving it with a comment before it while
+    # `Style/MethodCallWithArgsParentheses` adds the closing parenthesis after
+    # the bracket in the same pass places the parenthesis after the comment.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_array_brace_layout.rb:117
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_array_brace_layout.rb:103
@@ -13944,46 +14791,55 @@ class RuboCop::Cop::Layout::MultilineBlockLayout < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:66
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:79
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:78
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:108
   def add_offense_for_expression(node, expr, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:83
   def args_on_beginning_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:115
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:130
   def autocorrect_arguments(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:140
   def autocorrect_body(corrector, node, block_body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:152
   def block_arg_string(node, args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:100
   def characters_needed_for_space_and_pipes(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:164
   def include_trailing_comma?(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:87
   def line_break_necessary_in_args?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:93
   def needed_length_for_args(node); end
+
+  class << self
+    # `Style/Lambda` moves the block arguments of `lambda` into `->(...)`, and
+    # `Style/ItBlockParameter` and `Style/HashEachMethods` remove some or all of them,
+    # in the same pass, while this cop moves them next to the block start.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:62
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_block_layout.rb:56
@@ -14087,8 +14943,21 @@ class RuboCop::Cop::Layout::MultilineHashBraceLayout < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::MultilineLiteralBraceLayout
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_hash_brace_layout.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_hash_brace_layout.rb:125
   def on_hash(node); end
+
+  class << self
+    # Moving the closing brace after a method call value while
+    # `Layout/MultilineMethodCallBraceLayout` moves that call's closing parenthesis
+    # before a comment in the same pass places the brace after the comment.
+    # Moving it while `Style/HashAsLastArrayItem` or `Style/RedundantDoubleSplatHashBraces`
+    # removes the braces in the same pass leaves the brace behind. Moving it with a comment
+    # before it while `Style/MethodCallWithArgsParentheses` adds the closing parenthesis
+    # after the brace in the same pass places the parenthesis after the comment.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_hash_brace_layout.rb:116
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_hash_brace_layout.rb:103
@@ -14349,22 +15218,30 @@ class RuboCop::Cop::Layout::MultilineMethodCallBraceLayout < ::RuboCop::Cop::Bas
   include ::RuboCop::Cop::MultilineLiteralBraceLayout
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:118
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:115
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:122
   def children(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:126
   def ignored_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:130
   def single_line_ignoring_receiver?(node); end
+
+  class << self
+    # Moving the closing parenthesis and removing it under `omit_parentheses` in the same pass
+    # leaves the moved parenthesis behind.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:111
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_brace_layout.rb:103
@@ -14436,158 +15313,171 @@ class RuboCop::Cop::Layout::MultilineMethodCallIndentation < ::RuboCop::Cop::Bas
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:196
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:221
   def after_multiline_block_base(first_call, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:285
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:310
   def align_with_base_message(rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:249
   def aligned_with_first_line_dot?(node, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:307
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:332
   def alignment_base(node, rhs, given_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:366
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:395
   def alignment_base_for_chained_receiver?(receiver_chain, base_receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:102
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:289
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:314
   def base_source; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:247
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:127
+  def block_lines(block_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:272
   def calculate_column_delta_offense(rhs, correct_column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:187
   def check_hash_pair_indentation(node, lhs, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:178
   def check_hash_pair_indented_style(rhs, pair_ancestor); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:259
   def check_regular_indentation(node, lhs, rhs, given_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:103
-  def correct_block(corrector, block_node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:117
+  def correct_block(corrector, block_node, selector_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:111
   def correct_selector_only(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:252
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:391
+  def dot_with_method_name(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:277
   def extra_indentation(given_style, parent); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:69
   def find_base_receiver(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:411
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:440
   def find_continuation_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:212
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:237
   def find_enclosing_chain_call(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:354
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:379
   def find_hash_method_base_in_receiver_chain(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:197
   def find_hash_pair_alignment_base(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:405
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:434
   def find_multiline_block_chain_node(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:75
   def find_pair_ancestor(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:379
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:408
   def first_call_alignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:445
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:474
   def first_call_has_a_dot(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:205
   def first_dot_alignment_base(node, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:396
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:425
   def get_dot_right_above(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:435
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:464
   def handle_descendant_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:220
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:245
   def hash_arg_in_chain?(call, hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:170
   def hash_pair_aligned?(pair_ancestor, given_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:174
   def hash_pair_indented?(node, pair_ancestor, given_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:205
+  # A block, `begin`, `if` or loop body is a separate set of statements, so
+  # a method chain in it is not the value of a hash pair the body is nested in.
+  # The send node of a block is still part of the value.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:91
+  def inside_body?(ancestor, child); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:230
   def inside_multiline_chain_arg?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:425
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:454
   def leftmost_call_on_same_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:262
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:287
   def message(node, lhs, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:390
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:419
   def method_on_receiver_last_line?(node, base_receiver, type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:293
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:318
   def no_base_message(lhs, rhs, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:150
   def offending_range(node, lhs, rhs, given_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:452
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:481
   def operation_rhs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:462
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:491
   def operator_rhs?(node, receiver); end
 
   # a
   #   .b
   #   .c
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:346
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:371
   def receiver_alignment_base(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:280
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:305
   def relative_to_receiver_message(rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:134
   def relevant_node?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:138
   def right_hand_side(send_node); end
 
   # a.b
   #  .c
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:334
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:359
   def semantic_alignment_base(node, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:371
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:400
   def semantic_alignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:276
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:301
   def should_align_with_base?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:297
   def should_indent_relative_to_receiver?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:421
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:450
   def single_line_block_receiver?(receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:166
   def skip_for_context?(node, pair_ancestor); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:316
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:341
   def syntactic_alignment_base(lhs, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_call_indentation.rb:98
   def unwrap_block_node(node); end
 end
 
@@ -14695,11 +15585,16 @@ class RuboCop::Cop::Layout::MultilineMethodDefinitionBraceLayout < ::RuboCop::Co
   include ::RuboCop::Cop::MultilineLiteralBraceLayout
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_definition_brace_layout.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_definition_brace_layout.rb:125
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_definition_brace_layout.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_definition_brace_layout.rb:128
   def on_defs(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_definition_brace_layout.rb:121
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/layout/multiline_method_definition_brace_layout.rb:115
@@ -15010,34 +15905,39 @@ RuboCop::Cop::Layout::ParameterAlignment::FIXED_INDENT_MSG = T.let(T.unsafe(nil)
 # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:49
 class RuboCop::Cop::Layout::RedundantLineBreak < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::CheckAssignment
+  include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::LineLengthHelp
   include ::RuboCop::Cop::CheckSingleLineSuitability
   include ::RuboCop::Cop::ReparsedEquivalence
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:76
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:62
   def on_lvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:57
+  def on_new_investigation; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:66
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:118
   def apply_reparse_correction(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:84
   def check_assignment(node, _rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:206
   def configured_to_not_be_inspected?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:225
   def convertible_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:80
   def end_with_percent_blank_string?(processed_source); end
 
   # Joining lines merges split string literals (`"a" \<newline> "b"` into
@@ -15046,28 +15946,34 @@ class RuboCop::Cop::Layout::RedundantLineBreak < ::RuboCop::Cop::Base
   # concatenation to a canonical form before comparing: nested
   # concatenations are flattened and adjacent literal parts merged.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:139
   def fold_string_concatenation(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:200
   def index_access_call_chained?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:154
+  # Offenses registered in the same pass that share a line with `node`
+  # get joined onto that line too, so the combined line has to fit.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:109
+  def joined_line_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:175
   def merge_plain_strings(chunk); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:166
   def merge_string_parts(parts); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:130
   def normalize_reparsed_ast(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:189
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:213
   def other_cop_takes_precedence?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:185
   def plain_string?(node); end
 
   # Joining lines shifts the value of any later `__LINE__`, exactly as
@@ -15075,22 +15981,22 @@ class RuboCop::Cop::Layout::RedundantLineBreak < ::RuboCop::Cop::Base
   # with an identifier, which stays valid in every position the keyword
   # can appear in.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:126
   def preprocess_reparsed_source(source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:90
   def register_offense(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:196
   def require_backslash?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:200
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:221
   def single_line_block_chain_enabled?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:156
   def string_concatenation_parts(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/redundant_line_break.rb:181
   def stringish?(node); end
 end
 
@@ -15118,79 +16024,88 @@ RuboCop::Cop::Layout::RedundantLineBreak::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:24
 class RuboCop::Cop::Layout::RescueEnsureAlignment < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::Alignment
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::EndKeywordAlignment
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:40
   def on_ensure(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:44
   def on_new_investigation; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:35
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:36
   def on_resbody(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:186
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:199
   def access_modifier?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:177
   def access_modifier_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:163
   def aligned_with_leading_dot?(do_keyword_line, send_node_loc, rescue_keyword_column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:150
   def aligned_with_line_break_method?(ancestor_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:195
+  # A run of spaces sized to the target column would be turned back into tabs by
+  # `Layout/IndentationStyle`, generally landing on a different column, so under
+  # tabs the target line's own indentation is reused. There is nothing to reuse
+  # when the target does not start its line.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:100
+  def alignment_indentation(location); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:208
   def alignment_location(alignment_node); end
 
   # We will use ancestor or wrapper with access modifier.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:130
   def alignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:108
   def alignment_source(node, starting_loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:146
   def ancestor_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:169
   def assignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:73
   def autocorrect(corrector, node, alignment_location); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:211
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:224
   def begin_end_alignment_style; end
 
   # Check alignment of node with rescue or ensure modifiers.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:57
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:84
   def format_message(alignment_node, alignment_loc, kw_loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:173
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:186
   def modifier?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:192
   def whitespace_range(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:33
+# pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:34
 RuboCop::Cop::Layout::RescueEnsureAlignment::ALTERNATIVE_ACCESS_MODIFIERS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:32
+# pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:33
 RuboCop::Cop::Layout::RescueEnsureAlignment::ANCESTOR_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:29
+# pkg:gem/rubocop#lib/rubocop/cop/layout/rescue_ensure_alignment.rb:30
 RuboCop::Cop::Layout::RescueEnsureAlignment::MSG = T.let(T.unsafe(nil), String)
 
 # Checks if method calls are chained onto single line blocks. It considers that a
@@ -15214,25 +16129,31 @@ class RuboCop::Cop::Layout::SingleLineBlockChain < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:36
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:50
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:32
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:44
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:70
   def call_method_after_block?(node, dot_range, closing_block_delimiter_line_num); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:81
+  def heredoc_opened_before?(receiver, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:54
   def offending_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:76
   def selector_range(node); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:28
+    # These cops rewrite a method chained to the block in the same pass,
+    # which must not start a line of its own.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/single_line_block_chain.rb:30
     def autocorrect_incompatible_with; end
   end
 end
@@ -15343,7 +16264,10 @@ class RuboCop::Cop::Layout::SpaceAfterNot < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_after_not.rb:33
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_after_not.rb:38
+  def unary_tilde?(receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_after_not.rb:34
   def whitespace_after_operator?(node); end
 end
 
@@ -15385,7 +16309,8 @@ end
 # Checks the spacing inside and after block parameters pipes. Line breaks
 # inside parameter pipes are checked by `Layout/MultilineBlockLayout` and
 # not by this cop. Spaces inside a lambda's parameter parentheses are left
-# to `Layout/SpaceInsideParens` when that cop enforces a conflicting style.
+# to `Layout/SpaceInsideParens` when that cop is enabled, so the examples
+# below apply to a lambda only when it is not.
 #
 # @example EnforcedStyleInsidePipes: no_space (default)
 #   # bad
@@ -15405,60 +16330,60 @@ end
 #   {}.each { | x, y | puts x }
 #   ->( x, y ) { puts x }
 #
-# pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:28
+# pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:29
 class RuboCop::Cop::Layout::SpaceAroundBlockParameters < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:33
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:34
   def on_block(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:71
   def check_after_closing_pipe(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:131
   def check_arg(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:109
   def check_closing_pipe_space(arguments, closing_pipe); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:127
   def check_each_arg(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:62
   def check_inside_pipes(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:156
   def check_no_space(space_begin_pos, space_end_pos, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:79
   def check_no_space_style_inside_pipes(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:98
   def check_opening_pipe_space(arguments, opening_pipe); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:142
   def check_space(space_begin_pos, space_end_pos, range, msg, node = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:91
   def check_space_style_inside_pipes(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:57
-  def conflicting_space_inside_parens_style?(arguments); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:58
+  def checked_by_space_inside_parens?(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:119
   def last_end_pos_inside_pipes(arguments, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:46
   def pipes(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:50
   def pipes?(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_block_parameters.rb:54
   def style_parameter_name; end
 end
 
@@ -15650,17 +16575,20 @@ class RuboCop::Cop::Layout::SpaceAroundKeyword < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:243
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:253
   def accept_left_parenthesis?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:247
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:257
   def accept_left_square_bracket?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:251
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:261
   def accept_namespace_operator?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:236
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:246
   def accepted_opening_delimiter?(range, char); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:237
+  def block_brace_with_no_space_style?(node, range); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:170
   def check(node, locations, begin_keyword = T.unsafe(nil)); end
@@ -15677,19 +16605,19 @@ class RuboCop::Cop::Layout::SpaceAroundKeyword < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:200
   def do?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:259
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:269
   def namespace_operator?(range, pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:263
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:273
   def preceded_by_operator?(node, _range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:265
   def safe_navigation_call?(range, pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:225
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:226
   def space_after_missing?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:218
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_keyword.rb:219
   def space_before_missing?(range); end
 end
 
@@ -15932,8 +16860,14 @@ class RuboCop::Cop::Layout::SpaceAroundOperators < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:281
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:308
   def align_hash_cop_config; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:282
+  def aligned?(type, operator, right_operand); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:288
+  def aligned_with_another_hash_rocket?(pair); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:212
   def autocorrect(corrector, range, right_operand); end
@@ -15944,20 +16878,29 @@ class RuboCop::Cop::Layout::SpaceAroundOperators < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:230
   def enclose_operator_with_space(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:257
-  def excess_leading_space?(type, operator, with_space); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:267
+  def excess_leading_space?(type, operator, with_space, right_operand); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:276
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:303
   def excess_trailing_space?(right_operand, with_space); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:302
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:329
   def force_equal_sign_alignment?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:299
   def grouped_alignment_type?(type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:285
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:292
+  def hash_rocket_columns(hash_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:312
   def hash_table_style?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:263
+  def line_continuation_after?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:257
+  def missing_surrounding_space?(with_space); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:207
   def offense(type, operator, with_space, right_operand); end
@@ -15971,13 +16914,13 @@ class RuboCop::Cop::Layout::SpaceAroundOperators < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:183
   def regular_operator?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:306
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:333
   def should_not_have_surrounding_space?(operator, right_operand); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:292
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:319
   def space_around_exponent_operator?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:296
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_around_operators.rb:323
   def space_around_slash_operator?(right_operand); end
 
   class << self
@@ -16037,49 +16980,59 @@ class RuboCop::Cop::Layout::SpaceBeforeBlockBraces < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:59
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:83
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:82
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:137
   def autocorrect(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:169
   def block_delimiters_style; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:87
   def check_empty(left_brace, space_plus_brace, used_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:113
   def check_non_empty(left_brace, space_plus_brace, used_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:165
   def conflict_with_block_delimiters?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:173
   def empty_braces?(loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:105
   def handle_different_styles_for_empty_braces(used_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:125
+  # When a heredoc body sits between the `\` and the brace, the newline before
+  # the brace ends the heredoc, and removing it would break the terminator.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:147
+  def remove_line_continuation(corrector, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:128
   def space_detected(left_brace, space_plus_brace); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:121
   def space_missing(left_brace); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:156
   def style_for_empty_braces; end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:52
+    # `Style/BlockDelimiters` decides whether to put a space before the `do`
+    # it writes by looking at the source before this cop removed the space,
+    # so the two corrections cannot be applied in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/layout/space_before_block_braces.rb:55
     def autocorrect_incompatible_with; end
   end
 end
@@ -16315,6 +17268,8 @@ RuboCop::Cop::Layout::SpaceInLambdaLiteral::RESTRICT_ON_SEND = T.let(T.unsafe(ni
 #   # The `compact` style normally requires a space inside
 #   # array brackets, with the exception that successive left
 #   # or right brackets are collapsed together in nested arrays.
+#   # A right bracket on its own line is left there when
+#   # `Layout/MultilineArrayBraceLayout` enforces the `new_line` style.
 #
 #   # bad
 #   array = [a, b, c, d]
@@ -16354,74 +17309,85 @@ RuboCop::Cop::Layout::SpaceInLambdaLiteral::RESTRICT_ON_SEND = T.let(T.unsafe(ni
 #   foo = [ ]
 #   bar = [ ]
 #
-# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:78
+# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:80
 class RuboCop::Cop::Layout::SpaceInsideArrayLiteralBrackets < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::SurroundingSpace
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:88
   def on_array(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:104
   def on_array_pattern(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:126
   def array_brackets(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:112
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:229
+  # A closing bracket on its own line is only collapsed when the opening
+  # bracket ends up on the first element's line, so that the brackets
+  # stay symmetrical (see `Layout/MultilineArrayBraceLayout`). It is never
+  # collapsed when that cop requires it to stay on its own line.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:223
+  def closing_bracket_kept_apart?(node, tokens, left, right); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:231
+  def closing_bracket_on_new_line_enforced?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:253
   def compact(corrector, bracket, side); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:215
-  def compact_corrections(corrector, tokens, left, right); end
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:237
+  def compact_corrections(corrector, node, tokens, left, right); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:211
   def compact_offense(node, token, side: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:176
   def compact_offenses(node, tokens, left, right, start_ok, end_ok); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:135
   def empty_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:143
   def end_has_own_line?(token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:108
   def find_node_with_brackets(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:150
   def index_for(tokens, token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:159
   def issue_offenses(node, tokens, left, right, start_ok, end_ok); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:154
   def line_and_column_for(token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:196
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:200
   def multi_dimensional_array?(tokens, token, side: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:171
   def next_to_comment?(tokens, token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:139
   def next_to_newline?(tokens, token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:192
   def qualifies_for_compact?(tokens, token, side: T.unsafe(nil)); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:84
+# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:86
 RuboCop::Cop::Layout::SpaceInsideArrayLiteralBrackets::EMPTY_MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:83
+# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_array_literal_brackets.rb:85
 RuboCop::Cop::Layout::SpaceInsideArrayLiteralBrackets::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for unnecessary additional spaces inside array percent literals
@@ -16557,7 +17523,10 @@ class RuboCop::Cop::Layout::SpaceInsideBlockBraces < ::RuboCop::Cop::Base
   def adjacent_braces(left_brace, right_brace); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:166
-  def aligned_braces?(inner, right_brace, column); end
+  def aligned_braces?(inner, right_brace, column, left_brace); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:176
+  def aligned_with_opening_brace_line?(left_brace, right_brace); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:135
   def braces_with_contents_inside(node, inner); end
@@ -16571,34 +17540,43 @@ class RuboCop::Cop::Layout::SpaceInsideBlockBraces < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:150
   def check_right_brace(node, inner, left_brace, right_brace, single_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:246
+  def closing_bracket_on_own_line?(inner); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:225
+  def comment_at?(pos); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:172
   def inner_last_space_count(inner); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:162
   def multiline_block?(left_brace, right_brace); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:250
   def no_space(begin_pos, end_pos, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:181
   def no_space_inside_left_brace(left_brace, args_delimiter); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:243
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:266
   def offense(begin_pos, end_pos, msg, style_param = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:206
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:211
   def pipe?(args_delimiter); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:258
   def space(begin_pos, end_pos, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:191
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:215
+  def space_after_left_brace(left_brace); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:198
   def space_inside_left_brace(left_brace, args_delimiter); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:229
   def space_inside_right_brace(inner, right_brace, column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:258
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_block_braces.rb:281
   def style_for_empty_braces; end
 
   class << self
@@ -16923,21 +17901,34 @@ RuboCop::Cop::Layout::SpaceInsidePercentLiteralDelimiters::MSG = T.let(T.unsafe(
 #
 # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:20
 class RuboCop::Cop::Layout::SpaceInsideRangeLiteral < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:29
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:30
   def on_erange(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:25
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:26
   def on_irange(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:35
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:36
   def check(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:60
+  def line_break_after_operator?(space, operator); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:54
+  def space_after(node, operator); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:48
+  def space_before(node, operator); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:64
+  def whitespace_range(begin_pos, end_pos); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:23
+# pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_range_literal.rb:24
 RuboCop::Cop::Layout::SpaceInsideRangeLiteral::MSG = T.let(T.unsafe(nil), String)
 
 # Checks that reference brackets have or don't have
@@ -17009,17 +18000,14 @@ class RuboCop::Cop::Layout::SpaceInsideReferenceBrackets < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:92
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:116
   def closing_bracket(tokens, opening_bracket); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:127
   def empty_config; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:110
   def left_ref_bracket(node, tokens); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:132
-  def previous_token(current_token); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/layout/space_inside_reference_brackets.rb:104
   def reference_brackets(node); end
@@ -17489,30 +18477,30 @@ class RuboCop::Cop::Lint::AmbiguousBlockAssociation < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedPattern
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:111
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:109
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:124
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:123
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:96
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:145
   def allowed_method_pattern?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:141
   def ambiguous_block_association?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:128
   def find_ambiguous_block_method(block_node); end
 
   # Only the call the `do` block could actually have attached to is a candidate:
@@ -17520,14 +18508,19 @@ class RuboCop::Cop::Lint::AmbiguousBlockAssociation < ::RuboCop::Cop::Base
   # into another call (`foo bar.map.to_a`) and calls buried inside a
   # parenthesized subcall (`foo bar(baz.map)`), which were never block candidates.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:161
   def find_block_method_arg(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:151
   def message(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:166
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:170
   def wrap_in_parentheses(corrector, node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:92
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_block_association.rb:82
@@ -17620,28 +18613,33 @@ RuboCop::Cop::Lint::AmbiguousOperator::MSG_FORMAT = T.let(T.unsafe(nil), String)
 class RuboCop::Cop::Lint::AmbiguousOperatorPrecedence < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:51
   def on_and(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:62
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:101
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:85
   def greater_precedence?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:81
   def operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:93
   def operator_name(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:77
   def precedence(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:47
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_operator_precedence.rb:45
@@ -17773,11 +18771,14 @@ class RuboCop::Cop::Lint::AmbiguousRegexpLiteral < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:47
   def find_offense_node_by(diagnostic); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:66
   def first_argument_is_regexp?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:70
   def method_chain_to_regexp_receiver?(node, regexp_receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:77
+  def part_of_hash_argument?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/ambiguous_regexp_literal.rb:25
@@ -18934,16 +19935,22 @@ class RuboCop::Cop::Lint::DeprecatedClassMethods < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:111
+  def correct_attr(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:122
   def dir_env_file_const?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:85
   def offense_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:107
+  def preferred_attr_method(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:95
   def preferred_method(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/deprecated_class_methods.rb:118
   def socket_const?(node); end
 end
 
@@ -19725,6 +20732,13 @@ RuboCop::Cop::Lint::DuplicateMatchPattern::MSG = T.let(T.unsafe(nil), String)
 #     1
 #   end
 #
+#   # good - `undef`, `undef_method`, and `remove_method` remove the earlier definition
+#   attr_reader :foo
+#   undef foo
+#   def foo
+#     1
+#   end
+#
 #   # bad
 #   class MyClass
 #     extend Forwardable
@@ -19817,7 +20831,7 @@ RuboCop::Cop::Lint::DuplicateMatchPattern::MSG = T.let(T.unsafe(nil), String)
 #
 #   expose :foo, to: :bar
 #
-# pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:177
+# pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:184
 class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ProjectIndexHelp
 
@@ -19826,49 +20840,55 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # returns quickly for calls that are not method definitions, and
   # benchmarks show no measurable cost over the previous fixed list.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:199
   def initialize(config = T.unsafe(nil), options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:283
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:302
   def active_support_redefinition_marker(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:259
   def alias_method?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:298
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:317
   def class_new_block?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:291
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:310
   def class_or_module_new_block?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:253
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:272
   def delegate_args(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:261
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:280
   def delegator?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:271
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:290
   def delegators?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:234
   def method_alias?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:231
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:238
   def on_alias(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:214
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:215
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:222
   def on_defs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:206
   def on_new_investigation; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:304
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:323
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:288
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:251
+  def on_undef(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:264
+  def removed_method_names(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:307
   def sym_name(param0 = T.unsafe(nil)); end
 
   private
@@ -19880,14 +20900,14 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # directory of the config file that configures the cop; absolute patterns
   # are matched against the absolute path.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:636
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:674
   def allowed_cross_file_path?(path); end
 
   # `AllowedCrossFilePaths` also covers duplicates detected without the index,
   # when the cop instance carries definitions over from an earlier file of the
   # same run.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:504
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:537
   def allowed_cross_file_redefinition?(node, key); end
 
   # Internal identity for an anonymous block, used as a scope key.
@@ -19896,25 +20916,25 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # The user-facing offense message still uses `source_location`, which
   # shows only `path:line`.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:716
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:754
   def anon_block_identity(anon_block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:436
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:470
   def anon_block_scope_id(anon_block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:427
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:461
   def anonymous_class_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:340
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:364
   def check_const_receiver(node, name, const_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:606
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:644
   def check_cross_file_duplicate(node, method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:347
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:371
   def check_self_receiver(node, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:618
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:656
   def cross_file_prior_definition(method_name); end
 
   # An Active Support redefinition marker alongside one of the definitions in
@@ -19923,7 +20943,7 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # argument, so the other file's source is searched for a marker naming
   # the method.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:685
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:723
   def cross_file_redefinition_marker?(definitions, name); end
 
   # An alias of the method alongside one of its definitions in another file may be
@@ -19931,10 +20951,13 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # is registered. A genuine `alias` duplicate is still reported when the alias
   # itself is inspected.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:671
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:709
   def cross_file_self_alias_trick?(definitions); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:389
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:561
+  def definition_key(node, method_name, scope_id); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:413
   def delegate_prefix(node); end
 
   # Recognizing a delegating call as a method definition is Active
@@ -19942,82 +20965,91 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # as it was when only `delegate` was supported. `DelegatingMethods` lets
   # a project register its own `delegate`-shaped macros.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:370
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:394
   def delegating_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:375
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:399
   def delegating_methods; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:702
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:740
   def first_indexed_definition(definitions); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:558
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:596
   def found_attr(node, args, readable: T.unsafe(nil), writable: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:405
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:429
   def found_instance_method(node, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:476
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:510
   def found_method(node, method_name, scope_id: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:489
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:522
   def found_redefinition(node, method_name, key, scope); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:466
-  def found_sclass_method(node, name); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:401
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:425
   def hash_value(node, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:419
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:453
   def humanize_scope(scope); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:706
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:744
   def index_source_location(definition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:658
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:696
   def indexed_declaration_definitions(namespace, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:644
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:682
   def indexed_definitions(owner, separator, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:357
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:381
   def inside_condition?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:441
+  def instance_method_name(node, name); end
 
   # The self-alias trick (`alias foo foo` or `alias_method :foo, :foo` right before
   # a `def`) suppresses Ruby's method redefinition warning, signaling an intentional
   # redefinition of a method defined in another file. Active Support's redefinition
   # markers (tracked when `ActiveSupportExtensionsEnabled` is on) signal the same.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:515
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:548
   def intentional_cross_file_redefinition?(node, method_name, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:536
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:574
   def location(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:568
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:606
   def lookup_constant(node, const_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:361
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:385
   def message_for_dup(node, method_name, key); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:528
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:566
   def method_key(node, method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:461
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:495
   def named_receiver(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:544
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:582
   def on_attr(node, attr_name, args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:379
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:403
   def on_delegate(node, method_names); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:586
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:624
   def qualified_name(enclosing, namespace, mod_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:693
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:731
   def redefinition_marker_in_file?(path, name); end
+
+  # `undef`, `undef_method`, and `remove_method` remove the method defined so far,
+  # so a method defined after them with the same name is not a duplicate.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:436
+  def removed_instance_method(node, name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:500
+  def sclass_method_name(node, name); end
 
   # When a Class.new block is passed as an argument to a named-receiver
   # method call (e.g. T.cast(Class.new(Base) do ... end, ...)), the
@@ -20028,16 +21060,16 @@ class RuboCop::Cop::Lint::DuplicateMethods < ::RuboCop::Cop::Base
   # Module.new blocks are excluded because they may be intentionally
   # mixed into the same target via prepend/include/extend.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:455
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:489
   def scope_receiver(parent, anon_block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:600
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:638
   def source_location(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:521
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:554
   def track_intentional_redefinition(node, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:662
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:700
   def writer_attr_definition?(definition); end
 end
 
@@ -20045,10 +21077,10 @@ end
 # a fully qualified namespace followed by `#` (instance) or `.` (singleton)
 # and the method name.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:185
+# pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:192
 RuboCop::Cop::Lint::DuplicateMethods::INDEXABLE_METHOD_NAME = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:180
+# pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_methods.rb:187
 RuboCop::Cop::Lint::DuplicateMethods::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for duplicate elements in `Regexp` character classes.
@@ -20133,6 +21165,11 @@ class RuboCop::Cop::Lint::DuplicateRequire < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_require.rb:35
   def require_call?(param0 = T.unsafe(nil)); end
+
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_require.rb:57
+  def statement_sequence?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/duplicate_require.rb:30
@@ -20582,22 +21619,22 @@ class RuboCop::Cop::Lint::EmptyConditionalBody < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:86
   def allow_comments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:132
   def branch_range(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:99
   def can_simplify_conditional?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:140
   def deletion_range(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:128
   def else_branch?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:120
   def empty_if_branch?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:115
   def flip_orphaned_else(corrector, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/empty_conditional_body.rb:91
@@ -21339,11 +22376,24 @@ RuboCop::Cop::Lint::HashCompareByIdentity::RESTRICT_ON_SEND = T.let(T.unsafe(nil
 class RuboCop::Cop::Lint::HashNewWithKeywordArgumentsAsDefault < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:36
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:42
   def hash_new(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:46
   def on_send(node); end
+
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:61
+  def autocorrect(corrector, node, first_argument); end
+
+  class << self
+    # The braced hash literal needs the parentheses of the call,
+    # which `Style/MethodCallWithArgsParentheses` removes in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:37
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/hash_new_with_keyword_arguments_as_default.rb:32
@@ -21382,57 +22432,62 @@ class RuboCop::Cop::Lint::HeredocMethodCallPosition < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:46
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:50
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:37
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:41
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:101
   def all_on_same_line?(nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:54
   def autocorrect(corrector, node, heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:81
   def call_after_heredoc_range(heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:111
   def call_end_pos(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:120
   def call_line_range(node); end
 
   # Returns nil if no range can be safely repositioned.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:126
   def call_range_to_safely_reposition(node, heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:90
   def calls_on_multiple_lines?(node, _heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:86
   def correctly_positioned?(node, heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:115
   def heredoc_begin_line_range(heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:107
   def heredoc_end_pos(heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:77
   def heredoc_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:63
   def heredoc_node_descendent_receiver(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:71
   def send_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:150
   def trailing_comma?(call_source, call_line_source); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:37
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/heredoc_method_call_position.rb:35
@@ -21784,17 +22839,31 @@ class RuboCop::Cop::Lint::InterpolationCheck < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:55
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:58
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:44
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:66
+  # A percent literal right after another string part is parsed as the `%` operator.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:82
+  def continued_string_part?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:62
   def heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:73
+  def interpolated_source(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:54
+  def single_quoted?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:66
   def valid_syntax?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:86
+  def yield_outside_method?(interpolated_node, node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/interpolation_check.rb:24
@@ -21870,6 +22939,11 @@ class RuboCop::Cop::Lint::LambdaWithoutLiteralBlock < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/lambda_without_literal_block.rb:39
   def on_send(node); end
+
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/lambda_without_literal_block.rb:52
+  def unsafe_to_unwrap?(node, argument); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/lambda_without_literal_block.rb:31
@@ -21916,16 +22990,16 @@ class RuboCop::Cop::Lint::LiteralAsCondition < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:176
   def message(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:45
   def on_and(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:139
   def on_case(case_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:156
   def on_case_match(case_match_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:69
@@ -21934,13 +23008,13 @@ class RuboCop::Cop::Lint::LiteralAsCondition < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:57
   def on_or(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:166
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:170
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:108
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:123
   def on_until_post(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:77
@@ -21951,37 +23025,49 @@ class RuboCop::Cop::Lint::LiteralAsCondition < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:193
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:206
   def basic_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:225
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:238
   def check_case(case_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:197
   def check_for_literal(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:205
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:218
   def check_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:247
   def condition(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:249
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:262
   def condition_evaluation?(node, cond); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:258
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:271
   def correct_if_node(node, cond); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:215
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:228
   def handle_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:201
+  # Unwrapping the body of a loop that runs once would leave a `break`,
+  # `next` or `redo` that belongs to it outside of any loop.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:184
+  def orphans_loop_control_keyword?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:214
   def primitive_array?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:300
+  def removable?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:308
+  def replace_node(corrector, node, replacement); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:191
   def void_value_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:242
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_as_condition.rb:255
   def when_conditions_range(when_node); end
 end
 
@@ -22075,60 +23161,102 @@ class RuboCop::Cop::Lint::LiteralInInterpolation < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::PercentLiteral
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:28
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:31
   def on_interpolation(begin_node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:61
   def array_in_regexp?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:84
   def autocorrected_value(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:158
   def autocorrected_value_for_array(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:164
   def autocorrected_value_for_hash(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:137
   def autocorrected_value_for_string(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:147
   def autocorrected_value_for_symbol(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:175
   def autocorrected_value_in_hash(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:154
   def autocorrected_value_in_hash_for_symbol(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:186
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:247
+  def balanced?(value, opening, closing); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:230
+  def breaks_delimiters?(begin_node, value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:66
+  def correctable_value(begin_node, final_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:240
+  def delimited_literal(begin_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:213
   def ends_heredoc_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:143
   def escape_string_content(string); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:264
+  def escape_trailing_hash_sign(begin_node, value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:258
+  def escaped_delimiter?(literal, delimiter); end
+
+  # Each interpolation is checked against the original source, so correcting it in the
+  # same pass as a preceding one that leaves a `#` (or nothing) could join that `#` and
+  # a `{` from this one. It's left for the next iteration instead.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:278
+  def follows_literal_interpolation?(begin_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:105
   def handle_special_regexp_chars(begin_node, value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:222
   def in_array_percent_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:203
+  def numeric_open_range?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:46
   def offending?(node); end
 
   # Does node print its own source when converted to a string?
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:195
   def prints_as_self?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:182
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:286
+  def replacement(node, expanded_value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:207
   def space_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:56
   def special_keyword?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:126
+  def starts_interpolation_after_hash_sign?(begin_node, value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:271
+  def unescaped_hash_sign?(text); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:27
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/literal_in_interpolation.rb:25
@@ -22178,27 +23306,35 @@ RuboCop::Cop::Lint::LiteralInInterpolation::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:44
 class RuboCop::Cop::Lint::Loop < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:55
   def on_until_post(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:51
   def on_while_post(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:90
   def build_break_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:76
+  def insert_break_line(corrector, node, body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:72
   def keyword_and_condition_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:61
   def register_offense(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:84
+  def space_before_end(body); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:47
+# pkg:gem/rubocop#lib/rubocop/cop/lint/loop.rb:49
 RuboCop::Cop::Lint::Loop::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for magic comments placed where Ruby silently ignores them.
@@ -22263,19 +23399,38 @@ class RuboCop::Cop::Lint::MisplacedMagicComment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:122
   def check_encoding_comment(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:201
   def check_magic_comment_above_shebang; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:158
   def check_top_block_comment(comment, directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:152
+  def comment_encoding(comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:235
+  def comment_removal_range(comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:221
   def comment_starts_line?(comment); end
+
+  # With an effective encoding comment already in place, moving another
+  # one in would override it. Drop an identical duplicate and leave a
+  # conflicting one for a human to resolve.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:142
+  def correct_encoding_comment(corrector, comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:180
+  def effective_encoding_comment; end
 
   # First line that may carry an effective encoding comment.
   #
   # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:114
   def effective_encoding_line; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:172
+  def encoding_comment_moving_in?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:118
   def first_code_token; end
@@ -22288,6 +23443,9 @@ class RuboCop::Cop::Lint::MisplacedMagicComment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:102
   def known_encoding?(name); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:188
+  def known_encoding_comment?(comment); end
+
   # The Emacs and Vim regexps in `MagicComment` match anywhere inside a
   # comment, which would flag documentation that merely quotes a magic
   # comment (e.g. `#   # -*- coding: UTF-8 -*-`). Require the magic
@@ -22296,14 +23454,23 @@ class RuboCop::Cop::Lint::MisplacedMagicComment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:94
   def magic_comment_shaped?(text); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:130
+  def misplaced_encoding_position?(comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:225
   def move_comment(corrector, comment, target_line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:214
   def preceded_only_by_magic_comments?(comment); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:109
   def shebang?; end
+
+  # Insert below an effective encoding comment rather than above it,
+  # which would push it off the only lines where Ruby honors it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:197
+  def top_block_insertion_line; end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/misplaced_magic_comment.rb:64
@@ -22361,23 +23528,33 @@ class RuboCop::Cop::Lint::MissingCopEnableDirective < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:99
   def acceptable_range?(cop, line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:142
   def department_enabled?(cop, comment); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:73
   def each_missing_enable; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:111
   def expected_open_range?(cop, line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:121
   def max_range; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:125
   def message(cop, comment, type = T.unsafe(nil)); end
+
+  # A disable suspended by `enable-next` or `next +Cop` reopens below the
+  # statement, on a code line, so the comment that opened it has to come
+  # from the range rather than from its first line.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:92
+  def opening_comment(line_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:84
+  def statement_scoped?(line_range); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/missing_cop_enable_directive.rb:58
@@ -22993,17 +24170,20 @@ class RuboCop::Cop::Lint::NestedPercentLiteral < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::PercentLiteral
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:45
   def on_array(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:49
   def on_percent_literal(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:55
   def contains_percent_literals?(node); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:43
+RuboCop::Cop::Lint::NestedPercentLiteral::FORMAT_SEQUENCE = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/nested_percent_literal.rb:35
 RuboCop::Cop::Lint::NestedPercentLiteral::MSG = T.let(T.unsafe(nil), String)
@@ -23166,84 +24346,108 @@ RuboCop::Cop::Lint::NoReturnInBeginEndBlocks::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:44
 class RuboCop::Cop::Lint::NonAtomicFileOperation < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:77
   def explicit_not_force?(param0); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:72
   def force?(param0); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:85
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:67
   def receiver_and_method_name(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:62
   def send_exist_node(param0); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:103
   def allowable_use_with_if?(if_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:156
   def autocorrect(corrector, node, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:182
   def autocorrect_replace_method(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:128
+  def autocorrectable?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:144
+  def body_to_end_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:138
+  def code_after_end?(if_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:169
+  def condition_range(if_node, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:175
+  def end_keyword_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:202
   def force_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:216
   def force_method_name?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:212
   def force_option?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:97
   def if_node_child?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:150
+  def last_heredoc_end_pos(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:118
   def message_change_force_method(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:122
   def message_remove_file_exist_check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:107
   def register_offense(node, exist_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:190
   def replacement_method(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:206
   def require_mode_keyword?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:81
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:50
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:51
 RuboCop::Cop::Lint::NonAtomicFileOperation::MAKE_FORCE_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:51
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:52
 RuboCop::Cop::Lint::NonAtomicFileOperation::MAKE_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:49
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:50
 RuboCop::Cop::Lint::NonAtomicFileOperation::MSG_CHANGE_FORCE_METHOD = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:47
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:48
 RuboCop::Cop::Lint::NonAtomicFileOperation::MSG_REMOVE_FILE_EXIST_CHECK = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:54
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:55
 RuboCop::Cop::Lint::NonAtomicFileOperation::RECURSIVE_REMOVE_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:52
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:53
 RuboCop::Cop::Lint::NonAtomicFileOperation::REMOVE_FORCE_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:53
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:54
 RuboCop::Cop::Lint::NonAtomicFileOperation::REMOVE_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:55
+# pkg:gem/rubocop#lib/rubocop/cop/lint/non_atomic_file_operation.rb:56
 RuboCop::Cop::Lint::NonAtomicFileOperation::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # `Dir[...]` and `Dir.glob(...)` do not make any guarantees about
@@ -23495,58 +24699,66 @@ class RuboCop::Cop::Lint::NumberConversion < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedPattern
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:114
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:110
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:96
   def to_method(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:101
   def to_method_symbol(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:173
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:189
   def allow_receiver?(receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:201
   def allowed_method_name?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:195
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:211
   def conversion_method?(method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:138
+  def conversion_removes_content?(node, receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:166
   def correct_method(node, receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:170
   def correct_sym_method(to_method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:175
   def current_method(node, receiver, to_method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:147
   def handle_as_symbol(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:118
   def handle_conversion_method(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:203
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:219
   def ignored_class?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:215
   def ignored_classes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:180
   def remove_parentheses(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:185
   def safe_navigation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:205
   def top_receiver(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:91
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/number_conversion.rb:88
@@ -23859,43 +25071,72 @@ class RuboCop::Cop::Lint::ParenthesesAsGroupedExpression < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:35
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:39
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:28
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:135
   def chained_calls?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:52
-  def compound_range?(first_arg); end
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:121
+  def command_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:107
+  def command_call_operand?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:117
+  def command_call_value?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:128
+  def command_call_with_do_block?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:56
+  def compound_range?(first_arg); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:85
+  def innermost_expression(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:60
   def invalid_bare_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:98
   def keyword_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:103
   def modifier_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:70
+  def multiple_statements?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:90
+  def multiple_values_assignment?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:74
+  def not_a_single_expression?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:150
   def space_range(expr, space_length); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:144
   def spaces_before_left_parenthesis(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:140
   def ternary_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:43
   def valid_context?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:51
   def valid_first_argument?(first_arg); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:24
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/parentheses_as_grouped_expression.rb:22
@@ -23906,6 +25147,11 @@ RuboCop::Cop::Lint::ParenthesesAsGroupedExpression::MSG = T.let(T.unsafe(nil), S
 # It is more likely that the additional characters are unintended (for
 # example, mistranslating an array of literals to percent string notation)
 # rather than meant to be part of the resulting strings.
+#
+# When a quoted string contains whitespace, `%w` splits it into separate values,
+# so removing the quotes would not restore the intended string.
+# Such an array is corrected to an array literal instead, as long as its content
+# reads as one with only string elements.
 #
 # @safety
 #   The cop is unsafe because the correction changes the values in the array
@@ -23925,34 +25171,67 @@ RuboCop::Cop::Lint::ParenthesesAsGroupedExpression::MSG = T.let(T.unsafe(nil), S
 #   # good
 #   %w(foo bar)
 #
-# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:29
+#   # bad - the quoted strings are split at whitespace
+#   %w('foo bar', 'baz')
+#
+#   # good
+#   ['foo bar', 'baz']
+#
+# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:40
 class RuboCop::Cop::Lint::PercentStringArray < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::PercentLiteral
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:53
   def on_array(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:57
   def on_percent_literal(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:96
+  def array_literal_source(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:84
+  def closing_quote?(source, quote); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:114
   def contains_quotes_or_commas?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:110
+  def quoted_string?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:125
+  def register_quotes_or_commas(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:88
+  def register_split_quoted_string(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:67
+  def split_quoted_string?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:103
+  def string_array?(processed_source); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:77
+  def unclosed_quote(source); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:34
+# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:45
 RuboCop::Cop::Lint::PercentStringArray::LEADING_QUOTE = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:37
+# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:48
 RuboCop::Cop::Lint::PercentStringArray::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:33
+# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:50
+RuboCop::Cop::Lint::PercentStringArray::MSG_SPLIT_STRING = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:44
 RuboCop::Cop::Lint::PercentStringArray::QUOTES_AND_COMMAS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:35
+# pkg:gem/rubocop#lib/rubocop/cop/lint/percent_string_array.rb:46
 RuboCop::Cop::Lint::PercentStringArray::TRAILING_QUOTE = T.let(T.unsafe(nil), Regexp)
 
 # Checks for colons and commas in %i, e.g. `%i(:foo, :bar)`
@@ -24145,28 +25424,28 @@ class RuboCop::Cop::Lint::RedundantCopDisableDirective < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:434
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:482
   def add_department_marker(department); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:335
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:383
   def add_offense_for_cop_in_list(cop, range, ranges); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:294
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:342
   def add_offense_for_entire_comment(comment, cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:325
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:373
   def add_offense_for_some_cops(comment, cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:284
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:332
   def add_offenses(redundant_cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:417
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:465
   def all_cop_names; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:303
   def all_disabled?(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:344
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:392
   def any_unknown_cop?(cops); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:69
@@ -24175,110 +25454,131 @@ class RuboCop::Cop::Lint::RedundantCopDisableDirective < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:57
   def cop_disabled_line_ranges; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:366
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:414
   def cop_range(comment, cop); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:275
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:323
   def department_disabled?(cop, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:426
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:474
   def department_marker?(department); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:404
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:127
+  def department_partly_excluded_from_run?(department); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:452
   def describe(cop); end
 
   # A range opened by a `disable-next` directive starts at the statement,
   # not at the directive comment above it, so ask the range itself.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:174
   def directive_comment(line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:280
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:328
   def directive_count(comment); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:92
   def directive_range_in_list(range, ranges); end
 
+  # A cop that only the `Preview` defaults disable runs again as soon as
+  # preview is turned off, so its directives are still needed.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:146
+  def disabled_by_preview?(cop); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:61
   def disabled_ranges; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:237
   def each_already_disabled(cop, line_ranges); end
 
   # A next-statement directive with no statement attached (or misplaced
   # at the end of a code line) affects nothing, so it is redundant by
   # definition.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:185
   def each_detached_next_directive; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:155
   def each_line_range(cop, line_ranges); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:106
   def each_redundant_disable(&block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:421
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:469
   def ends_its_line?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:267
+  # A cop left out with `--except` produces no offenses in this run, but
+  # its directives are still needed in a full run.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:123
+  def excluded_from_run?(cop); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:315
   def expected_final_disable?(cop, line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:270
   def find_redundant_all(range, next_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:222
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:265
   def find_redundant_cop(cop, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:237
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:283
   def find_redundant_department(cop, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:183
-  def find_redundant_directive(cop, comment, line_range, next_range); end
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:207
+  def find_redundant_directive(cop, comment, line_range, following_ranges); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:243
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:291
   def followed_ranges?(range, next_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:259
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:307
   def ignore_offense?(line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:360
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:408
   def leave_free_comment?(comment, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:373
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:218
+  def line_range_through_repeated_disables(cop, line_range, following_ranges); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:421
   def matching_range(haystack, needle); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:413
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:461
   def message(cop_names, enabling: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:348
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:396
   def misplaced_next_directive?(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:133
   def pending_cop_not_run?(cop); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:65
   def previous_line_blank?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:247
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:295
   def range_with_offense?(range, offenses = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:430
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:478
   def remove_department_marker(department); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:313
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:361
   def remove_entire_comment(corrector, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:229
+  def repeated_disable?(cop, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:168
   def should_skip_line_range?(cop, line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:196
   def skip_directive?(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:384
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:432
   def trailing_range?(ranges, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:354
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:402
   def unknown_cop?(cop); end
 end
 
@@ -24288,7 +25588,7 @@ RuboCop::Cop::Lint::RedundantCopDisableDirective::COP_NAME = T.let(T.unsafe(nil)
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:33
 RuboCop::Cop::Lint::RedundantCopDisableDirective::DEPARTMENT_MARKER = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:392
+# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_disable_directive.rb:440
 RuboCop::Cop::Lint::RedundantCopDisableDirective::SIMILAR_COP_NAMES_CACHE = T.let(T.unsafe(nil), Hash)
 
 # removed.
@@ -24328,7 +25628,7 @@ class RuboCop::Cop::Lint::RedundantCopEnableDirective < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:167
   def all_or_name(name); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:60
@@ -24337,44 +25637,47 @@ class RuboCop::Cop::Lint::RedundantCopEnableDirective < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:65
   def check_orphan_pops; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:120
   def comment_start(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:124
   def cop_name_indention(comment, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:163
+  # When every cop on the directive is redundant the whole directive goes, `--` reason
+  # included; otherwise just the one cop is spliced out of the list.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:107
+  def correct_directive(corrector, directive, cop_names, name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:171
   def department?(directive, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:115
   def range_of_offense(comment, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:142
   def range_to_remove(begin_pos, end_pos, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:131
   def range_with_comma(comment, name); end
 
   # If the list of cops is comma-separated, but without an empty space after the comma,
   # we should **not** remove the prepending empty space, thus begin_pos += 1
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:161
   def range_with_comma_after(comment, start, begin_pos, end_pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:155
   def range_with_comma_before(start, begin_pos, end_pos); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:91
   def register_offense(comment, cop_names); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:77
   def register_orphan_pop(directive); end
 
-  # When every cop on the directive is redundant the whole comment goes, `--` reason
-  # included; otherwise just the one cop is spliced out of the list.
-  #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:99
-  def removal_range(directive, comment, cop_names, name); end
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:83
+  def remove_directive(corrector, range, comment); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_cop_enable_directive.rb:47
@@ -24409,31 +25712,46 @@ RuboCop::Cop::Lint::RedundantCopEnableDirective::MSG_ORPHAN_POP = T.let(T.unsafe
 #
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:30
 class RuboCop::Cop::Lint::RedundantDirGlobSort < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
   extend ::RuboCop::Cop::TargetRubyVersion
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:45
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:75
+  def autocorrect(corrector, dot, selector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:93
+  def comment_line_joined_with_code?(range_with_space, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:60
   def dir_glob?(receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:67
   def multiple_argument?(glob_method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:86
+  def removal_range(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:71
   def sort_with_comparator?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:41
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:38
+# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:39
 RuboCop::Cop::Lint::RedundantDirGlobSort::GLOB_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:36
+# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:37
 RuboCop::Cop::Lint::RedundantDirGlobSort::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:37
+# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_dir_glob_sort.rb:38
 RuboCop::Cop::Lint::RedundantDirGlobSort::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for redundant quantifiers inside `Regexp` literals.
@@ -24535,27 +25853,37 @@ RuboCop::Cop::Lint::RedundantRegexpQuantifiers::MSG_REDUNDANT_QUANTIFIER = T.let
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:34
 class RuboCop::Cop::Lint::RedundantRequireStatement < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
+  include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:52
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:47
   def redundant_require_statement?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:72
   def redundant_feature?(feature_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:82
+  def statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:93
+  def value_only_form?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:38
-RuboCop::Cop::Lint::RedundantRequireStatement::MSG = T.let(T.unsafe(nil), String)
+# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:42
+RuboCop::Cop::Lint::RedundantRequireStatement::BODY_PARENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:39
-RuboCop::Cop::Lint::RedundantRequireStatement::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
+RuboCop::Cop::Lint::RedundantRequireStatement::MSG = T.let(T.unsafe(nil), String)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:40
+RuboCop::Cop::Lint::RedundantRequireStatement::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_require_statement.rb:41
 RuboCop::Cop::Lint::RedundantRequireStatement::RUBY_22_LOADED_FEATURES = T.let(T.unsafe(nil), Array)
 
 # Checks for redundant safe navigation calls.
@@ -24855,40 +26183,46 @@ class RuboCop::Cop::Lint::RedundantSplatExpansion < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:213
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:220
   def allow_percent_literal_array_argument?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:142
   def array_new_inside_array_literal?(array_new_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:168
   def array_splat?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:112
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:172
   def method_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:176
   def part_of_an_array?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:176
+  # A splatted `Array.new` passed as a method argument provides the arguments,
+  # so the splat is only redundant directly inside an array.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:134
+  def redundant_array_new_splat?(node, array_new_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:183
   def redundant_brackets?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:118
   def redundant_splat_expansion(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:195
   def remove_brackets(array); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:150
   def replacement_range_and_content(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:206
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:213
   def use_percent_literal_array_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_splat_expansion.rb:191
   def wrap_in_brackets?(node); end
 end
 
@@ -24946,8 +26280,14 @@ class RuboCop::Cop::Lint::RedundantStringCoercion < ::RuboCop::Cop::Base
 
   private
 
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_string_coercion.rb:74
+  def heredoc_body_after?(receiver); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_string_coercion.rb:54
   def register_offense(node, context); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_string_coercion.rb:68
+  def removal_range(node, receiver); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/redundant_string_coercion.rb:27
@@ -25437,14 +26777,29 @@ class RuboCop::Cop::Lint::RequireRelativeSelfPath < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:28
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:31
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:67
+  def body?(parent, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:44
+  def removal_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:75
   def same_file?(file_path, required_feature); end
+
+  # Whether the node is a statement in the body of its parent, which stays valid without
+  # it. An operand can't go: the parent would take the next line in its place.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:55
+  def statement?(node); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:27
+RuboCop::Cop::Lint::RequireRelativeSelfPath::BODY_PARENTS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/require_relative_self_path.rb:25
 RuboCop::Cop::Lint::RequireRelativeSelfPath::MSG = T.let(T.unsafe(nil), String)
@@ -25611,13 +26966,14 @@ RuboCop::Cop::Lint::ReturnInVoidContext::SCOPE_CHANGING_METHODS = T.let(T.unsafe
 class RuboCop::Cop::Lint::SafeNavigationChain < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedMethods
   include ::RuboCop::Cop::NilMethods
+  include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
   extend ::RuboCop::Cop::TargetRubyVersion
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:44
   def bad_method?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:53
   def on_send(node); end
 
   private
@@ -25626,39 +26982,60 @@ class RuboCop::Cop::Lint::SafeNavigationChain < ::RuboCop::Cop::Base
   # @param [RuboCop::AST::SendNode] send_node
   # @return [String]
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:95
   def add_safe_navigation_operator(offense_range:, send_node:); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:141
+  def argument_taking?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:183
+  def assigned_value_in_statement?(node, parent); end
 
   # @param [RuboCop::Cop::Corrector] corrector
   # @param [Parser::Source::Range] offense_range
   # @param [RuboCop::AST::SendNode] send_node
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:114
   def autocorrect(corrector, offense_range:, send_node:); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:123
   def brackets?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:132
-  def operator_inside_collection_literal?(send_node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:177
+  def branch?(node, parent); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:133
+  def command_call_allowed?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:155
+  def condition?(node, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:127
   def require_parentheses?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:73
   def require_safe_navigation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:147
+  def sole_argument?(node, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:165
+  def statement?(node, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:86
   def ternary_else_branch?(node, safe_nav); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:80
   def ternary_safe_navigation?(node, safe_nav); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:36
-RuboCop::Cop::Lint::SafeNavigationChain::MSG = T.let(T.unsafe(nil), String)
+# pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:39
+RuboCop::Cop::Lint::SafeNavigationChain::BODY_PARENT_TYPES = T.let(T.unsafe(nil), Set)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:37
+RuboCop::Cop::Lint::SafeNavigationChain::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_chain.rb:38
 RuboCop::Cop::Lint::SafeNavigationChain::PLUS_MINUS_METHODS = T.let(T.unsafe(nil), Array)
 
 # Checks that if safe navigation is used in an `&&` or `||` condition,
@@ -25716,34 +27093,49 @@ class RuboCop::Cop::Lint::SafeNavigationConsistency < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:109
   def already_appropriate_call?(operand, dot_op); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:148
+  def child_truthiness(node, child, truthiness); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:73
   def collect_operands(node, operand_nodes); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:103
+  def correction_needed?(operand, dot_op, grouped_operands); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:89
   def find_consistent_parts(grouped_operands); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:121
+  def guaranteed_by?(guard, operand); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:132
+  def logical_path(guard, operand); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:175
   def most_left_indices(grouped_operands); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:204
   def nilable?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:188
   def operand_in_and?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:196
   def operand_in_or?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:166
   def operand_nodes(operand, operand_nodes); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:115
+  def receiver_guaranteed?(operand, grouped_operands); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:80
   def receiver_name_as_key(method, fully_receivers); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/safe_navigation_consistency.rb:155
   def register_offense(operand, dot_operator); end
 end
 
@@ -25984,11 +27376,20 @@ class RuboCop::Cop::Lint::SendWithMixinArgument < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:67
   def bad_location(node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:93
+  def body?(parent, node); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:73
   def message(method, module_name, bad_method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:97
   def mixin_method?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:77
+  def replacement(node, method, module_names_source); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:85
+  def statement?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/send_with_mixin_argument.rb:41
@@ -27044,13 +28445,18 @@ class RuboCop::Cop::Lint::TrailingCommaInAttributeDeclaration < ::RuboCop::Cop::
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/trailing_comma_in_attribute_declaration.rb:37
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/trailing_comma_in_attribute_declaration.rb:41
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/trailing_comma_in_attribute_declaration.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/trailing_comma_in_attribute_declaration.rb:54
   def trailing_comma_range(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/trailing_comma_in_attribute_declaration.rb:37
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/trailing_comma_in_attribute_declaration.rb:34
@@ -27100,13 +28506,18 @@ RuboCop::Cop::Lint::TrailingCommaInAttributeDeclaration::RESTRICT_ON_SEND = T.le
 class RuboCop::Cop::Lint::TripleQuotes < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/triple_quotes.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/triple_quotes.rb:51
   def on_dstr(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/triple_quotes.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/triple_quotes.rb:69
   def empty_str_nodes(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/triple_quotes.rb:47
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/triple_quotes.rb:45
@@ -27210,7 +28621,7 @@ class RuboCop::Cop::Lint::UnescapedBracketInRegexp < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:93
   def detect_offenses(node, expr, skip_class_closer); end
 
   # When a character class opens with a bare `]` (e.g. `[^]]`), `regexp_parser` parses
@@ -27218,14 +28629,25 @@ class RuboCop::Cop::Lint::UnescapedBracketInRegexp < ::RuboCop::Cop::Base
   # Ruby treats that `]` as the end of the class, not as an unescaped bracket,
   # so the first `]` following an empty set must be skipped.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:76
   def detect_offenses_in_tree(node, tree); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:89
   def empty_character_set?(expr); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:107
+  # A double-quoted string turns `\]` into `]`, so its backslash needs escaping too.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:123
+  def escaped_bracket(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:117
   def range_at_index(node, index, offset); end
+
+  # Offsets into the string's value only point at the right place in the source
+  # when the string has no escape sequences, so anything else is left alone.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:66
+  def verbatim_string?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/unescaped_bracket_in_regexp.rb:33
@@ -28500,89 +29922,122 @@ RuboCop::Cop::Lint::UselessAccessModifier::MSG = T.let(T.unsafe(nil), String)
 class RuboCop::Cop::Lint::UselessAssignment < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:60
   def after_leaving_scope(scope, _variable_table); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:281
+  def ambiguous_without_assignment?(node, expression); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:189
   def autocorrect(corrector, assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:237
+  def call_requires_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:127
   def chained_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:72
   def check_for_unused_assignment(variable, assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:64
   def check_for_unused_assignments(variable); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:173
   def collect_variable_like_names(scope); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:87
-  def ignored_assignment?(variable, assignment_node, assignment); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:92
-  def message_for_useless_assignment(assignment); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:122
-  def message_specification(assignment, variable); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:132
-  def multiple_assignment_message(variable_name); end
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:288
+  def first_command_argument?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:98
+  def ignored_assignment?(variable, assignment_node, assignment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:103
+  def message_for_useless_assignment(assignment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:133
+  def message_specification(assignment, variable); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:143
+  def multiple_assignment_message(variable_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:109
   def offense_range(assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:222
+  def operand_requires_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:148
   def operator_assignment_message(scope, assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:193
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:267
+  def parentheses_required?(node, expression); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:205
   def remove_exception_assignment_part(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:214
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:251
   def remove_local_variable_assignment_part(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:203
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:215
   def remove_trailing_character_from_operator(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:211
   def rename_variable_with_underscore(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:244
   def replace_named_capture_group_with_non_capturing_group(corrector, node, variable_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:273
+  def rescue_modifier_allowed?(node); end
 
   # TODO: More precise handling (rescue, ensure, nested begin, etc.)
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:162
   def return_value_node_of_scope(scope); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:117
   def sequential_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:155
   def similar_name_message(variable); end
 
   # Autocorrect is skipped when removing a variable would cause a syntax error
   # (`x = 1, y = 2`), or where rewriting `x ||= 1`/`x &&= 1` to `x = 1` would raise
   # `NameError` because the variable is not declared before the operator assignment.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:92
   def uncorrectable_assignment?(assignment_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:218
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:297
   def variable_in_loop_condition?(assignment_node, variable); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:182
   def variable_like_method_invocation?(node); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:45
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:56
+    def autocorrect_incompatible_with; end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:52
     def joining_forces; end
   end
 end
 
+# pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:46
+RuboCop::Cop::Lint::UselessAssignment::AMBIGUOUS_COMMAND_ARGUMENT = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:47
+RuboCop::Cop::Lint::UselessAssignment::CONDITIONAL_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:45
+RuboCop::Cop::Lint::UselessAssignment::MODIFIER_KEYWORD = T.let(T.unsafe(nil), Regexp)
+
 # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:43
 RuboCop::Cop::Lint::UselessAssignment::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/useless_assignment.rb:48
+RuboCop::Cop::Lint::UselessAssignment::STATEMENTS_PARENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for useless constant scoping. Private constants must be defined using
 # `private_constant`. Even if `private` access modifier is used, it is public scope despite
@@ -28630,10 +30085,7 @@ RuboCop::Cop::Lint::UselessAssignment::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:50
 class RuboCop::Cop::Lint::UselessConstantScoping < ::RuboCop::Cop::Base
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:62
-  def class_or_module_definition_assignment?(param0 = T.unsafe(nil)); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:58
   def on_casgn(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:54
@@ -28641,10 +30093,10 @@ class RuboCop::Cop::Lint::UselessConstantScoping < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:70
   def after_private_modifier?(left_siblings); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_constant_scoping.rb:80
   def private_constantize?(right_siblings, const_value); end
 end
 
@@ -28890,10 +30342,10 @@ RuboCop::Cop::Lint::UselessMethodDefinition::MSG = T.let(T.unsafe(nil), String)
 class RuboCop::Cop::Lint::UselessNumericOperation < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:54
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:56
   def on_op_asgn(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:48
@@ -28907,7 +30359,13 @@ class RuboCop::Cop::Lint::UselessNumericOperation < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:73
+  def register_offense(node, replacement); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:81
+  def unsafe_replacement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_numeric_operation.rb:65
   def useless?(operation, number); end
 end
 
@@ -29193,15 +30651,18 @@ class RuboCop::Cop::Lint::UselessSetterCall < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:37
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:52
   def on_defs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:57
   def setter_call_to_local_variable?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:67
+  def contain_local_object?(body, receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:61
   def last_expression(body); end
 end
 
@@ -29215,33 +30676,33 @@ RuboCop::Cop::Lint::UselessSetterCall::MSG = T.let(T.unsafe(nil), String)
 # and if a variable contains object passed as argument at the end of
 # the method.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:72
+# pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:75
 class RuboCop::Cop::Lint::UselessSetterCall::MethodVariableTracker
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:76
   def initialize(body_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:154
   def constructor?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:81
   def contain_local_object?(variable_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:146
   def process_assignment(asgn_node, rhs_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:99
   def process_assignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:137
   def process_binary_operator_assignment(op_asgn_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:129
   def process_logical_operator_assignment(asgn_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:112
   def process_multiple_assignment(masgn_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_setter_call.rb:91
   def scan(node, &block); end
 end
 
@@ -29269,46 +30730,67 @@ class RuboCop::Cop::Lint::UselessTimes < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:42
+  def argument_references(param0, param1); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:37
   def block_arg(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:42
-  def block_reassigns_arg?(param0, param1); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:46
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:49
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:32
   def times_call?(param0 = T.unsafe(nil)); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:45
+  def writes_argument?(param0, param1); end
+
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:65
   def autocorrect(corrector, count, node, proc_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:95
   def autocorrect_block(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:91
   def autocorrect_block_pass(corrector, node, proc_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:115
-  def fix_indentation(source, range); end
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:85
+  def code_after?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:155
+  def fix_indentation(source, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:151
+  def named_capture?(regexp, name); end
+
+  # A `rescue` or `ensure` clause is only valid inside the block, and the source of
+  # the body doesn't cover the body of a heredoc that ends it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:140
+  def needs_enclosing_block?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:75
   def never_process?(count, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:144
   def orphans_loop_control_keyword?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:167
   def own_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:123
   def reducible_to_body?(node, block_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:79
   def remove_node(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:117
+  def replaceable_reference?(variable); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:105
+  def substituted_body(body, name); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/useless_times.rb:28
@@ -29451,88 +30933,97 @@ class RuboCop::Cop::Lint::Void < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:102
   def on_begin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:91
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:107
   def on_ensure(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:100
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:105
   def on_kwbegin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:99
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:299
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:317
   def all_keys_entirely_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:303
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:321
   def all_values_entirely_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:277
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:298
   def autocorrect_nonmutating_send(corrector, node, suggestion); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:266
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:280
   def autocorrect_void_expression(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:253
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:267
   def autocorrect_void_op(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:113
   def check_begin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:145
   def check_case_expression(case_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:150
   def check_case_match_expression(case_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:248
   def check_ensure(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:123
   def check_expression(expr); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:141
   def check_if_expression(if_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:202
   def check_literal(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:230
   def check_nonmutating(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:200
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:214
   def check_self(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:184
   def check_var(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:222
   def check_void_expression(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:131
   def check_void_expression_nodes(expr); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:158
   def check_void_op(node, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:286
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:304
   def entirely_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:242
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:256
   def in_void_context?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:249
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:171
+  def operation?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:263
   def setter_method?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:180
+  def trailing_comma?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:292
+  def void_expression_range(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:75
@@ -29547,17 +31038,20 @@ RuboCop::Cop::Lint::Void::EXPRESSION_MSG = T.let(T.unsafe(nil), String)
 # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:70
 RuboCop::Cop::Lint::Void::LIT_MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:85
+# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:86
 RuboCop::Cop::Lint::Void::METHODS_REPLACEABLE_BY_EACH = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:87
+# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:88
 RuboCop::Cop::Lint::Void::NONMUTATING_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:78
+# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:79
 RuboCop::Cop::Lint::Void::NONMUTATING_METHODS_WITH_BANG_VERSION = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:73
 RuboCop::Cop::Lint::Void::NONMUTATING_MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:78
+RuboCop::Cop::Lint::Void::NON_VALUE_ARGUMENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/lint/void.rb:77
 RuboCop::Cop::Lint::Void::OPERATORS = T.let(T.unsafe(nil), Array)
@@ -29659,29 +31153,29 @@ class RuboCop::Cop::MessageAnnotator
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:113
   def debug?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:126
   def details; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:117
   def display_cop_names?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:96
   def display_style_guide?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:109
   def extra_details?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:100
   def reference_urls; end
 
   # Returns the base style guide URL from AllCops or the specific department
   #
   # @return [String] style guide URL
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:89
   def style_guide_base_url; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/message_annotator.rb:74
@@ -29979,23 +31473,26 @@ RuboCop::Cop::Metrics::BlockNesting::NESTING_BLOCKS = T.let(T.unsafe(nil), Array
 class RuboCop::Cop::Metrics::ClassLength < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::CodeLength
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:55
   def on_casgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:45
   def on_class(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:49
   def on_sclass(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:67
-  def find_expression_within_parent(parent); end
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:65
+  def cop_label; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:63
-  def message(length, max_length); end
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:69
+  def find_expression_within_parent(parent); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/metrics/class_length.rb:43
+RuboCop::Cop::Metrics::ClassLength::LABEL = T.let(T.unsafe(nil), String)
 
 # Checks for literals with extremely many entries. This is indicative of
 # configuration or data that may be better extracted somewhere else, like
@@ -30112,9 +31609,6 @@ class RuboCop::Cop::Metrics::CyclomaticComplexity < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/metrics/cyclomatic_complexity.rb:45
   def complexity_score_for(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/cyclomatic_complexity.rb:52
-  def count_block?(block); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/metrics/cyclomatic_complexity.rb:40
@@ -30229,20 +31723,23 @@ RuboCop::Cop::Metrics::MethodLength::LABEL = T.let(T.unsafe(nil), String)
 class RuboCop::Cop::Metrics::ModuleLength < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::CodeLength
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:52
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:54
   def module_definition?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:47
   def on_casgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:41
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:43
   def on_module(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:56
-  def message(length, max_length); end
+  # pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:58
+  def cop_label; end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/metrics/module_length.rb:41
+RuboCop::Cop::Metrics::ModuleLength::LABEL = T.let(T.unsafe(nil), String)
 
 # Checks for methods with too many parameters.
 #
@@ -30815,11 +32312,14 @@ end
 module RuboCop::Cop::MultilineElementLineBreaks
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_element_line_breaks.rb:23
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_element_line_breaks.rb:25
   def all_on_same_line?(nodes, ignore_last: T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_element_line_breaks.rb:10
   def check_line_breaks(_node, children, ignore_last: T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_element_line_breaks.rb:33
+  def heredoc_opened_before?(previous_children, child); end
 end
 
 # Common functionality for checking multiline method calls and binary
@@ -30962,40 +32462,61 @@ class RuboCop::Cop::MultilineLiteralBraceCorrector
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:73
+  def closing_bracket_moved_before_comment?(literal); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:64
+  def closing_bracket_on_own_line?(descendant, line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:111
+  def comment_before_closing_brace?(literal, last_element); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:103
   def content_if_comment_present(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:93
   def correct_heredoc_argument_method_chain(corrector, end_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:46
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:81
   def correct_next_line_brace(corrector, end_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:43
   def correct_same_line_brace(corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:41
   def corrector; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:138
   def last_element_range_with_trailing_comma(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:147
   def last_element_trailing_comma_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:47
+  def nested_closing_bracket_moved_before_comment?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:53
+  def nested_closing_bracket_to_move?(descendant, line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:41
   def node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:41
   def processed_source; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:134
   def remove_trailing_content_of_comment(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:60
+  def same_kind_as_node?(descendant); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:124
   def select_content_to_be_inserted_after_last_element(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:86
+  def space_before_closing_brace(end_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/correctors/multiline_literal_brace_corrector.rb:117
   def use_heredoc_argument_method_chain?(parent); end
 
   class << self
@@ -31013,37 +32534,43 @@ module RuboCop::Cop::MultilineLiteralBraceLayout
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:36
   def check(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:12
   def check_brace_layout(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:44
   def check_new_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:52
   def check_same_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:60
   def check_symmetrical(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:88
   def children(node); end
 
   # This method depends on the fact that we have guarded
   # against implicit and empty literals.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:100
   def closing_brace_on_same_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:76
   def empty_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:150
+  def heredoc_method_call_to_be_repositioned?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:142
+  def heredoc_opened_on_closing_brace_line?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:84
   def ignored_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:80
   def implicit_literal?(node); end
 
   # Starting with the parent node and recursively for the parent node's
@@ -31071,7 +32598,7 @@ module RuboCop::Cop::MultilineLiteralBraceLayout
   #     EOM
   #   )
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:128
   def last_line_heredoc?(node, parent = T.unsafe(nil)); end
 
   # Returns true for the case
@@ -31079,13 +32606,13 @@ module RuboCop::Cop::MultilineLiteralBraceLayout
   #    b # comment
   #   ].some_method
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:26
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:28
   def new_line_needed_before_closing_brace?(node); end
 
   # This method depends on the fact that we have guarded
   # against implicit and empty literals.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/multiline_literal_brace_layout.rb:94
   def opening_brace_on_same_line?(node); end
 end
 
@@ -31155,13 +32682,6 @@ class RuboCop::Cop::Naming::AccessorMethodName < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/accessor_method_name.rb:62
   def message(node); end
-
-  # When `AllCops/UseProjectIndex` is enabled, methods that override a
-  # method defined by an ancestor elsewhere in the project are not
-  # reported: renaming an override breaks the inherited contract.
-  #
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/accessor_method_name.rb:87
-  def overrides_inherited_method?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/accessor_method_name.rb:70
   def proper_attribute_name?(node); end
@@ -31360,7 +32880,7 @@ class RuboCop::Cop::Naming::BlockForwarding < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:104
   def block_argument_name_matched?(block_pass_node, last_argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:161
   def block_forwarding_name; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:94
@@ -31368,6 +32888,9 @@ class RuboCop::Cop::Naming::BlockForwarding < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:125
   def explicit_block_argument?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:149
+  def index_call?(node); end
 
   # Ruby 3.3.0 had a bug where accessing an anonymous block argument inside of a block
   # was a syntax error in unambiguous cases: https://bugs.ruby-lang.org/issues/20090
@@ -31380,6 +32903,9 @@ class RuboCop::Cop::Naming::BlockForwarding < ::RuboCop::Cop::Base
   def register_offense(block_argument, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:145
+  def require_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:153
   def use_block_argument_as_local_variable?(node, last_argument); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/block_forwarding.rb:117
@@ -31684,8 +33210,14 @@ class RuboCop::Cop::Naming::HeredocDelimiterCase < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_case.rb:54
   def correct_case_delimiters?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_case.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_case.rb:69
   def correct_delimiters(source); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_case.rb:59
+  def corrected_delimiter_in_body?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_case.rb:65
+  def delimiter(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_case.rb:50
   def message(_node); end
@@ -31724,7 +33256,10 @@ class RuboCop::Cop::Naming::HeredocDelimiterNaming < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_naming.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_naming.rb:49
+  def forbidden_delimiter_regexps; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_naming.rb:53
   def forbidden_delimiters; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/heredoc_delimiter_naming.rb:41
@@ -32687,55 +34222,48 @@ class RuboCop::Cop::Naming::PredicatePrefix < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:113
   def dynamic_method_define(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:145
-  def offending_prefixes_for(node, method_name); end
-
   # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:132
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:145
   def on_defs(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:119
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:166
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:167
   def sorbet_return_type(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:147
   def validate_config; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:176
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:177
   def allowed_method_name?(method_name, prefix); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:185
   def expected_name(method_name, prefix); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:199
   def forbidden_prefixes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:195
   def message(method_name, new_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:211
   def method_definition_macro?(macro_name); end
 
-  # When `AllCops/UseProjectIndex` is enabled, methods that override a
-  # method defined by an ancestor elsewhere in the project are not
-  # reported: renaming an override breaks the inherited contract.
-  #
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:217
-  def overrides_inherited_method?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:159
+  def offending_prefixes_for(node, method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:203
   def predicate_prefixes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:171
   def sorbet_sig?(node, return_type: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:206
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/predicate_prefix.rb:207
   def use_sorbet_sigs?; end
 end
 
@@ -32803,38 +34331,38 @@ class RuboCop::Cop::Naming::RescuedExceptionsVariableName < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:97
   def autocorrect(corrector, node, range, offending_name, preferred_name); end
 
   # Returns the reassignment node once the exception variable is reassigned (a truthy
   # signal to stop correcting later references), or `nil` when no reassignment is found.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:126
   def correct_node(corrector, node, offending_name, preferred_name); end
 
   # If the exception variable is reassigned, that assignment needs to be corrected.
   # Further `lvar` nodes will not be corrected though since they now refer to a
   # different variable.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:152
   def correct_reassignment(corrector, node, offending_name, preferred_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:169
   def message(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:91
   def offense_range(resbody); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:156
   def preferred_name(variable_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:175
   def shadowed_variable_name?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:165
   def variable_name(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/naming/rescued_exceptions_variable_name.rb:113
   def variable_name_matches?(node, name); end
 end
 
@@ -33145,8 +34673,8 @@ class RuboCop::Cop::Offense
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:100
-  def initialize(severity, location, message, cop_name, status = T.unsafe(nil), corrector = T.unsafe(nil), justification: T.unsafe(nil)); end
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:136
+  def initialize(severity, location, message, cop_name, status = T.unsafe(nil), corrector = T.unsafe(nil), justification: T.unsafe(nil), corrections: T.unsafe(nil), correction_safe: T.unsafe(nil)); end
 
   # @api public
   #
@@ -33156,7 +34684,7 @@ class RuboCop::Cop::Offense
   # @return [Integer]
   #   comparison result
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:315
   def <=>(other); end
 
   # @api public
@@ -33164,22 +34692,22 @@ class RuboCop::Cop::Offense
   # @return [Boolean]
   #   returns `true` if two offenses contain same attributes
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:253
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:296
   def ==(other); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:237
   def column; end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:245
   def column_length; end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:269
   def column_range; end
 
   # @api public
@@ -33205,7 +34733,7 @@ class RuboCop::Cop::Offense
   #   An offense suppressed by a directive comment is not correctable -
   #   autocorrect will not touch it.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:180
   def correctable?; end
 
   # @api public
@@ -33216,7 +34744,7 @@ class RuboCop::Cop::Offense
   #   whether this offense is automatically corrected via
   #   autocorrect or a todo.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:191
   def corrected?; end
 
   # @api public
@@ -33226,8 +34754,34 @@ class RuboCop::Cop::Offense
   # @return [Boolean]
   #   whether this offense is automatically disabled via a todo.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:201
   def corrected_with_todo?; end
+
+  # @api public
+  #
+  # @!attribute [r] correction_safe
+  #
+  # @return [Boolean]
+  #   whether autocorrection would apply {#corrections} in a normal `-a`
+  #   run. A cop marked `Safe: false` or `SafeAutoCorrect: false` still
+  #   builds its correction, but only `-A` applies it, so a consumer that
+  #   applies edits itself has to make the same distinction.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:122
+  def correction_safe; end
+
+  # @api public
+  #
+  # @!attribute [r] corrections
+  #
+  # @return [Array<Correction>]
+  #   the individual edits that autocorrecting this offense would make, in
+  #   source order. Empty when the offense has no correction. Unlike
+  #   {#corrector}, this survives serialization, so it is available on a
+  #   cache hit and in parallel runs.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:111
+  def corrections; end
 
   # @api public
   #
@@ -33247,18 +34801,18 @@ class RuboCop::Cop::Offense
   #   whether this offense was locally disabled with a
   #   disable or todo where it occurred.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:212
   def disabled?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:259
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:302
   def eql?(other); end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:211
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:254
   def first_line; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:261
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:304
   def hash; end
 
   # @api public
@@ -33266,7 +34820,7 @@ class RuboCop::Cop::Offense
   # @return [Parser::Source::Range]
   #   the range of the code that is highlighted
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:220
   def highlighted_area; end
 
   # @api public
@@ -33278,22 +34832,22 @@ class RuboCop::Cop::Offense
   #   (the text after `--`), or `nil` when the offense is not suppressed
   #   or the directive carries no reason
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:100
   def justification; end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:221
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:264
   def last_column; end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:259
   def last_line; end
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:191
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:234
   def line; end
 
   # @api public
@@ -33309,10 +34863,10 @@ class RuboCop::Cop::Offense
   # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:28
   def location; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:157
   def marshal_dump; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:162
   def marshal_load(array); end
 
   # @api public
@@ -33334,7 +34888,7 @@ class RuboCop::Cop::Offense
   # outputting column numbers, we want them to start at 1. One
   # reason is that editors, such as Emacs, expect this.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:278
   def real_column; end
 
   # @api private
@@ -33344,7 +34898,7 @@ class RuboCop::Cop::Offense
   # because the 0-based end-exclusive column is the same as the 1-based
   # column of the last character.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:288
   def real_last_column; end
 
   # @api public
@@ -33358,7 +34912,7 @@ class RuboCop::Cop::Offense
 
   # @api private
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:240
   def source_line; end
 
   # @api private
@@ -33369,14 +34923,73 @@ class RuboCop::Cop::Offense
   # @api private
   # This is just for debugging purpose.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:227
   def to_s; end
+
+  private
+
+  # Extracted eagerly rather than on demand because the offense is frozen,
+  # and because a corrector cannot be serialized - the cache and parallel
+  # workers would otherwise hand back offenses that have lost their edits.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:328
+  def corrections_from(corrector); end
 end
 
 # @api private
 #
 # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:10
 RuboCop::Cop::Offense::COMPARISON_ATTRIBUTES = T.let(T.unsafe(nil), Array)
+
+# A single edit of an autocorrection: the source range it replaces and
+# the text it replaces it with. An insertion has an empty range, a
+# removal an empty replacement.
+#
+# @api public
+#
+# pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+class RuboCop::Cop::Offense::Correction < ::Struct
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+  def begin_pos; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+  def begin_pos=(_); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+  def end_pos; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+  def end_pos=(_); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:130
+  def length; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+  def replacement; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+  def replacement=(_); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+    def [](*_arg0); end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+    def inspect; end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+    def keyword_init?; end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+    def members; end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:129
+    def new(*_arg0); end
+  end
+end
+
+# pkg:gem/rubocop#lib/rubocop/cop/offense.rb:89
+RuboCop::Cop::Offense::EMPTY_CORRECTIONS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/offense.rb:87
 RuboCop::Cop::Offense::NO_LOCATION = T.let(T.unsafe(nil), RuboCop::Cop::Offense::PseudoSourceRange)
@@ -33539,55 +35152,83 @@ class RuboCop::Cop::ParenthesesCorrector
     # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:12
     def correct(corrector, node); end
 
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:24
+    def heredoc_strands_code_after_close_paren?(node); end
+
     private
 
     # Add a comma back after the heredoc identifier
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:108
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:145
     def add_heredoc_comma(corrector, node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:48
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:89
     def chained_after_close_paren?(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:34
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:75
     def comment_above_close_paren_swallows_chain?(node, buffer); end
 
     # If the node contains a heredoc, remove the comma too
     # It'll be added back in the right place later
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:98
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:135
     def extend_range_for_heredoc(node, range); end
 
     # If removing parentheses leaves a comma on its own line, remove all the whitespace
     # preceding it to prevent a syntax error.
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:75
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:112
     def handle_orphaned_comma(corrector, node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:114
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:151
     def heredoc?(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:62
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:53
+    def heredoc_above_close_paren_swallows_chain?(node); end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:59
+    def heredoc_body_before_close_paren?(node); end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:99
     def next_char_is_question_mark?(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:66
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:103
     def only_closing_paren_before_comma?(node); end
 
     # Get a range for the closing parenthesis and all whitespace to the left of it
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:85
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:122
     def parens_range(node); end
 
     # When the line above `)` ends with a comment and a chained call follows `)`,
     # crossing the newline would pull the chain into the comment. Preserve the newline.
+    # When a heredoc body comes before `)`, a chained call has to start on the line
+    # after the terminator instead, since the terminator must stay alone on its line.
     #
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:28
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:38
     def remove_close_paren(corrector, node, buffer); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:58
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:95
     def ternary_condition?(node); end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/correctors/parentheses_corrector.rb:69
+    def text_after_close_paren(node); end
   end
 end
+
+# Common functionality for checking whether a node is used in a pattern of
+# pattern matching, where only some expressions are allowed.
+#
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/pattern_matching_help.rb:7
+module RuboCop::Cop::PatternMatchingHelp
+  private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/pattern_matching_help.rb:15
+  def in_pattern?(node); end
+end
+
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/pattern_matching_help.rb:8
+RuboCop::Cop::PatternMatchingHelp::PATTERN_TYPES = T.let(T.unsafe(nil), Array)
 
 # Common functionality for handling percent arrays.
 #
@@ -33602,8 +35243,17 @@ module RuboCop::Cop::PercentArray
   # @param [Array<String>] elements
   # @return [String]
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:104
   def build_bracketed_array_with_appropriate_whitespace(elements:, node:); end
+
+  # Builds a double-quoted string literal for an interpolated element of a `%W` or `%I`
+  # array. Only the text around the interpolations is escaped, the code inside them is
+  # kept as written.
+  # @param [RuboCop::AST::Node] node a `dstr` or `dsym` node
+  # @return [String]
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:85
+  def build_interpolated_string_literal(node); end
 
   # @param [String] preferred_array_code
   # @return [String]
@@ -33619,6 +35269,14 @@ module RuboCop::Cop::PercentArray
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:31
   def comments_in_array?(node); end
+
+  # The location of an element starting with a variable interpolated without
+  # braces, such as `#@foo`, does not include the `#`.
+  # @param [RuboCop::AST::Node] element
+  # @return [Parser::Source::Range]
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:140
+  def element_begin(element); end
 
   # Override to determine values that are invalid in a percent array
   #
@@ -33640,7 +35298,7 @@ module RuboCop::Cop::PercentArray
   # @param [RuboCop::AST::ArrayNode] node
   # @return [String]
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:119
   def whitespace_between(node); end
 
   # Provides leading whitespace for building a bracketed array.
@@ -33649,7 +35307,7 @@ module RuboCop::Cop::PercentArray
   # @param [RuboCop::AST::ArrayNode] node
   # @return [String]
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:132
   def whitespace_leading(node); end
 
   # Provides trailing whitespace for building a bracketed array.
@@ -33658,7 +35316,7 @@ module RuboCop::Cop::PercentArray
   # @param [RuboCop::AST::ArrayNode] node
   # @return [String]
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/percent_array.rb:153
   def whitespace_trailing(node); end
 end
 
@@ -33808,10 +35466,10 @@ module RuboCop::Cop::PrecedingFollowingAlignment
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:102
   def aligned_words?(range, line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:213
   def alignment_line_ranges(line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:204
   def alignment_lines(line_number); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:15
@@ -33823,19 +35481,22 @@ module RuboCop::Cop::PrecedingFollowingAlignment
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:164
   def assignment_tokens; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:221
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:226
   def definition_boundary_lines; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:279
+  def first_operator_on_line(line); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:195
   def interrupting_operator_lines; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:189
   def relevant_assignment_lines(line_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:231
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:236
   def relevant_lines(line_range, boundary_lines = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:260
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/preceding_following_alignment.rb:265
   def remove_equals_in_def(asgn_tokens, processed_source); end
 end
 
@@ -33892,7 +35553,7 @@ module RuboCop::Cop::ProjectIndexHelp
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:185
   def compute_project_index_signature; end
 
   # Returns the definitions among `definitions` that live in a file other than the
@@ -33910,7 +35571,7 @@ module RuboCop::Cop::ProjectIndexHelp
   # affect the singleton class; pass `ignore_extend: true` when reasoning
   # about instance-side ancestry only.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:144
   def fully_resolved_index_ancestry?(declaration, ignore_extend: T.unsafe(nil)); end
 
   # A namespace without any singleton method has no singleton-class
@@ -33940,10 +35601,16 @@ module RuboCop::Cop::ProjectIndexHelp
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:82
   def lexical_nesting_of(node); end
 
+  # Whether the `def`/`defs` node overrides a method defined by an ancestor
+  # of its enclosing class or module elsewhere in the project.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:124
+  def overrides_inherited_method?(def_node); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:53
   def prior_definition_in_other_file(definitions); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:176
   def project_index_signature; end
 
   # Resolves a constant node the way Ruby does: the first segment through
@@ -33957,18 +35624,18 @@ module RuboCop::Cop::ProjectIndexHelp
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:64
   def resolve_constant_in_index(const_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:159
   def resolved_mixin_references?(definition, ignore_extend: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:153
   def resolved_superclass_reference?(definition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/project_index_help.rb:169
   def same_file?(path, other); end
 
   class << self
     # The signature is a property of the index, not of the cop, and computing
-    # it stats every indexed file, so all cops sharing an index share one
+    # it reads every indexed file, so all cops sharing an index share one
     # computation. A single-entry cache (instead of a hash keyed by index)
     # avoids retaining stale graphs in long-lived processes.
     #
@@ -33976,7 +35643,7 @@ module RuboCop::Cop::ProjectIndexHelp
     def cached_index_signature; end
 
     # The signature is a property of the index, not of the cop, and computing
-    # it stats every indexed file, so all cops sharing an index share one
+    # it reads every indexed file, so all cops sharing an index share one
     # computation. A single-entry cache (instead of a hash keyed by index)
     # avoids retaining stale graphs in long-lived processes.
     #
@@ -34019,7 +35686,7 @@ end
 module RuboCop::Cop::RangeHelp
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:164
   def add_range(range1, range2); end
 
   # A range containing the first to the last argument
@@ -34034,7 +35701,7 @@ module RuboCop::Cop::RangeHelp
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:45
   def arguments_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:106
   def column_offset_between(base_range, range); end
 
   # A range containing only the contents of a literal with delimiters (e.g. in
@@ -34043,7 +35710,7 @@ module RuboCop::Cop::RangeHelp
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:33
   def contents_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:124
   def directions(side); end
 
   # Returns the column attribute of the range, except if the range is on
@@ -34051,16 +35718,16 @@ module RuboCop::Cop::RangeHelp
   # line, in which case 1 is subtracted from the column value. This gives
   # the column as it appears when viewing the file in an editor.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:116
   def effective_column(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:133
   def final_pos(src, pos, increment, continuations, newlines, whitespace); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:140
   def move_pos(src, pos, step, condition, regexp); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:146
   def move_pos_str(src, pos, step, condition, needle); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:49
@@ -34069,10 +35736,17 @@ module RuboCop::Cop::RangeHelp
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:84
   def range_by_whole_lines(range, include_final_newline: T.unsafe(nil), buffer: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:144
+  # Returns the range to remove a statement: its whole lines, including a trailing comment
+  # and the final newline, when no other code shares them, and otherwise the range itself
+  # with the spaces after it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:96
+  def range_for_statement_removal(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:157
   def range_with_comments(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:153
   def range_with_comments_and_lines(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/range_help.rb:53
@@ -34413,29 +36087,29 @@ module RuboCop::Cop::ReparsedEquivalence
   # corrected fragment can be cut out of the corrected source by adjusting
   # for the edits' length delta.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:149
   def corrected_scope_fragment(scope, corrected); end
 
   # Whether the exact correction for `item` produces source that still
   # parses, without requiring an equivalent AST. For corrections that
   # intentionally change the tree.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:76
   def correction_parses?(item); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:131
   def corrections_verify?(scope, items); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:103
   def item_range(item); end
 
   # Hook: loosen strict tree equality for corrections that are
   # equivalence-preserving beyond parse identity.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:87
   def normalize_reparsed_ast(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:169
   def normalized_original(original_source, original_ast); end
 
   # Both sides are parsed with the original path so that `__FILE__`
@@ -34444,12 +36118,12 @@ module RuboCop::Cop::ReparsedEquivalence
   # `__LINE__`, whose values would otherwise differ from a fragment parsed
   # at a different line offset.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:161
   def parses_equivalently?(original_source, original_ast, corrected_source); end
 
   # Hook: rewrite both sides before parsing.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:92
   def preprocess_reparsed_source(source); end
 
   # The innermost scope that both contains `range` and parses standalone.
@@ -34458,13 +36132,13 @@ module RuboCop::Cop::ReparsedEquivalence
   # statements do not qualify, since an outer local would reparse as a
   # method call.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:112
   def reparse_scope(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:96
   def scope_groups(items); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:126
   def verification_too_large?(scope); end
 
   # Returns the items whose corrections are verified. `oversized` controls
@@ -34475,6 +36149,13 @@ module RuboCop::Cop::ReparsedEquivalence
   #
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:52
   def verified_by_reparse(items, oversized: T.unsafe(nil)); end
+
+  # Verifies a group with a single reparse and bisects it when that fails,
+  # so a few significant items among many cost a logarithmic number of
+  # reparses rather than one each.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/reparsed_equivalence.rb:65
+  def verified_subset(scope, group); end
 end
 
 # Above this size, verification does not reparse. What happens to such
@@ -34748,6 +36429,13 @@ RuboCop::Cop::Security::IoMethods::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array
 # passing the `create_additions` keyword argument emits a deprecation warning, with the
 # goal of being secure by default in the next major version 3.0.0.
 #
+# NOTE: Before `json` gem version 2.17.0, `JSON.load` only takes options as its third
+# argument. A hash passed as the second argument is taken as the `proc` argument, so
+# its `create_additions` option is ignored. Which `json` version runs can't be told
+# statically (the lockfile may resolve a newer one than the default gem loaded in
+# production), so options passed as the second argument are always reported. Pass
+# `nil` as the second argument instead.
+#
 # @safety
 #   This cop's autocorrection is unsafe because it's potentially dangerous.
 #   If using a stream, like `JSON.load(open('file'))`, you will need to call
@@ -34759,29 +36447,32 @@ RuboCop::Cop::Security::IoMethods::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array
 #   JSON.load('{}')
 #   JSON.restore('{}')
 #
+#   # bad - ignored by `json` older than 2.17.0
+#   JSON.load('{}', create_additions: false)
+#
 #   # good
 #   JSON.parse('{}')
 #   JSON.unsafe_load('{}')
 #
 #   # good - explicit use of `create_additions` option
-#   JSON.load('{}', create_additions: true)
-#   JSON.load('{}', create_additions: false)
+#   JSON.load('{}', nil, create_additions: true)
+#   JSON.load('{}', nil, create_additions: false)
 #
-# pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:44
+# pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:54
 class RuboCop::Cop::Security::JSONLoad < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:61
   def insecure_json_load(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:71
   def on_send(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:47
+# pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:57
 RuboCop::Cop::Security::JSONLoad::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:48
+# pkg:gem/rubocop#lib/rubocop/cop/security/json_load.rb:58
 RuboCop::Cop::Security::JSONLoad::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for the use of Marshal class methods which have
@@ -35024,26 +36715,32 @@ RuboCop::Cop::SpaceAfterPunctuation::MSG = T.let(T.unsafe(nil), String)
 module RuboCop::Cop::SpaceBeforePunctuation
   include ::RuboCop::Cop::RangeHelp
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:12
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:13
   def on_new_investigation; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:22
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:23
   def each_missing_space(tokens); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:35
   def space_missing?(token1, token2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:38
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:39
   def space_required_after?(token); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:46
   def space_required_after_lcurly?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:52
+  def space_required_after_lparen?; end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:10
 RuboCop::Cop::SpaceBeforePunctuation::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/space_before_punctuation.rb:11
+RuboCop::Cop::SpaceBeforePunctuation::SPACE_INSIDE_PARENS_STYLES = T.let(T.unsafe(nil), Array)
 
 # This autocorrects whitespace
 #
@@ -35084,37 +36781,37 @@ module RuboCop::Cop::StatementModifier
   # `modifier_fits_on_single_line?` for why the exemptions must not apply
   # when deciding whether a modifier line may be created.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:74
   def acceptable_line_length?(line, line_number); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:87
   def allowed_by_uri?(line); end
 
   # `Layout/LineLength`'s allowed patterns, so a modifier line that the
   # user has configured that cop to accept is not flagged for length here.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:100
   def allowed_patterns; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:155
   def code_after(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:179
   def comment_disables_cop?(comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:147
   def first_line_comment(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:113
   def if_body_source(if_body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:53
   def line_in_modifier_form(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:94
   def line_length_enabled_at_line?(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:133
   def method_source(if_body); end
 
   # The rendered modifier form is compared against the bare maximum, not
@@ -35122,30 +36819,42 @@ module RuboCop::Cop::StatementModifier
   # long lines the user tolerates, not permission to manufacture new ones,
   # so collapsing to modifier form must never push a line past the maximum.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:44
   def modifier_fits_on_single_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:27
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:29
   def non_eligible_body?(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:36
   def non_eligible_condition?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:20
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:22
   def non_eligible_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:107
-  def omitted_value_in_last_hash_arg?(if_body); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:161
   def parenthesize?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:12
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:14
   def single_line_as_modifier?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:60
+  def space_inside_parens?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:173
+  def ternary_branch_or_endless_method_body?(parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:105
   def to_modifier_form(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:126
+  def unparenthesized_call_with_omitted_value?(if_body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:139
+  def wrapped_value(if_body); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/mixin/statement_modifier.rb:10
+RuboCop::Cop::StatementModifier::SPACE_INSIDE_PARENS_STYLES = T.let(T.unsafe(nil), Array)
 
 # Classes that include this module just implement functions to determine
 # what is an offense and how to do autocorrection. They get help with
@@ -35339,106 +37048,136 @@ end
 # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:135
 class RuboCop::Cop::Style::AccessModifierDeclarations < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
+  include ::RuboCop::Cop::EndlessMethodBodyHelp
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:168
   def access_modifier_with_alias_method?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:162
   def access_modifier_with_attr?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:155
   def access_modifier_with_symbol?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:177
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:263
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:298
   def access_modifier_is_inlined?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:267
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:302
   def access_modifier_is_not_inlined?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:246
   def allow_modifiers_on_alias_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:230
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:242
   def allow_modifiers_on_attrs?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:238
   def allow_modifiers_on_symbols?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:192
   def allowed?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:195
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:207
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:216
   def autocorrect_group_style(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:211
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:223
   def autocorrect_inline_style(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:266
+  def body_unsafe_to_inline?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:276
+  def command_body?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:283
   def correctable_group_offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:368
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:416
   def def_source(node, def_nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:310
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:272
+  def do_end_block?(block); end
+
+  # `private(*names)` with a list computed at runtime names no definition
+  # the modifier could be grouped with.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:203
+  def dynamic_method_list?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:345
   def find_argument_less_modifier_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:291
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:326
   def find_corresponding_def_nodes(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:359
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:407
   def first_comment_or_node_start(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:290
   def group_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:259
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:260
+  def inlinable?(def_nodes); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:294
   def inline_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:339
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:374
+  def insert_before_end(corrector, ancestor, source); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:381
   def insert_inline_modifier(corrector, node, modifier_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:281
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:316
   def message(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:238
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:250
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:222
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:393
+  def on_own_lines?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:234
   def percent_symbol_array?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:349
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:397
   def remove_modifier_node_within_begin(corrector, modifier_node, begin_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:343
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:385
   def remove_nodes(corrector, *nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:324
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:359
   def replace_defs(corrector, node, def_nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:271
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:306
   def right_siblings_same_inline_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:318
+  # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:353
   def select_grouped_def_nodes(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:173
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:141
+# pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:142
 RuboCop::Cop::Style::AccessModifierDeclarations::GROUP_STYLE_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:146
+# pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:147
 RuboCop::Cop::Style::AccessModifierDeclarations::INLINE_STYLE_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:151
+# pkg:gem/rubocop#lib/rubocop/cop/style/access_modifier_declarations.rb:152
 RuboCop::Cop::Style::AccessModifierDeclarations::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for grouping of accessors in `class` and `module` bodies.
@@ -35633,16 +37372,22 @@ class RuboCop::Cop::Style::Alias < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:137
   def bareword?(sym_node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:177
+  def bareword_for(sym_node); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:141
+  def bareword_symbol?(sym_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:150
   def correct_alias_method_to_alias(corrector, send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:157
   def correct_alias_to_alias_method(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:164
   def correct_alias_with_symbol_args(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:169
   def identifier(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/alias.rb:126
@@ -35705,12 +37450,18 @@ class RuboCop::Cop::Style::AmbiguousEndlessMethodDefinition < ::RuboCop::Cop::Ba
   # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:48
   def on_def(node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:61
+  def on_defs(node); end
+
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:71
+  def heredoc_in_body?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:75
   def keyword(operation); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ambiguous_endless_method_definition.rb:65
   def modifier_form?(operation); end
 end
 
@@ -35762,63 +37513,85 @@ class RuboCop::Cop::Style::AndOr < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:55
   def on_and(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:60
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:58
   def on_or(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:65
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:66
   def on_until_post(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:63
   def on_while(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:64
   def on_while_post(node); end
 
   private
+
+  # A method chained onto a `do` block, as in `bar baz do ... end.qux`,
+  # still needs parentheses around the arguments of the call that takes the block.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:169
+  def correct_block_receiver(node, corrector); end
 
   # ! is a special case:
   # 'x and !obj.method arg' can be autocorrected if we
   # recurse down a level and add parens to 'obj.method arg'
   # however, 'not x' also parses as (send x :!)
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:132
   def correct_not(node, receiver, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:83
+  def correct_operand(expr, corrector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:145
   def correct_other(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:109
   def correct_send(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:123
   def correct_setter(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:175
   def correctable_send?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:159
   def keep_operator_precedence(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:105
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:99
   def on_conditionals(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:70
   def process_logical_operator(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:182
   def whitespace_before_arg(node); end
+
+  # These bind looser than `&&` and `||`, or can't be their operands at all.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:94
+  def wrap_in_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:152
+  def wrap_whole_call?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:51
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/and_or.rb:49
@@ -35969,80 +37742,92 @@ class RuboCop::Cop::Style::ArgumentsForwarding < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:159
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:181
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:201
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:225
   def add_forward_all_offenses(node, send_classifications, forwardable_args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:377
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:401
   def add_parens_if_missing(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:229
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:253
   def add_post_ruby_32_offenses(def_node, send_classifications, forwardable_args); end
 
   # Checks if forwarding is uses both in blocks and outside of blocks.
   # On Ruby 3.3.0, anonymous block forwarding in blocks can be is a syntax
   # error, so we only want to register an offense if we can change all occurrences.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:310
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:334
   def all_forwarding_offenses_correctable?(send_classifications); end
 
   # Ruby 3.3.0 had a bug where accessing an anonymous block argument inside of a block
   # was a syntax error in unambiguous cases: https://bugs.ruby-lang.org/issues/20090
   # We disallow this also for earlier Ruby versions so that code is forwards compatible.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:321
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:345
   def allow_anonymous_forwarding_in_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:369
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:393
   def allow_only_rest_arguments?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:365
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:207
+  def anonymous_forwarding_elsewhere?(send_nodes, send_classifications); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:389
   def arguments_range(node, first_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:278
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:302
   def classification_and_forwards(def_node, send_node, referenced_lvars, forwardable_args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:263
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:287
   def classify_send_nodes(def_node, send_nodes, referenced_lvars, forwardable_args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:573
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:603
   def explicit_block_name?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:185
   def extract_forwardable_args(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:197
+  def forward_all?(send_nodes, send_classifications); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:248
   def forward_all_first_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:253
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:216
+  def forwards_anonymous_args?(send_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:277
   def non_splat_or_block_pass_lvar_references(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:195
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:202
   def only_forwards_all?(send_classifications); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:409
+  def operator_or_setter_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:189
   def redundant_forwardable_named_args(restarg, kwrestarg, blockarg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:297
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:321
   def redundant_named_arg(arg, config_name, keyword); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:355
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:379
   def register_forward_all_offense(def_or_send, send_or_arguments, rest_or_splat); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:328
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:352
   def register_forward_args_offense(def_arguments_or_send, rest_arg_or_splat); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:344
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:368
   def register_forward_block_arg_offense(add_parens, def_arguments_or_send, block_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:336
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:360
   def register_forward_kwargs_offense(add_parens, def_arguments_or_send, kwrest_arg_or_splat); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:373
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:397
   def use_anonymous_forwarding?; end
 
   class << self
@@ -36068,99 +37853,99 @@ RuboCop::Cop::Style::ArgumentsForwarding::KWARGS_MSG = T.let(T.unsafe(nil), Stri
 
 # Classifies send nodes for possible rest/kwrest/all (including block) forwarding.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:385
+# pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:414
 class RuboCop::Cop::Style::ArgumentsForwarding::SendNodeClassifier
   extend ::RuboCop::AST::NodePattern::Macros
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:414
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:442
   def initialize(def_node, send_node, referenced_lvars, forwardable_args, **config); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:460
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:488
   def classification; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:398
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:427
   def def_all_anonymous_args?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:392
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:421
   def extract_forwarded_kwrest_arg(param0 = T.unsafe(nil), param1); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:448
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:476
   def forwarded_block_arg; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:395
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:424
   def forwarded_block_arg?(param0 = T.unsafe(nil), param1); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:436
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:464
   def forwarded_kwrest_arg; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:424
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:452
   def forwarded_rest_arg; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:389
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:418
   def forwarded_rest_arg?(param0 = T.unsafe(nil), param1); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:407
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:435
   def send_all_anonymous_args?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:544
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:574
   def additional_kwargs?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:540
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:570
   def additional_kwargs_or_forwarded_kwargs?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:554
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:584
   def allow_offense_for_no_block?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:525
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:555
   def any_arg_referenced?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:509
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:539
   def arguments; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:475
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:503
   def can_forward_all?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:548
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:578
   def forward_additional_kwargs?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:505
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:535
   def forwarded_rest_and_kwrest_args; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:567
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:597
   def missing_rest_arg_or_kwrest_arg?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:558
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:588
   def no_additional_args?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:533
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:563
   def no_post_splat_args?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:501
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:529
   def offensive_block_forwarding?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:521
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:551
   def referenced_block_arg?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:517
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:547
   def referenced_kwrest_arg?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:513
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:543
   def referenced_rest_arg?; end
 
   # def foo(a = 41, ...) is a syntax error in 3.0.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:486
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:514
   def ruby_30_or_lower_optarg?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:490
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:518
   def ruby_32_only_anonymous_forwarding?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:497
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:525
   def ruby_32_or_higher_missing_rest_or_kwest?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:529
+  # pkg:gem/rubocop#lib/rubocop/cop/style/arguments_forwarding.rb:559
   def target_ruby_version; end
 end
 
@@ -36380,16 +38165,16 @@ class RuboCop::Cop::Style::ArrayIntersect < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:110
   def intersection_size_check?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:161
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:159
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:176
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:172
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:171
   def on_numblock(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:147
@@ -36397,19 +38182,22 @@ class RuboCop::Cop::Style::ArrayIntersect < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:176
   def bad_intersection?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:181
   def bad_intersection_predicates; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:208
-  def register_offense(node, replacement); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:215
+  def drops_heredoc?(operand, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:193
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:204
+  def register_offense(node, receiver, argument, dot, bang); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:189
   def straight?(method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/style/array_intersect.rb:193
   def uncorrectable_block_intersection?(node, method_name, argument, block_method); end
 end
 
@@ -36557,7 +38345,7 @@ class RuboCop::Cop::Style::Attr < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:76
   def class_eval?(param0 = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:27
@@ -36574,10 +38362,10 @@ class RuboCop::Cop::Style::Attr < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:46
   def define_attr_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:61
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/attr.rb:65
   def replacement_method(node); end
 end
 
@@ -36856,12 +38644,12 @@ class RuboCop::Cop::Style::BitwisePredicate < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/bitwise_predicate.rb:60
   def nobits?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/bitwise_predicate.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/bitwise_predicate.rb:76
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/bitwise_predicate.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/style/bitwise_predicate.rb:96
   def preferred_method(node); end
 end
 
@@ -37079,130 +38867,151 @@ class RuboCop::Cop::Style::BlockDelimiters < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:200
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:206
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:202
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:212
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:218
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:211
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:217
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:187
   def on_send(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:203
+  def on_super(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:204
+  def on_yield(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:489
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:515
   def array_or_range?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:222
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:493
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:529
   def begin_required?(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:242
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:248
   def braces_for_chaining_message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:432
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:449
   def braces_for_chaining_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:254
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:260
   def braces_required_message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:409
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:426
   def braces_required_method?(method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:413
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:430
   def braces_required_methods; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:440
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:414
+  def collection_of_for_loop?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:457
   def correction_would_break_code?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:330
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:328
+  def directive_comment?(comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:342
   def end_of_chain(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:454
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:480
   def functional_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:446
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:472
   def functional_method?(method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:450
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:476
   def functional_methods; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:348
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:360
   def get_blocks(node, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:417
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:434
   def line_count_based_block_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:232
   def line_count_based_message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:258
+  # A `do` in the condition of `while` or `until` is taken as the start of
+  # the loop body. Inside the body of another block it is unambiguous again.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:465
+  def loop_condition?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:264
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:401
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:418
   def modifier_rescue?(rescue_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:306
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:312
   def move_comment_before_block(corrector, comment, block_node, closing_brace); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:462
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:488
   def procedural_method?(method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:466
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:492
   def procedural_methods; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:458
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:484
   def procedural_oneliners_may_have_braces?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:373
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:385
   def proper_block_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:337
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:349
   def remove_trailing_whitespace(corrector, range, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:269
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:275
   def replace_braces_with_do_end(corrector, loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:285
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:291
   def replace_do_end_with_braces(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:388
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:401
   def require_do_end?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:482
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:508
   def return_value_of_scope?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:470
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:496
   def return_value_used?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:421
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:438
   def semantic_block_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:240
   def semantic_message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:499
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:535
   def single_argument_operator_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:320
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:332
   def source_range_before_comment(range, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:302
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:308
   def whitespace_after?(range, length = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:298
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:304
   def whitespace_before?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:343
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:355
   def with_block?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:519
+  def wrap_body_with_begin(corrector, body); end
 
   class << self
     # pkg:gem/rubocop#lib/rubocop/cop/style/block_delimiters.rb:179
@@ -37218,27 +39027,27 @@ RuboCop::Cop::Style::BlockDelimiters::BRACES_REQUIRED_MESSAGE = T.let(T.unsafe(n
 
 # Corrector to correct conditional assignment in `case` statements.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:632
+# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:636
 class RuboCop::Cop::Style::CaseCorrector
   extend ::RuboCop::Cop::Style::ConditionalAssignmentHelper
   extend ::RuboCop::Cop::Style::ConditionalCorrectorHelper
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:637
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:641
     def correct(corrector, cop, node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:647
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:651
     def move_assignment_inside_condition(corrector, node); end
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:667
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:671
     def extract_branches(case_node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:661
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:665
     def extract_tail_branches(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:677
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:681
     def move_branch_inside_condition(corrector, branch, condition, assignment, column); end
   end
 end
@@ -37247,7 +39056,7 @@ end
 # The `===` operator has different behavior depending on the
 # receiver and its use outside of `case`/`when` is confusing.
 # Prefer more explicit alternatives like `is_a?`, `include?`,
-# or `match?`.
+# `cover?`, or `match?`.
 #
 # If `AllowOnConstant` option is enabled, the cop will ignore violations when the receiver of
 # the case equality operator is a constant.
@@ -37262,9 +39071,11 @@ end
 # @example
 #   # bad
 #   (1..100) === 7
+#   ('a'..'z') === char
 #
 #   # good
 #   (1..100).include?(7)
+#   ('a'..'z').cover?(char)
 #
 # @example AllowOnConstant: false (default)
 #   # bad
@@ -37286,50 +39097,56 @@ end
 #   # good
 #   self.class === something
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:49
+# pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:51
 class RuboCop::Cop::Style::CaseEquality < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:58
   def case_equality?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:63
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:61
   def self_class?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:94
   def begin_replacement(lhs, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:109
   def const_replacement(lhs, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:74
+  # `Range#===` behaves like `Range#cover?` since Ruby 2.7 (since Ruby 2.6 for ranges
+  # that aren't string ranges), and `Range#include?` only matches that for numeric ranges.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:105
+  def cover_semantics?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:76
   def offending_receiver?(node); end
 
   # `Array === a + b` must become `(a + b).is_a?(Array)`, not
   # `a + b.is_a?(Array)` (which parses as `a + (b.is_a?(Array))`).
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:121
   def parenthesize_if_needed(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:83
   def replacement(lhs, rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:125
   def requires_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:113
   def send_replacement(lhs, rhs); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:52
+# pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:54
 RuboCop::Cop::Style::CaseEquality::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:53
+# pkg:gem/rubocop#lib/rubocop/cop/style/case_equality.rb:55
 RuboCop::Cop::Style::CaseEquality::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Identifies places where `if-elsif` constructions
@@ -37382,72 +39199,77 @@ class RuboCop::Cop::Style::CaseLikeIf < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::MinBranchesCount
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:61
   def on_if(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:85
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:230
   def branch_conditions(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:244
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:247
   def class_reference?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:169
   def collect_conditions(node, target, conditions); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:215
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:219
   def condition_from_binary_op(lhs, rhs, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:203
   def condition_from_equality_node(node, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:212
   def condition_from_include_or_cover_node(node, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:208
   def condition_from_match_node(node, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:188
   def condition_from_send_node(node, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:238
   def const_reference?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:253
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:256
   def correction_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:251
   def deparenthesize(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:106
   def find_target(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:139
   def find_target_in_equality_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:151
   def find_target_in_include_or_cover_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:157
   def find_target_in_match_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:124
   def find_target_in_send_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:269
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:272
   def regexp_with_named_captures?(node); end
 
   # Named captures work with `=~` (if regexp is on lhs) and with `match` (both sides)
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:258
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:261
   def regexp_with_working_captures?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:100
   def should_check?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:57
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/case_like_if.rb:55
@@ -37560,42 +39382,42 @@ class RuboCop::Cop::Style::ClassAndModuleChildren < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:75
   def on_class(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:81
   def on_module(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:146
   def add_trailing_end(corrector, node, padding); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:275
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:312
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:264
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:301
   def check_compact_style(node, body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:292
   def check_nested_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:237
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:274
   def check_style(node, body, style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:151
   def compact_definition(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:204
   def compact_identifier_name(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:189
   def compact_node(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:285
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:322
   def compact_node_name?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:182
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:194
   def compact_replacement(node); end
 
   # Compacting removes this definition of the namespace, so the result raises
@@ -37603,37 +39425,43 @@ class RuboCop::Cop::Style::ClassAndModuleChildren < ::RuboCop::Cop::Base
   # With the project index this is verified before correcting; without it the
   # correction is performed regardless (the cop's autocorrection is unsafe).
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:168
   def compactible_namespace?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:285
   def const_namespace?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:177
   def definition_elsewhere?(definition, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:215
+  def end_line_range(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:126
   def heuristic_namespace_keyword(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:115
   def indexed_namespace_keyword(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:221
+  def inline_end_range(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:261
   def leading_spaces(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:111
   def namespace_keyword(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:281
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:318
   def needs_compacting?(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:97
   def nest_definition(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:87
   def nest_or_compact(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:209
   def remove_end(corrector, body); end
 
   # A tab counts as `configured_indentation_width` columns, matching the
@@ -37641,23 +39469,38 @@ class RuboCop::Cop::Style::ClassAndModuleChildren < ::RuboCop::Cop::Base
   # tabs. Using `Layout/IndentationStyle`'s own `IndentationWidth` here
   # would make the delta and the correction disagree.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:232
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:269
   def spaces_size(spaces_string); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:137
   def split_on_double_colon(corrector, node, padding); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:293
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:330
   def style_for_classes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:289
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:326
   def style_for_kind(kind); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:297
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:334
   def style_for_modules; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:229
   def unindent(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:241
+  def unindent_column_delta(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:251
+  def unindentable_range(body); end
+
+  class << self
+    # `Style/StructInheritance` and `Style/DataInheritance` turn a class definition into
+    # a constant assignment in the same pass, which the compacted `class` keyword would
+    # then precede.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:71
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/class_and_module_children.rb:66
@@ -37899,7 +39742,7 @@ class RuboCop::Cop::Style::ClassMethodsDefinitions < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:85
   def on_defs(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:71
@@ -37907,31 +39750,43 @@ class RuboCop::Cop::Style::ClassMethodsDefinitions < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:99
   def all_methods_public?(sclass_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:138
   def autocorrect_sclass(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:106
   def def_nodes(sclass_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:95
   def def_self_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:164
   def extract_def_from_sclass(def_node, sclass_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:181
   def indentation_diff(node1, node2); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:134
+  def inside_corrected_sclass?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:127
+  def no_code_after?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:123
+  def no_code_before?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:119
+  def on_own_lines?(range); end
 
   # Splice in `self.` at the actual `def` keyword rather than substituting the
   # first textual `def <name>`, which may appear inside a preceding comment.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:173
   def prefix_def_with_self(range, def_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/style/class_methods_definitions.rb:160
   def sclass_only_has_methods?(node); end
 end
 
@@ -38187,31 +40042,24 @@ RuboCop::Cop::Style::CollectionMethods::MSG = T.let(T.unsafe(nil), String)
 # would yield false positives. For example, `String` implements `length`
 # and `size`, but it doesn't include `Enumerable`.
 #
+# When `count` is used without a block, it measures the collection's
+# size, so the offense is corrected to `empty?` or `!empty?`. The
+# predicate methods `any?`, `none?` and `one?` test element truthiness
+# instead and would return different results for collections with falsey
+# elements (e.g. `[false].count.zero?` is `false`, but `[false].none?`
+# is `true`). For the same reason, `count == 1` and `count > 1` without
+# a block are not flagged.
+#
 # @safety
 #   The cop is unsafe because receiver might not include `Enumerable`, or
 #   it has nonstandard implementation of `count` or any replacement
 #   methods.
 #
-#   It's also unsafe because for collections with falsey values, expressions
-#   with `count` without a block return a different result than methods `any?`,
-#   `none?` and `one?`:
-#
-#   [source,ruby]
-#   ----
-#   [nil, false].count.positive?
-#   [nil].count == 1
-#   # => true
-#
-#   [nil, false].any?
-#   [nil].one?
-#   # => false
-#
-#   [nil].count == 0
-#   # => false
-#
-#   [nil].none?
-#   # => true
-#   ----
+#   Blockless `count` is corrected to `empty?`, which `Enumerable` doesn't
+#   define. `Range`, `Enumerator` (including lazy ones), `Struct`, `StringIO`
+#   and any class that just includes `Enumerable` respond to `count` but not
+#   to `empty?`, so `(1...1).count.zero?` is `true` while `(1...1).empty?`
+#   raises `NoMethodError`.
 #
 #   Autocorrection is unsafe when replacement methods don't iterate over
 #   every element in collection and the given block runs side effects:
@@ -38232,12 +40080,14 @@ RuboCop::Cop::Style::CollectionMethods::MSG = T.let(T.unsafe(nil), String)
 #   x.count > 0
 #   x.count != 0
 #
+#   # good
+#   !x.empty?
+#
+#   # bad
 #   x.count(&:foo?).positive?
 #   x.count { |item| item.foo? }.positive?
 #
 #   # good
-#   x.any?
-#
 #   x.any?(&:foo?)
 #   x.any? { |item| item.foo? }
 #
@@ -38246,55 +40096,76 @@ RuboCop::Cop::Style::CollectionMethods::MSG = T.let(T.unsafe(nil), String)
 #   x.count == 0
 #
 #   # good
-#   x.none?
+#   x.empty?
 #
 #   # bad
-#   x.count == 1
-#   x.one?
+#   x.count(&:foo?).zero?
+#   x.count(&:foo?) == 0
+#
+#   # good
+#   x.none?(&:foo?)
+#
+#   # bad
+#   x.count(&:foo?) == 1
+#
+#   # good
+#   x.one?(&:foo?)
 #
 # @example AllCops:ActiveSupportExtensionsEnabled: false (default)
 #
 #   # good
-#   x.count > 1
+#   x.count(&:foo?) > 1
 #
 # @example AllCops:ActiveSupportExtensionsEnabled: true
 #
 #   # bad
-#   x.count > 1
+#   x.count(&:foo?) > 1
 #
 #   # good
-#   x.many?
+#   x.many?(&:foo?)
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:96
+# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:100
 class RuboCop::Cop::Style::CollectionQuerying < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:127
   def count_predicate(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:144
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:181
+  def autocorrect(corrector, node, count_node, replacement); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:166
+  def block_given_to_count?(count_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:177
+  def receiver_of_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:192
   def removal_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:149
-  def replacement_method(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:159
+  def replacement_method(node, count_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:153
-  def replacement_supported?(method_name); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:170
+  def replacement_supported?(node, replacement); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:100
+# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:104
 RuboCop::Cop::Style::CollectionQuerying::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:104
+# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:118
+RuboCop::Cop::Style::CollectionQuerying::NO_BLOCK_REPLACEMENTS = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:108
 RuboCop::Cop::Style::CollectionQuerying::REPLACEMENTS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:102
+# pkg:gem/rubocop#lib/rubocop/cop/style/collection_querying.rb:106
 RuboCop::Cop::Style::CollectionQuerying::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for methods invoked via the `::` operator instead
@@ -38482,39 +40353,86 @@ RuboCop::Cop::Style::CombinableDefined::OPERATORS = T.let(T.unsafe(nil), Array)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:62
 class RuboCop::Cop::Style::CombinableLoops < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:72
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:87
   def on_for(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:85
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:84
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:100
+  # Comments and heredoc bodies before the closing delimiter are kept. When
+  # the next loop starts on the delimiter's line, the line break before the
+  # delimiter is kept too, so that a comment doesn't swallow the next loop.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:166
+  def closing_with_preceding_space(loop, next_loop); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:101
   def collection_looping_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:122
+  def combinable_blocks?(node, sibling); end
+
+  # Combining loops with different iteration variables would leave the second
+  # body referencing an undefined variable, so only autocorrect when they match.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:133
+  def combinable_fors?(node, sibling); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:114
+  def combinable_looping_blocks?(node, sibling); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:156
   def combine_with_left_sibling(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:190
+  def combined_with_right_sibling?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:181
   def correct_end_of_block(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:105
+  # The opening is removed, so a directive after it would end up on a line of
+  # its own, where it covers the rest of the file instead of a single line.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:139
+  def directive_after_opening?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:200
+  def first_combined_block(node); end
+
+  # The block arguments or `{`/`do` of a block, or the `do` or collection of a `for` loop.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:148
+  def loop_opening(node); end
+
+  # Comments between the opening and the body are kept.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:175
+  def opening_with_following_space(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:106
   def same_collection_looping_block?(node, sibling); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:118
   def same_collection_looping_for?(node, sibling); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:68
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:65
+# pkg:gem/rubocop#lib/rubocop/cop/style/combinable_loops.rb:66
 RuboCop::Cop::Style::CombinableLoops::MSG = T.let(T.unsafe(nil), String)
 
 # Enforces using `` or %x around command literals.
@@ -38969,33 +40887,66 @@ RuboCop::Cop::Style::ComparableClamp::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Ar
 #
 # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:25
 class RuboCop::Cop::Style::ConcatArrayLiterals < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:76
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:43
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:75
+  # Whatever sits between the last element and the `]` of an array followed by
+  # a comma would end up before that comma (a newline before it is a syntax error),
+  # so it's removed along with the `]`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:132
+  def closing_bracket_range(node, argument); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:110
+  def comment_in?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:80
   def offense_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:97
   def percent_literals_includes_only_basic_literals?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:84
   def preferred_method(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:103
+  def rebuild_call(corrector, offense, replacement); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:116
+  def remove_brackets(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:147
+  def replace_selector(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:138
+  def trailing_comma?(node); end
+
+  class << self
+    # `Style/MethodCallWithArgsParentheses` removing the parentheses of the `push(...)`
+    # this cop writes in the same pass drops the line continuation a multiline call needs.
+    # `Style/TrailingCommaInArguments` adds a comma after the array literal this cop
+    # replaces with its elements in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:38
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:28
+# pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:29
 RuboCop::Cop::Style::ConcatArrayLiterals::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:29
+# pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:30
 RuboCop::Cop::Style::ConcatArrayLiterals::MSG_FOR_PERCENT_LITERALS = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:31
+# pkg:gem/rubocop#lib/rubocop/cop/style/concat_array_literals.rb:32
 RuboCop::Cop::Style::ConcatArrayLiterals::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for `if` and `case` statements where each branch is used for
@@ -39102,81 +41053,81 @@ class RuboCop::Cop::Style::ConditionalAssignment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:219
   def assignment_type?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:304
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:308
   def candidate_condition?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_and_asgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:259
   def on_case(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:265
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:269
   def on_case_match(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_casgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_cvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_gvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:241
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:245
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_ivasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_lvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_masgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_op_asgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:231
   def on_or_asgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:239
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:310
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:314
   def allowed_single_line?(branches); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:404
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:408
   def allowed_statements?(branches); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:306
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:310
   def allowed_ternary?(assignment); end
 
   # `ReparsedEquivalence#correction_parses?` contract: apply the exact
   # correction this cop would perform.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:400
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:404
   def apply_reparse_correction(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:314
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:318
   def assignment_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:361
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:365
   def assignment_types_match?(*nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:377
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:381
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:299
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:303
   def candidate_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:277
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:281
   def check_assignment_to_condition(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:367
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:371
   def check_node(node, branches); end
 
   # If `Layout/LineLength` is enabled, we do not want to introduce an
@@ -39187,25 +41138,25 @@ class RuboCop::Cop::Style::ConditionalAssignment < ::RuboCop::Cop::Base
   # of the longest line + the length of the corrected assignment is
   # greater than the max configured line length
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:420
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:424
   def correction_exceeds_line_limit?(node, branches); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:443
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:447
   def include_ternary?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:354
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:358
   def lhs_all_match?(branches); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:432
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:436
   def longest_line(node, assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:428
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:432
   def longest_line_exceeds_line_limit?(node, assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:338
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:342
   def move_assignment_inside_condition(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:328
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:332
   def move_assignment_outside_condition(corrector, node); end
 
   # The correction rewrites the conditional structurally, so full AST
@@ -39216,14 +41167,19 @@ class RuboCop::Cop::Style::ConditionalAssignment < ::RuboCop::Cop::Base
   # left alone instead of crashing or emitting invalid code - the bug
   # class behind most of this cop's history.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:392
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:396
   def safe_to_correct?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:439
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:443
   def single_line_conditions_only?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:350
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:354
   def ternary_condition?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:226
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:212
@@ -39307,27 +41263,27 @@ RuboCop::Cop::Style::ConditionalAssignmentHelper::KEYWORD = T.let(T.unsafe(nil),
 # Helper module to provide common methods to ConditionalAssignment
 # correctors
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:450
+# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:454
 module RuboCop::Cop::Style::ConditionalCorrectorHelper
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:487
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:491
   def assignment(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:516
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:520
   def correct_branches(corrector, branches); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:493
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:497
   def correct_if_branches(corrector, cop, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:452
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:456
   def remove_whitespace_in_branches(corrector, branch, condition, column); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:503
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:507
   def replace_branch_assignment(corrector, branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:472
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:476
   def same_line?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:476
+  # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:480
   def white_space_range(node, column); end
 end
 
@@ -39498,27 +41454,65 @@ class RuboCop::Cop::Style::DataInheritance < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
   extend ::RuboCop::Cop::TargetRubyVersion
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:72
   def data_define?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:54
   def on_class(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:138
+  def conditional_statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:88
   def correct_parent(parent, corrector); end
 
   # Constants, including nested classes and modules, are scoped to the class when they
   # are defined in a class body, but leak into the enclosing namespace once moved into a
   # `Data.define` block, so such a class cannot be rewritten as an assignment.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:82
   def defines_constants?(class_body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:90
-  def range_for_empty_class_body(class_node, data_define); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:115
+  def end_line_kept?(class_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:121
+  def left_operand?(class_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:152
+  def parenthesize_arguments(corrector, data_define); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:164
+  def parenthesize_left_operand(corrector, class_node, keyword_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:104
+  def range_for_empty_class_body(data_define); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:130
+  def statement?(class_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:144
+  def statement_child(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:160
+  def unparenthesized_data_define?(data_define); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:50
+    def autocorrect_incompatible_with; end
+  end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:45
+RuboCop::Cop::Style::DataInheritance::ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:46
+RuboCop::Cop::Style::DataInheritance::BODY_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:44
+RuboCop::Cop::Style::DataInheritance::LEFT_OPERAND_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/data_inheritance.rb:42
 RuboCop::Cop::Style::DataInheritance::MSG = T.let(T.unsafe(nil), String)
@@ -39642,20 +41636,26 @@ class RuboCop::Cop::Style::DefWithParentheses < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:48
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:55
+  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:56
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:60
   def parentheses_required?(node, arguments_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:73
+  def spaces_before_assignment?(node, end_pos); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:45
 RuboCop::Cop::Style::DefWithParentheses::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/def_with_parentheses.rb:46
+RuboCop::Cop::Style::DefWithParentheses::SPACES_BEFORE_ASSIGNMENT = T.let(T.unsafe(nil), Regexp)
 
 # Checks for chained `dig` calls that can be collapsed into a single `dig`.
 #
@@ -39697,6 +41697,9 @@ class RuboCop::Cop::Style::DigChain < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/dig_chain.rb:64
   def invalid_arguments?(arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/dig_chain.rb:93
+  def loses_heredoc?(range, arguments); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/dig_chain.rb:74
   def register_offense(node, range, arguments); end
@@ -39967,7 +41970,8 @@ RuboCop::Cop::Style::DirectiveScope::MSG_PUSH_POP = T.let(T.unsafe(nil), String)
 # a `--` trailing justification comment is allowed, so a team can require
 # every disable to be documented instead of banning them outright. Enable
 # directives are not checked in this mode, since they end a suppression
-# rather than start one.
+# rather than start one. Offenses in this mode are not autocorrected,
+# since only a human can supply the missing justification.
 #
 # This cop cannot be disabled via directive comments when it is explicitly
 # enabled with `Enabled: true`. This prevents users from bypassing the cop
@@ -40008,62 +42012,82 @@ RuboCop::Cop::Style::DirectiveScope::MSG_PUSH_POP = T.let(T.unsafe(nil), String)
 #
 #   # good
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:92
+# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:93
 class RuboCop::Cop::Style::DisableCopsWithinSourceCodeDirective < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:102
   def on_new_investigation; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:222
   def allow_with_reason?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:231
   def allowed_cops; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:218
   def allowed_directives; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:241
   def any_cops_allowed?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:120
   def compute_disallowed_cops(directive_cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:197
   def directive_cops(directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:245
   def disallowed_cops_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:214
   def exempt_mode?(directive); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:208
   def ignored?(directive); end
 
   # A name matches either outright or through its department, so
   # `Metrics` covers `Metrics/AbcSize` but not the other way round.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:181
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:237
   def listed?(names, cop); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:159
+  def matching_pop(push_comment); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:187
   def offense_message(disallowed_cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:129
-  def register_offense(comment, directive_cops, disallowed_cops); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:164
+  def pair_pushes_with_pops; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:132
+  def register_offense(directive, directive_cops, disallowed_cops); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:182
+  def remove_cops(corrector, comment, disallowed_cops); end
+
+  # A `push` without its `pop` leaves an orphan `pop` behind, so the pair goes together.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:152
+  def remove_directive(corrector, directive); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:176
+  def remove_signed_args(corrector, directive, disallowed_cops); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:204
+  def signed_args?(directive); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:96
+# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:97
 RuboCop::Cop::Style::DisableCopsWithinSourceCodeDirective::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:97
+# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:98
 RuboCop::Cop::Style::DisableCopsWithinSourceCodeDirective::MSG_FOR_COPS = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:98
+# pkg:gem/rubocop#lib/rubocop/cop/style/disable_cops_within_source_code_directive.rb:99
 RuboCop::Cop::Style::DisableCopsWithinSourceCodeDirective::MSG_MISSING_REASON = T.let(T.unsafe(nil), String)
 
 # When using `class_eval` (or other `eval`) with string interpolation,
@@ -40548,29 +42572,35 @@ class RuboCop::Cop::Style::DoubleNegation < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:91
   def allowed_in_returns?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:122
   def define_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:149
   def double_negative_condition_return_value?(node, last_child, conditional_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:99
   def end_of_method_definition?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:131
   def find_conditional_node_from_ascendant(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:114
   def find_def_node_from_ascendant(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:138
   def find_last_child(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:158
   def find_parent_not_enumerable(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:95
+  def negation?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:85
+  def part_of_longer_negation?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/double_negation.rb:65
@@ -40671,19 +42701,25 @@ class RuboCop::Cop::Style::EachWithObject < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:85
   def autocorrect_numblock(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:138
   def first_argument_returned?(args, return_value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:115
-  def return_value(body); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:122
+  def next_changes_accumulator?(body, value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:128
+  def next_target(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:146
   def return_value_occupies_whole_line?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:115
+  def returned_accumulator(body); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:97
   def simple_method_arg?(method_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/each_with_object.rb:150
   def whole_line_expression(node); end
 end
 
@@ -40857,34 +42893,40 @@ class RuboCop::Cop::Style::EmptyClassDefinition < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:69
   def class_new_assignment(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:73
   def on_casgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:84
   def on_class(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:98
   def allowed_parent_class?(parent_class_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:102
   def allowed_parent_classes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:134
   def autocorrect_class_definition(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:120
   def autocorrect_class_new(corrector, node, class_new_node); end
 
-  # Preserve any namespace on the assigned constant (e.g. `Foo::Bar`),
+  # Preserve any namespace on the assigned constant (e.g. `Foo::Bar` or `::Bar`),
   # which `node.name` drops.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:130
   def constant_name(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:113
+  def do_end_block_on_command_call?(block); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:106
+  def do_end_block_with_command_call?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:61
@@ -40892,6 +42934,9 @@ RuboCop::Cop::Style::EmptyClassDefinition::MSG_CLASS_KEYWORD = T.let(T.unsafe(ni
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:63
 RuboCop::Cop::Style::EmptyClassDefinition::MSG_CLASS_NEW = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/empty_class_definition.rb:64
+RuboCop::Cop::Style::EmptyClassDefinition::STATEMENTS_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for empty else-clauses, possibly including comments and/or an
 # explicit `nil` depending on the EnforcedStyle.
@@ -41172,52 +43217,60 @@ class RuboCop::Cop::Style::EmptyLiteral < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::StringLiteralsHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:38
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:44
   def array_node(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:53
   def array_with_block(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:69
   def array_with_index(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:41
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:47
   def hash_node(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:55
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:61
   def hash_with_block(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:77
   def hash_with_index(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:84
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:50
   def str_node(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:134
   def correction(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:104
   def first_argument_unparenthesized?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:152
   def frozen_strings?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:125
   def offense_array_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:129
   def offense_hash_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:94
   def offense_message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:112
   def replacement_range(node); end
+
+  class << self
+    # A hash literal as the first argument needs the parentheses of the call,
+    # which `Style/MethodCallWithArgsParentheses` removes in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:39
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/empty_literal.rb:31
@@ -41279,50 +43332,65 @@ class RuboCop::Cop::Style::EmptyMethod < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:56
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:69
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:105
+  # A method with a receiver or an argument spanning multiple lines (e.g. a hash default
+  # value) can't be put on a single line, so it's as compact as it gets.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:127
   def compact?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:138
   def compact_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:81
   def compact_style_disallowed?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:77
   def correct_style?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:94
   def corrected(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:115
   def correction_exceeds_line_length?(correction); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:134
   def expanded?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:142
   def expanded_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:87
+  def heredoc_before_end?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:119
   def joint(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:73
   def message(_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:111
+  def parenthesized_receiver?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:105
+  def scope(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:51
+# pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:53
 RuboCop::Cop::Style::EmptyMethod::MSG_COMPACT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:52
+# pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:54
 RuboCop::Cop::Style::EmptyMethod::MSG_EXPANDED = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/empty_method.rb:51
+RuboCop::Cop::Style::EmptyMethod::STRING_BEGIN_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for empty strings being assigned inside string interpolation.
 #
@@ -41364,29 +43432,50 @@ class RuboCop::Cop::Style::EmptyStringInsideInterpolation < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::Interpolation
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:50
   def on_interpolation(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:92
+  def autocorrect_to_ternary(corrector, if_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:148
+  def autocorrect_to_trailing_conditional(corrector, node, outcome, keyword); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:109
+  def command_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:124
   def empty_branch_outcome?(branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:120
   def empty_else_outcome?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:116
   def empty_if_outcome?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:140
+  def empty_string_conditional_in_condition?(if_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:86
+  def nested_trailing_conditional?(if_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:100
+  def ternary_branch_source(branch); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:76
   def ternary_correction(node, child_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:102
-  def ternary_style_autocorrect(node, outcome, condition); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:130
+  def ternary_style_autocorrect(node, outcome, keyword); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:62
   def trailing_conditional_correction(child_node); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:48
+RuboCop::Cop::Style::EmptyStringInsideInterpolation::INTERPOLATED_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/empty_string_inside_interpolation.rb:46
 RuboCop::Cop::Style::EmptyStringInsideInterpolation::MSG_TERNARY = T.let(T.unsafe(nil), String)
@@ -41586,74 +43675,126 @@ RuboCop::Cop::Style::EndBlock::MSG = T.let(T.unsafe(nil), String)
 # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:132
 class RuboCop::Cop::Style::EndlessMethod < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
+  include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::LineLengthHelp
   include ::RuboCop::Cop::EndlessMethodRewriter
+  include ::RuboCop::Cop::EndlessMethodBodyHelp
   extend ::RuboCop::Cop::TargetRubyVersion
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:336
+  def ambiguous_operation(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:172
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:186
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:240
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:344
+  def ambiguous_enclosing_operation?(operation); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:331
+  def ambiguous_when_made_endless?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:301
   def arguments(node, missing = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:244
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:291
+  def body_to_end_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:320
   def can_be_made_endless?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:219
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:354
+  def comment_in_discarded_range?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:225
+  def convertible_to_endless?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:266
   def correct_to_endless(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:208
-  def endless_parent?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:246
+  def corrected_to_multiline?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:230
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:295
   def endless_replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:190
   def handle_allow_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:230
   def handle_disallow_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:217
   def handle_require_always_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:201
   def handle_require_single_line_style(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:236
-  def receiver(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:362
+  def line_when_made_endless(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:281
+  def name_to_arguments_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:240
+  def nested_in_multiline_correction?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:308
+  def parenthesized_arguments(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:285
   def signature_to_body_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:327
   def single_line_when_made_endless?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:252
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:314
+  def space_inside_parens?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:348
   def too_long_when_made_endless?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:212
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:277
+  def unparenthesized_arguments?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:259
   def use_heredoc?(node); end
+
+  class << self
+    # `Style/MethodDefParentheses` adds the same parentheses a parameter list needs in
+    # an endless definition, so letting both correct in the same pass would double them.
+    # `Style/GuardClause` and `Style/IdenticalConditionalBranches` turn a body that is
+    # a single conditional into several statements, which an endless definition cannot hold.
+    # `Style/RaiseArgs` would drop the parentheses of a `raise` that becomes
+    # the body in the same pass, which a method passed as an argument needs.
+    # `Style/IfUnlessModifier` and `Style/WhileUntilModifier` would turn the body into
+    # a modifier form, which then applies to the whole endless definition.
+    # `Lint/LiteralAsCondition` and `Lint/UselessTimes` replace the body with
+    # the statements inside it, which an endless definition may not hold.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:158
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:140
+# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:142
 RuboCop::Cop::Style::EndlessMethod::CORRECTION_STYLES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:141
+# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:143
 RuboCop::Cop::Style::EndlessMethod::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:142
+# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:144
 RuboCop::Cop::Style::EndlessMethod::MSG_MULTI_LINE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:144
+# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:146
 RuboCop::Cop::Style::EndlessMethod::MSG_REQUIRE_ALWAYS = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:143
+# pkg:gem/rubocop#lib/rubocop/cop/style/endless_method.rb:145
 RuboCop::Cop::Style::EndlessMethod::MSG_REQUIRE_SINGLE = T.let(T.unsafe(nil), String)
 
 # Checks for consistent usage of `ENV['HOME']`. If `nil` is used as
@@ -41871,11 +44012,15 @@ RuboCop::Cop::Style::EvenOdd::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for exact regexp match inside `Regexp` literals.
 #
+# `=~` returns an index and `match` returns `MatchData`, so they are only
+# autocorrected when their value is used as a condition. The same goes for
+# safe navigation calls, which return `nil` for a `nil` receiver.
+#
 # @example
 #
 #   # bad
 #   string =~ /\Astring\z/
-#   string === /\Astring\z/
+#   /\Astring\z/ === string
 #   string.match(/\Astring\z/)
 #   string.match?(/\Astring\z/)
 #
@@ -41888,38 +44033,56 @@ RuboCop::Cop::Style::EvenOdd::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 #   # good
 #   string != 'string'
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:25
+# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:29
 class RuboCop::Cop::Style::ExactRegexpMatch < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:32
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:38
   def exact_regexp_match(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:53
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:59
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:45
   def on_send(node); end
 
   private
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:63
+  def autocorrect(corrector, node, prefer); end
+
+  # `=~` returns an index, `match` returns `MatchData` and `&.` can return `nil`,
+  # so replacing them with `==` is only safe where the value is used as a condition.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:71
+  def boolean_result?(node); end
+
   # Escape characters that are special inside a single-quoted string so the
   # generated literal (e.g. for `/\Afoo'bar\z/`) stays valid Ruby.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:96
   def escape_single_quotes(text); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:100
   def exact_match_pattern?(parsed_regexp); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:107
   def new_method(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:88
+  def parenthesize?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:75
+  def truthiness_only?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:28
+# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:34
+RuboCop::Cop::Style::ExactRegexpMatch::BOOLEAN_METHODS = T.let(T.unsafe(nil), Set)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:32
 RuboCop::Cop::Style::ExactRegexpMatch::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:29
+# pkg:gem/rubocop#lib/rubocop/cop/style/exact_regexp_match.rb:33
 RuboCop::Cop::Style::ExactRegexpMatch::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for use of the `File.expand_path` arguments.
@@ -42055,10 +44218,10 @@ class RuboCop::Cop::Style::ExplicitBlockArgument < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:64
   def initialize(config = T.unsafe(nil), options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:69
   def on_yield(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:49
@@ -42066,35 +44229,66 @@ class RuboCop::Cop::Style::ExplicitBlockArgument < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:144
   def add_block_argument(node, corrector, block_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:160
+  # A block parameter can't be added next to `...`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:98
+  def argument_forwarding?(def_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:215
   def block_body_range(block_node, send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:116
+  def block_name_taken?(def_node, block_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:204
   def build_new_arguments_for_zsuper(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:167
   def call_like?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:110
+  def can_add_block_argument?(def_node, send_node, block_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:180
+  def command_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:190
   def correct_call_node(node, corrector, block_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:158
   def empty_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:102
   def extract_block_name(def_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:163
+  def index_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:171
   def insert_argument(node, corrector, block_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:185
+  def parenthesize_arguments(node, corrector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:131
   def yielding_arguments?(block_args, yield_args); end
 
+  # A destructuring argument can only be passed on as the original value,
+  # and anonymous arguments can only be forwarded since Ruby 3.2.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:124
+  def zsuper_arguments_forwardable?(def_node); end
+
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:53
+    # `Style/LambdaCall` rewrites the `call` that the block argument is appended to,
+    # `Style/MethodCallWithArgsParentheses` and `Style/NestedParenthesizedCalls` add the same
+    # parentheses around a last argument without them, and `Style/TrailingCommaInArguments`
+    # changes the trailing comma where it is appended, in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/explicit_block_argument.rb:57
     def autocorrect_incompatible_with; end
   end
 end
@@ -42259,7 +44453,7 @@ class RuboCop::Cop::Style::FetchEnvVar < ::RuboCop::Cop::Base
   def message_chained_with_dot?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/fetch_env_var.rb:149
-  def new_code(name_node); end
+  def new_code(env_node, name_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/fetch_env_var.rb:67
   def offense_message; end
@@ -42516,7 +44710,7 @@ class RuboCop::Cop::Style::FileRead < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:46
   def file_open?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:70
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:57
@@ -42524,16 +44718,16 @@ class RuboCop::Cop::Style::FileRead < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:85
   def evidence(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:101
   def file_open_read?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:107
   def read_method(mode); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_read.rb:93
   def read_node?(node, block_pass); end
 end
 
@@ -42641,13 +44835,13 @@ class RuboCop::Cop::Style::FileWrite < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:65
   def block_write?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:92
   def evidence(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:49
   def file_open?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:73
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:60
@@ -42655,29 +44849,49 @@ class RuboCop::Cop::Style::FileWrite < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:102
   def file_open_write?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:123
   def find_heredocs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:133
+  def foreign_heredoc_body?(range, heredocs); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:141
   def heredoc_range(heredoc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:168
+  def line_ends_inside_literal?(rest); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:179
+  def literal?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:185
+  def overlaps_later_replacement?(corrected, write_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:129
   def removed?(heredoc, write_node); end
 
-  # Heredocs opened in the arguments keep working in the replacement, but their
-  # bodies are lost when they lie within the replaced range, so they need to be
-  # restored after the replacement.
-  #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:117
   def removed_heredocs(filename, content, write_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:105
-  def replacement(mode, filename, content, write_node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:196
+  def replace_and_restore_heredocs(corrector, range, replacement, heredocs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:113
+  def replaced_range(node, write_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:164
+  def rest_of_line(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:155
+  def restorable?(range, heredocs, write_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:145
+  def restored_heredocs(heredocs, arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/file_write.rb:109
   def write_method(mode); end
 end
 
@@ -42769,19 +44983,31 @@ class RuboCop::Cop::Style::FloatDivision < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:140
   def add_to_f_method(corrector, node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:159
+  def comment_around_fdiv_operator?(node); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:148
+  def comment_before_to_f?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:166
+  def comment_in_range?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:183
   def correct_from_slash_to_fdiv(corrector, receiver, argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:136
   def message(_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:118
   def offense_condition?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:172
+  def operands_losing_to_f(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/float_division.rb:144
   def remove_to_f_method(corrector, send_node); end
 end
 
@@ -42838,35 +45064,96 @@ class RuboCop::Cop::Style::For < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:81
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:68
   def on_for(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:98
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:97
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:92
+  # The loop variable becomes a block parameter, which can only be a local
+  # variable, and the body can't refer to an implicit block parameter
+  # (`_1` or `it`) once the block has an explicit one.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:105
+  def convertible_to_each?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:138
+  def convertible_to_for?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:131
+  def correctable_to_for?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:152
+  def do_end_block_in_collection?(node); end
+
+  # Inside a numbered or `it` block, `_1` and `it` are local variables
+  # rather than method calls.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:114
+  def implicit_parameter?(ref, for_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:121
+  def implicit_parameter_reference?(ref); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:184
+  def innermost_scope(node, *types); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:166
+  def leaked_name_called?(call, node, names, scope); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:156
+  def leaked_variable_called_later?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:173
+  def leaked_variable_names(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:192
+  def offense_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:148
   def rescue_or_ensure_body?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:127
   def suspect_enumerable?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:188
+  def variable_like_call?(send_node); end
+
+  class << self
+    # `Style/BlockDelimiters` can turn a brace block in the receiver into `do...end`
+    # in the same pass, which is a syntax error in the `for` collection.
+    # `Style/RedundantBegin` removes the `begin` of a block body in the same pass,
+    # leaving a `rescue` or `ensure` clause directly in the `for` body.
+    # `Style/ItBlockParameter` replaces block parameter references in the body
+    # with `it` in the same pass, while they become `for` loop variables.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:64
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:52
 RuboCop::Cop::Style::For::EACH_LENGTH = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:55
+RuboCop::Cop::Style::For::IMPLICIT_PARAMETERS = T.let(T.unsafe(nil), Set)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:53
 RuboCop::Cop::Style::For::PREFER_EACH = T.let(T.unsafe(nil), String)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:54
 RuboCop::Cop::Style::For::PREFER_FOR = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/for.rb:56
+RuboCop::Cop::Style::For::SCOPE_TYPES = T.let(T.unsafe(nil), Array)
 
 # Enforces the use of a single string formatting utility.
 # Valid options include `Kernel#format`, `Kernel#sprintf`, and `String#%`.
@@ -42922,6 +45209,9 @@ class RuboCop::Cop::Style::FormatString < ::RuboCop::Cop::Base
   def formatter(param0 = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:75
+  def on_new_investigation; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:79
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:71
@@ -42929,32 +45219,44 @@ class RuboCop::Cop::Style::FormatString < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:109
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:135
   def autocorrect_from_percent(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:149
   def autocorrect_to_percent(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:89
+  # Only an argument that is provably not an array can be corrected,
+  # because `String#%` spreads an array argument and `format` does not.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:95
   def autocorrectable?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:131
+  def corrected_ranges; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:162
   def format_single_parameter(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:173
+  def format_splatted_parameter(arg); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:101
   def message(detected_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:105
   def method_name(style_name); end
 
   # An argument that binds looser than `%` (a ternary, range, assignment, or
   # operator call) must be parenthesized to keep its meaning.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:181
   def requires_parentheses?(arg); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/format_string.rb:127
+  def within_corrected_range?(node); end
 end
 
 # Known conversion methods whose return value is not an array.
@@ -43249,10 +45551,10 @@ class RuboCop::Cop::Style::FrozenStringLiteralComment < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:179
   def disabled_offense(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:191
   def enable_comment(corrector); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:120
@@ -43264,34 +45566,34 @@ class RuboCop::Cop::Style::FrozenStringLiteralComment < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:114
   def ensure_no_comment(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:215
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:216
   def following_comment; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:153
   def frozen_string_literal_comment(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:198
   def insert_comment(corrector); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:137
   def last_special_comment(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:208
   def line_range(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:159
   def missing_offense(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:165
   def missing_true_offense(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:211
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:212
   def preceding_comment; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:186
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:187
   def remove_comment(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/style/frozen_string_literal_comment.rb:171
   def unnecessary_comment_offense(processed_source); end
 end
 
@@ -43521,90 +45823,116 @@ class RuboCop::Cop::Style::GuardClause < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::LineLengthHelp
   include ::RuboCop::Cop::AllowedPattern
   include ::RuboCop::Cop::StatementModifier
+  include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:129
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:120
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:127
   def on_defs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:137
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:135
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:134
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:284
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:301
   def accepted_form?(node, ending: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:294
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:348
   def accepted_if?(node, ending); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:321
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:375
   def allowed_consecutive_conditionals?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:274
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:291
   def and_or_guard_clause?(guard_clause); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:305
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:359
   def assigned_lvar_used_in_if_branch?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:204
-  def autocorrect(corrector, node, condition, replacement, guard); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:205
+  def autocorrect(corrector, node, example, multiline_replacement, guard); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:244
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:253
   def autocorrect_heredoc_argument(corrector, node, heredoc_node, leave_branch, guard); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:157
   def check_ending_body(body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:168
   def check_ending_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:249
+  def close_multiline_guard_clause(corrector, range, heredoc, guard); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:339
+  def code_after_end_needs_conditional?(node, guard); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:178
   def consecutive_conditionals?(parent, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:229
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:231
   def find_heredoc_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:266
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:283
   def guard_clause_source(guard_clause); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:225
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:227
   def heredoc?(argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:257
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:274
   def range_of_branch_to_remove(node, guard); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:182
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:186
   def register_offense(node, scope_exiting_keyword, conditional_keyword, guard = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:317
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:266
+  def remove_end(corrector, end_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:371
   def remove_whole_lines(corrector, range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:279
+  # A guard clause is followed by the rest of the code as separate statements,
+  # so there is no room for them where a single expression is expected,
+  # such as an assignment value, a hash value, or the body of an endless method.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:310
+  def statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:320
+  def statement_branch?(node, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:296
   def too_long_for_single_line?(node, example); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:288
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:333
   def trivial?(node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:244
+  def unwrap_begin(node); end
+
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:112
+    # pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:116
     def autocorrect_incompatible_with; end
   end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:109
+# pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:110
 RuboCop::Cop::Style::GuardClause::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/guard_clause.rb:112
+RuboCop::Cop::Style::GuardClause::STATEMENT_PARENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for presence or absence of braces around hash literal as a last
 # array item depending on configuration.
@@ -43649,31 +45977,36 @@ class RuboCop::Cop::Style::HashAsLastArrayItem < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:51
   def on_hash(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:107
   def braces_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:83
   def check_braces(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:96
   def check_no_braces(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:65
   def containing_array(hash_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:70
   def expected_braced_last_array_item?(array, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:78
   def explicit_array?(array); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:111
   def remove_last_element_trailing_comma(corrector, node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/hash_as_last_array_item.rb:47
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # Checks the usage of pre-2.1 `Hash[args]` method of converting enumerables and
@@ -43721,37 +46054,59 @@ class RuboCop::Cop::Style::HashConversion < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:54
   def hash_from_array?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:62
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:153
+  # Without parentheses, a hash literal at the start of the first argument would be
+  # parsed as a block. That includes an argument like `Hash[a, b].merge(c)`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:112
+  def add_parentheses_to_parent_call(node, corrector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:175
   def allowed_splat_argument?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:168
   def args_to_hash(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:161
   def correct_multi_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:149
   def multi_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:95
+  # `foo[x]`, `foo.bar = x` and `foo == x` take a hash literal as it is.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:126
+  def operator_syntax?(call); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:101
   def register_offense_for_hash(node, hash_argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:130
   def register_offense_for_zip_method(node, zip_method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:140
   def requires_parens?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:78
   def single_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:121
+  def starts_parent?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:95
   def use_zip_method_without_argument?(first_argument); end
+
+  class << self
+    # A hash literal as the first argument needs the parentheses of the call,
+    # which `Style/MethodCallWithArgsParentheses` removes in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:58
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/hash_conversion.rb:49
@@ -44110,6 +46465,9 @@ RuboCop::Cop::Style::HashLikeCase::MSG = T.let(T.unsafe(nil), String)
 #   # good - fetch with block is allowed
 #   hash.fetch(key) { default }
 #
+#   # good - `ENV.fetch` is left to `Style/FetchEnvVar` when it is enabled
+#   ENV.fetch(key)
+#
 # @example EnforcedStyle: fetch
 #   # bad
 #   hash[key]
@@ -44117,44 +46475,66 @@ RuboCop::Cop::Style::HashLikeCase::MSG = T.let(T.unsafe(nil), String)
 #   # good
 #   hash.fetch(key)
 #
+#   # good - `Array[]` and `Hash[]` are constructors
+#   Array[element]
+#   Hash[pairs]
+#
 # @example AllowedReceivers: ['Rails.cache']
 #   # good
 #   Rails.cache.fetch(name, options) { block }
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:48
+# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:55
 class RuboCop::Cop::Style::HashLookupMethod < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   include ::RuboCop::Cop::AllowedReceivers
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:66
+  def array_or_hash_const?(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:84
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:68
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:110
+  def comment_before_dot?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:126
+  def compound_assignment_target?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:136
   def correct_brackets_to_fetch(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:130
   def correct_fetch_to_brackets(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:114
+  def env_fetch_preferred?(receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:96
+  def exempt_from_brackets?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:102
+  def forwarded_or_splatted?(argument); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:88
   def offense_for_brackets?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:119
   def offense_for_fetch?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:53
+# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:60
 RuboCop::Cop::Style::HashLookupMethod::BRACKET_MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:54
+# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:61
 RuboCop::Cop::Style::HashLookupMethod::FETCH_MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:56
+# pkg:gem/rubocop#lib/rubocop/cop/style/hash_lookup_method.rb:63
 RuboCop::Cop::Style::HashLookupMethod::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for usages of `Hash#reject`, `Hash#select`, and `Hash#filter` methods
@@ -44380,58 +46760,71 @@ class RuboCop::Cop::Style::HashSyntax < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:197
   def alternative_style; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:175
   def hash_rockets_check(pairs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:181
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:189
   def no_mixed_keys_check(pairs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:153
   def on_hash(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:171
   def ruby19_check(pairs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:179
   def ruby19_no_mixed_keys_check(pairs); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:221
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:229
   def acceptable_19_syntax_symbol?(sym_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:279
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:289
   def argument_without_space?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:200
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:208
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:285
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:295
   def autocorrect_hash_rockets(corrector, pair_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:294
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:308
   def autocorrect_no_mixed_keys(corrector, pair_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:266
   def autocorrect_ruby19(corrector, pair_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:241
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:249
   def check(pairs, delim, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:302
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:316
   def force_hash_rockets?(pairs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:271
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:302
+  def operator_range(pair_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:281
   def range_for_autocorrect_ruby19(pair_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:218
   def sym_indices?(pairs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:214
+  # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:222
   def word_symbol_pair?(pair); end
+
+  class << self
+    # Omitting the last hash value of a call without parentheses adds the parentheses,
+    # which `Style/MethodCallWithArgsParentheses` and `Style/SuperWithArgsParentheses`
+    # would add again in the same pass. Likewise, `Style/RedundantReturn` would add again
+    # the braces wrapped around a braceless hash returned with `return`.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:149
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/hash_syntax.rb:140
@@ -44672,89 +47065,126 @@ end
 # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:110
 class RuboCop::Cop::Style::IdenticalConditionalBranches < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
+  include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:127
   def on_case(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:134
   def on_case_match(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:120
   def on_if(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:187
   def assignable_condition_value(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:140
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:144
   def check_branches(node, branches); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:196
   def check_expressions(node, expressions, insert_position); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:312
   def correct_assignment(corrector, node, expression, insert_position); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:228
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:324
   def correct_no_assignment(corrector, node, expression, insert_position); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:176
   def duplicated_expressions?(node, expressions); end
 
   # `elsif` branches show up in the if node as nested `else` branches. We
   # need to recursively iterate over all `else` branches.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:261
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:357
   def expand_elses(branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:276
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:281
+  def explicit_begin?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:372
   def head(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:221
+  def hoistable?(node); end
 
   # The leading indentation of the line the conditional starts on, so a
   # hoisted expression keeps the surrounding nesting instead of landing
   # at column zero.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:241
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:337
   def indentation_of(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:235
+  def inline_form?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:285
+  def jump?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:341
   def last_child_of_parent?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:351
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:251
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:300
+  def range_with_separator(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:292
+  def removal_range(expression); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:347
   def single_child_branch?(branch_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:272
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:227
+  def statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:250
+  def statement_branch?(node, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:368
   def tail(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:272
+  def value_position?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:265
+  def void_value_position?(node, expression, insert_position); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:114
+# pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:115
 RuboCop::Cop::Style::IdenticalConditionalBranches::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:117
+RuboCop::Cop::Style::IdenticalConditionalBranches::STATEMENT_BODY_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/identical_conditional_branches.rb:118
+RuboCop::Cop::Style::IdenticalConditionalBranches::VOID_VALUE_TYPES = T.let(T.unsafe(nil), Array)
 
 # Corrector to correct conditional assignment in `if` statements.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:585
+# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:589
 class RuboCop::Cop::Style::IfCorrector
   extend ::RuboCop::Cop::Style::ConditionalAssignmentHelper
   extend ::RuboCop::Cop::Style::ConditionalCorrectorHelper
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:590
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:594
     def correct(corrector, cop, node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:594
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:598
     def move_assignment_inside_condition(corrector, node); end
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:608
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:612
     def extract_tail_branches(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:615
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:619
     def move_branch_inside_condition(corrector, branch, condition, assignment, column); end
   end
 end
@@ -44824,29 +47254,42 @@ class RuboCop::Cop::Style::IfInsideElse < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:174
   def allow_if_modifier?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:150
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:170
   def allow_if_modifier_in_else_branch?(else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:107
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:158
   def comments_between_else_and_if?(node, else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:131
   def correct_to_elsif_from_if_inside_else_form(corrector, node, condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:122
   def correct_to_elsif_from_modifier_form(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:103
+  def ends_its_line?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:147
   def find_end_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:154
   def if_condition_range(node, condition); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:97
+  def moved_ranges(node); end
+
+  # The `elsif` correction moves and removes whole lines, so it can't be applied when
+  # the nested `if` condition, its `if` branch or its `end` shares a line with other code.
+  # A modifier `if` on the `else` line would leave its body on the `elsif` line.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:90
+  def shares_lines_with_other_code?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/if_inside_else.rb:65
@@ -44936,38 +47379,41 @@ class RuboCop::Cop::Style::IfUnlessModifier < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:242
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:249
   def another_modifier_if_on_same_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:263
   def another_statement_on_same_line?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:154
   def autocorrect(corrector, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:236
   def collection_from_ancestor(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:310
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:316
   def comment_on_node_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:128
   def defined_argument_is_undefined?(if_node, defined_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:120
   def defined_nodes(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:116
   def endless_method?(body); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:297
-  def extract_heredoc_from(last_argument); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:229
   def find_containing_collection(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:308
+  def heredoc_ranges_in(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:146
   def message(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:242
+  def modifier_sharing_line_in_logical_operator?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:206
   def multiline_inside_collection?(node); end
@@ -44978,19 +47424,19 @@ class RuboCop::Cop::Style::IfUnlessModifier < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:201
   def non_eligible_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:252
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:259
   def non_simple_if_unless?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:138
   def pattern_matching_nodes(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:314
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:320
   def remove_comment(corrector, _node, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:304
-  def remove_heredoc(corrector, heredoc); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:285
+  def remove_heredoc(corrector, heredoc_ranges); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:163
   def replacement_for_modifier_form(corrector, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:225
@@ -44999,14 +47445,14 @@ class RuboCop::Cop::Style::IfUnlessModifier < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:213
   def sibling_if_shares_line?(child, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:290
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:301
   def to_modifier_form_with_move_comment(node, indentation, comment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:270
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:277
   def to_normal_form(node, indentation); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:278
-  def to_normal_form_with_heredoc(node, indentation, heredoc); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:291
+  def to_normal_form_with_heredoc(node, indentation); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier.rb:186
   def too_long_due_to_comment_after_modifier?(node, comment); end
@@ -45063,8 +47509,13 @@ class RuboCop::Cop::Style::IfUnlessModifierOfIfUnless < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::StatementModifier
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier_of_if_unless.rb:32
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier_of_if_unless.rb:36
   def on_if(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier_of_if_unless.rb:31
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/if_unless_modifier_of_if_unless.rb:29
@@ -45190,48 +47641,84 @@ class RuboCop::Cop::Style::IfWithSemicolon < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::OnNormalIfUnless
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:24
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:28
   def on_normal_if_unless(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:55
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:59
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:203
+  def binary_operator_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:148
   def build_else_branch(second_condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:103
   def build_expression(expr); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:141
+  def call_operand?(call, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:178
+  def command_assignment?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:189
+  def command_value?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:94
   def correct_elsif(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:199
+  def keyword_command?(node); end
+
+  # Expressions that bind looser than `?:` (or cannot appear unparenthesized
+  # inside it) would otherwise absorb or break the ternary.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:126
+  def lower_precedence_than_ternary?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:46
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:134
+  def operand_of_parent?(node); end
+
+  # `!foo a` leaves the arguments of `foo` unparenthesized at the end of the operand,
+  # where they would absorb the rest of the ternary.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:170
+  def prefix_bang_on_command?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:81
   def replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:207
   def require_argument_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:67
   def require_newline?(node); end
 
   # An assignment used as the condition must be parenthesized, otherwise the
   # assignment would capture the whole ternary (`a = b ? c : d` instead of
   # `(a = b) ? c : d`), changing what gets assigned.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:115
   def ternary_condition(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:120
+  def ternary_operand(expr); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:71
   def use_masgn_or_block_in_branches?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:77
   def use_return_with_argument?(node); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:24
+RuboCop::Cop::Style::IfWithSemicolon::LOWER_PRECEDENCE_THAN_TERNARY_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/if_with_semicolon.rb:20
 RuboCop::Cop::Style::IfWithSemicolon::MSG_IF_ELSE = T.let(T.unsafe(nil), String)
@@ -45476,49 +47963,58 @@ class RuboCop::Cop::Style::InverseMethods < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:140
+  def binary_operator?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:202
   def camel_case_constant?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:144
   def correct_inverse_block(corrector, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:113
   def correct_inverse_method(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:151
   def correct_inverse_selector(block, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:206
   def dot_range(loc); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:185
   def end_parentheses(node, method_call); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:173
   def inverse_blocks; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:168
   def inverse_methods; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:132
+  def keep_parentheses?(node, method_call); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:216
   def message(method, inverse); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:177
   def negated?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:181
   def not_to_receiver(node, method_call); end
 
   # When comparing classes, `!(Integer < Numeric)` is not the same as
   # `Integer > Numeric`.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:197
   def possible_class_hierarchy_check?(lhs, rhs, method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:210
   def remove_end_parenthesis(corrector, node, method, method_call); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:121
+  def remove_negation(corrector, node, method, method_call); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/inverse_methods.rb:189
   def safe_navigation_incompatible?(node); end
 
   class << self
@@ -45855,19 +48351,66 @@ class RuboCop::Cop::Style::ItBlockParameter < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::TargetRubyVersion
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:76
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:107
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:72
+  def on_new_investigation; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:94
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:201
+  def block_variables(body, block_argument_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:124
   def find_block_variables(node, block_argument_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:177
+  def inner_block_ranges(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:164
+  def it_argument_in_scope?(node, scope); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:153
+  def it_variable_definitions; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:144
+  def it_variable_in_scope?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:181
+  def keep_parameter_name?(body, block_arg_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:160
+  def nearest_scope(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:195
+  def reassigned?(body, block_argument_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:134
+  def replace_with_it(corrector, variable); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:185
+  def used_within_inner_block?(body, block_argument_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:207
+  def variable_definitions(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:171
+  def visible_in_block?(definition, node); end
+
+  class << self
+    # `Style/StabbyLambdaParentheses` wraps the parameter this cop removes in the same pass,
+    # which would leave an empty parameter list that forbids `it`.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:68
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:59
@@ -45878,6 +48421,9 @@ RuboCop::Cop::Style::ItBlockParameter::MSG_AVOID_IT_PARAMETER_MULTILINE = T.let(
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:58
 RuboCop::Cop::Style::ItBlockParameter::MSG_USE_IT_PARAMETER = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/it_block_parameter.rb:62
+RuboCop::Cop::Style::ItBlockParameter::SCOPE_TYPES = T.let(T.unsafe(nil), Array)
 
 # When passing an existing hash as keyword arguments, provide additional arguments
 # directly rather than using `merge`.
@@ -46011,50 +48557,67 @@ RuboCop::Cop::Style::KeywordParametersOrder::MSG = T.let(T.unsafe(nil), String)
 # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:49
 class RuboCop::Cop::Style::Lambda < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
+  include ::RuboCop::Cop::PatternMatchingHelp
+  include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:70
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:85
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:84
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:161
   def arguments_with_whitespace(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:125
+  def autocorrect(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:135
   def autocorrect_method_to_literal(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:165
   def lambda_arg_string(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:110
   def message(node, selector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:100
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:116
   def message_line_modifier(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:89
   def offending_selector?(node, selector); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:103
+  def rescue_or_ensure_clause?(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:155
+  def space_in_lambda_literal_required?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:149
+  def space_inside_parens?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:95
+  def uncorrectable_lambda_literal?(node); end
+
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:64
+    # pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:66
     def autocorrect_incompatible_with; end
   end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:53
+# pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:55
 RuboCop::Cop::Style::Lambda::LITERAL_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:54
+# pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:56
 RuboCop::Cop::Style::Lambda::METHOD_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:56
+# pkg:gem/rubocop#lib/rubocop/cop/style/lambda.rb:58
 RuboCop::Cop::Style::Lambda::OFFENDING_SELECTORS = T.let(T.unsafe(nil), Hash)
 
 # Checks for use of the lambda.(args) syntax.
@@ -46078,7 +48641,7 @@ class RuboCop::Cop::Style::LambdaCall < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:51
   def on_csend(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:28
@@ -46086,19 +48649,22 @@ class RuboCop::Cop::Style::LambdaCall < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:55
   def comments_in_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:89
   def explicit_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:63
+  def heredoc_argument?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:85
   def implicit_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:67
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/lambda_call.rb:71
   def prefer(node); end
 end
 
@@ -46564,70 +49130,73 @@ class RuboCop::Cop::Style::MapIntoArray < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:113
   def after_leaving_scope(scope, _variable_table); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:76
   def each_block_with_push?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:85
   def empty_array_asgn?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:97
   def empty_array_tap(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:107
   def lvar_ref?(param0 = T.unsafe(nil), param1); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:117
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:133
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:132
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:71
   def suitable_argument_node?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:214
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:217
   def correct_push_node(corrector, push_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:227
   def correct_return_value_handling(corrector, block, dest_var); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:160
   def dest_used_only_for_mapping?(block, dest_var, asgn); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:154
   def find_closest_assignment(block, dest_var); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:137
   def find_dest_var(block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:182
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:185
   def new_method_name; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:145
   def offending_empty_array_tap?(node, dest_var); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:168
   def register_offense(block, dest_var, asgn); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:201
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:204
   def remove_assignment(corrector, asgn); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:211
   def remove_tap(corrector, node, block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:191
   def return_value_used?(node); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:105
+    # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:66
+    def autocorrect_incompatible_with; end
+
+    # pkg:gem/rubocop#lib/rubocop/cop/style/map_into_array.rb:109
     def joining_forces; end
   end
 end
@@ -46741,21 +49310,16 @@ class RuboCop::Cop::Style::MapToHash < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:41
   def map_to_h(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:62
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:53
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:67
   def autocorrect(corrector, to_h, map); end
-
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:53
-    def autocorrect_incompatible_with; end
-  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/map_to_hash.rb:37
@@ -47049,25 +49613,31 @@ class RuboCop::Cop::Style::MethodCallWithArgsParentheses < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::Style::MethodCallWithArgsParentheses::OmitParentheses
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:251
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:259
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:256
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:252
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:260
   def on_yield(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:264
   def args_begin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:264
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:272
   def args_end(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:268
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:276
   def args_parenthesized?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:286
+  def mergeable_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:301
+  def semicolon_around_grouped_expression?(node); end
 
   class << self
     # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses.rb:244
@@ -47087,121 +49657,145 @@ module RuboCop::Cop::Style::MethodCallWithArgsParentheses::OmitParentheses
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:100
   def allowed_camel_case_method_call?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:235
   def allowed_chained_call_with_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:203
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:231
   def allowed_multiline_call_with_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:105
   def allowed_string_interpolation_method_call?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:244
   def ambiguous_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:196
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:224
   def ambiguous_range_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:50
   def apply_reparse_correction(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:246
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:283
   def assigned_before?(node, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:254
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:314
+  def assigned_value(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:291
   def assignment_in_condition?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:54
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:206
   def call_as_argument_or_chain?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:199
   def call_in_argument_with_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:151
   def call_in_literals?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:160
   def call_in_logical_operators?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:211
   def call_in_match_pattern?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:173
   def call_in_optional_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:177
   def call_in_single_line_inheritance?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:182
   def call_with_ambiguous_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:195
   def call_with_braced_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:264
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:110
+  def code_after_closing_parenthesis_on_its_own_line?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:260
+  def command_assignment_before_keyword_operator?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:301
+  def command_assignment_in_expression?(node); end
+
+  # Without the parentheses, a comment before the first argument would end the call there,
+  # and a line continuation can't carry the call past a comment.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:121
+  def comment_before_first_argument?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:330
   def forwards_anonymous_rest_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:232
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:269
   def hash_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:217
   def hash_literal_in_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:70
   def inside_endless_method_def?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:250
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:287
   def inside_string_interpolation?(node); end
 
   # Require hash value omission be enclosed in parentheses to prevent the following issue:
   # https://bugs.ruby-lang.org/issues/18396.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:84
   def last_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:136
   def legitimate_call_with_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:228
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:256
   def logical_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:92
   def method_call_before_constant_resolution?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:66
   def offense_range(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:33
   def omit_parentheses(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:322
+  def outermost_assignment(value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:128
   def parentheses_at_the_end_of_multiline_call?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:236
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:273
   def regexp_slash_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:75
   def require_parentheses_for_hash_value_omission?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:220
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:248
   def splat?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:96
   def super_call_without_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:88
   def syntax_like_method_call?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:252
   def ternary_if?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:240
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:338
+  def trailing_comma?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/omit_parentheses.rb:277
   def unary_literal?(node); end
 end
 
@@ -47220,19 +49814,31 @@ module RuboCop::Cop::Style::MethodCallWithArgsParentheses::RequireParentheses
   # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:27
   def allowed_method_name?(name); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:51
+  def command_argument?(node, child); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:58
+  def command_arguments_boundary?(node, child); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:37
+  def do_end_block_in_command_arguments?(node); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:31
   def eligible_for_parentheses_omission?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:89
   def ignored_macro?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:77
   def included_macro_patterns; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:35
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:73
   def included_macros_list; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:65
+  def index_argument?(node, child); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:83
   def matches_included_macro_pattern?(method_name); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_with_args_parentheses/require_parentheses.rb:14
@@ -47269,29 +49875,45 @@ RuboCop::Cop::Style::MethodCallWithArgsParentheses::RequireParentheses::REQUIRE_
 class RuboCop::Cop::Style::MethodCallWithoutArgsParentheses < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedMethods
   include ::RuboCop::Cop::AllowedPattern
+  include ::RuboCop::Cop::ReparsedEquivalence
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:53
   def on_csend(node); end
 
+  # The parentheses are significant when removing them changes how the
+  # code parses, e.g. when a local variable with the same name is in
+  # scope (`foo = 1; foo()`) or an operator follows (`foo() -1`). The
+  # candidates are verified together, since outside a method definition
+  # each one would otherwise reparse the whole file.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:60
+  def on_investigation_end; end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:37
+  def on_new_investigation; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:43
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:91
   def allowed_method_name?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:125
   def any_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:79
+  def apply_reparse_correction(corrector, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:87
   def default_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:83
   def ineligible_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:142
   def offense_range(node); end
 
   # Respects `Lint/ItWithoutArgumentsInBlock` cop and the following Ruby 3.3's warning:
@@ -47300,20 +49922,20 @@ class RuboCop::Cop::Style::MethodCallWithoutArgsParentheses < ::RuboCop::Cop::Ba
   # -e:1: warning: `it` calls without arguments will refer to the first block param in
   # Ruby 3.4; use it() or self.it
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:113
   def parenthesized_it_method_in_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:72
   def register_offense(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:95
   def same_name_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:138
   def variable_in_mass_assignment?(variable_name, node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:34
+# pkg:gem/rubocop#lib/rubocop/cop/style/method_call_without_args_parentheses.rb:35
 RuboCop::Cop::Style::MethodCallWithoutArgsParentheses::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for methods called on a do...end block. The point of
@@ -47456,39 +50078,46 @@ class RuboCop::Cop::Style::MethodDefParentheses < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:105
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:120
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:190
   def anonymous_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:199
+  def arguments_on_own_line?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:160
   def arguments_without_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:134
+  def code_after_arguments?(arg_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:124
   def correct_arguments(arg_node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:206
+  def destructuring_first_argument?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:141
   def forced_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:153
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:164
   def missing_parentheses(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:144
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:175
+  def range_before_arguments(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:155
   def require_parentheses?(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:182
   def unwanted_parentheses(args); end
-
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:105
-    def autocorrect_incompatible_with; end
-  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/method_def_parentheses.rb:103
@@ -47711,31 +50340,34 @@ class RuboCop::Cop::Style::MissingElse < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:152
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:167
   def case_style?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:127
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:185
   def empty_else_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:173
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:179
   def empty_else_style; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:135
+  def guard_clause_cop_conflict?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:163
   def if_style?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:141
   def message_template; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:175
   def unless_else_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/style/missing_else.rb:171
   def unless_else_cop_enabled?; end
 end
 
@@ -47888,11 +50520,14 @@ class RuboCop::Cop::Style::MixinGrouping < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/mixin_grouping.rb:91
   def check_separated_style(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mixin_grouping.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mixin_grouping.rb:128
   def group_mixins(node, mixins); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/mixin_grouping.rb:110
   def grouped_style?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mixin_grouping.rb:134
+  def mixin_call(method_name, arguments_source, parenthesized); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/mixin_grouping.rb:53
   def range_to_remove_for_subsequent_mixin(mixins, node); end
@@ -48236,21 +50871,41 @@ class RuboCop::Cop::Style::MultilineIfModifier < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::LineLengthHelp
   include ::RuboCop::Cop::AllowedPattern
   include ::RuboCop::Cop::StatementModifier
+  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:25
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:26
   def on_if(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:45
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:38
+  def autocorrect(corrector, node); end
+
+  # Heredocs opened on the modifier line have their bodies after it, so
+  # they are moved along with the part of the `if` they belong to.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:50
+  def heredoc_after(part, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:69
   def indented_body(body, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:37
-  def to_normal_if(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:60
+  def to_normal_if(node, condition_heredoc, body_heredoc); end
+
+  # The indentation of a line that starts inside a string is part of the
+  # string. Only squiggly heredocs strip it from their bodies, and a `<<`
+  # terminator has to stay at the start of its line.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:88
+  def verbatim_line_range(str); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:81
+  def verbatim_lines_in(body); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:22
+# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_if_modifier.rb:23
 RuboCop::Cop::Style::MultilineIfModifier::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for uses of the `then` keyword in multi-line `if` statements.
@@ -48327,6 +50982,9 @@ class RuboCop::Cop::Style::MultilineInPatternThen < ::RuboCop::Cop::Base
   def on_in_pattern(node); end
 
   private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_in_pattern_then.rb:59
+  def ends_with_endless_range?(node); end
 
   # Requires `then` for write `in` and its body on the same line.
   #
@@ -48424,31 +51082,34 @@ class RuboCop::Cop::Style::MultilineMethodSignature < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:27
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:37
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:38
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:43
   def autocorrect(corrector, node, begin_of_arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:85
   def closing_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:89
   def correction_exceeds_max_line_length?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:95
   def definition_width(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:84
-  def indentation_width(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:64
   def last_line_source_of_arguments(arguments); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:81
   def opening_line(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:68
+  def remove_line_break_before_closing_parenthesis(corrector, arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:77
+  def text_between(range, line_range); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_method_signature.rb:25
@@ -48458,7 +51119,8 @@ RuboCop::Cop::Style::MultilineMethodSignature::MSG = T.let(T.unsafe(nil), String
 #
 # NOTE: `return if ... else ... end` is syntax error. If `return` is used before
 # multiline ternary operator expression, it will be autocorrected to single-line
-# ternary operator. The same is true for `break`, `next`, and method call.
+# ternary operator. The same is true for `break`, `next`, `yield`, `super`,
+# `defined?` without parentheses, and method call.
 #
 # @example
 #   # bad
@@ -48484,42 +51146,51 @@ RuboCop::Cop::Style::MultilineMethodSignature::MSG = T.let(T.unsafe(nil), String
 #
 #   return cond ? b : c
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:36
+# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:37
 class RuboCop::Cop::Style::MultilineTernaryOperator < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::CommentsHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:45
   def on_if(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:95
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:117
   def comments_in_condition(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:123
   def enforce_single_line_ternary_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:68
+  def heredoc_body_outside_branch?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:91
+  def heredoc_ends_after?(heredoc, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:61
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:81
+  def outer_heredoc_body_inside?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:103
   def replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:130
   def use_assignment_method?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:40
+# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:41
 RuboCop::Cop::Style::MultilineTernaryOperator::MSG_IF = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:41
+# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:42
 RuboCop::Cop::Style::MultilineTernaryOperator::MSG_SINGLE_LINE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:42
+# pkg:gem/rubocop#lib/rubocop/cop/style/multiline_ternary_operator.rb:43
 RuboCop::Cop::Style::MultilineTernaryOperator::SINGLE_LINE_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks uses of the `then` keyword
@@ -48556,6 +51227,9 @@ class RuboCop::Cop::Style::MultilineWhenThen < ::RuboCop::Cop::Base
   def on_when(node); end
 
   private
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/multiline_when_then.rb:59
+  def ends_with_endless_range?(node); end
 
   # Requires `then` for write `when` and its body on the same line.
   #
@@ -48774,79 +51448,104 @@ class RuboCop::Cop::Style::MutableConstant < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:156
   def on_casgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:320
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:365
   def operation_produces_immutable_object?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:339
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:384
   def range_enclosed_in_parentheses?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:313
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:358
   def splat_value(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:212
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:221
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:304
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:349
   def correct_splat_expansion(corrector, expr, splat_value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:270
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:243
+  def expand_omitted_hash_value(corrector, pair); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:297
   def explicitly_frozen_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:246
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:272
   def freezable_nested_literal?(node); end
 
   # Recursively freezes every nested mutable literal inside an array or
   # hash literal. Already-frozen subtrees are not re-frozen, but their
   # children are still inspected for unfrozen literals deeper down.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:236
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:262
   def freeze_nested_literals(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:296
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:331
   def frozen_regexp_or_range_literals?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:286
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:313
   def immutable_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:208
   def literal_check(value); end
 
   # Returns the child literals of an array or hash node that may
   # themselves need freezing. For hashes, both keys and values are
   # included. Percent-literal arrays (e.g. `%w(a b)`) are skipped because
-  # `.freeze` cannot be appended to their contents.
+  # `.freeze` cannot be appended to their contents. Splat elements are
+  # skipped because the splatted object is not stored in the array.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:257
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:284
   def literal_children(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:280
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:307
   def mutable_literal?(value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:176
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:183
   def mutable_nodes(value, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:216
   def mutable_or_unfrozen_range?(value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:239
+  def omitted_hash_value?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:169
   def on_assignment(value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:276
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:323
+  def parenthesized_immutable_value?(value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:303
   def recursive?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:300
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:335
   def requires_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:290
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:317
   def shareable_constant_value?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:197
   def strict_check(value); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:343
+  def unparenthesized_method_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:249
+  def wrap_for_freeze(corrector, node, expr); end
+
+  class << self
+    # With `Recursive: true`, `.freeze` is appended to a nested literal. When the literal
+    # is the last element and spans multiple lines, the trailing comma lands between the literal
+    # and the `.freeze` appended in the same pass.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:152
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/mutable_constant.rb:147
@@ -49020,15 +51719,18 @@ class RuboCop::Cop::Style::NegatedIfElseCondition < ::RuboCop::Cop::Base
 
   # Collect the entire else branch, including whitespace and comments
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:135
   def else_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:116
+  def else_removal_range(keyword); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:70
   def if_else?(node); end
 
   # Collect the entire if branch, including whitespace and comments
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:125
   def if_range(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/negated_if_else_condition.rb:86
@@ -49169,6 +51871,13 @@ end
 # and their combinations, allowing safe replacement when the receiver matches.
 # It works with variables, instance variables, class variables, and constants.
 #
+# @safety
+#   This cop is unsafe because the receiver may not be an Array. For a Hash,
+#   `hash[hash.size - 1]` looks up the key `hash.size - 1`, which `hash[-1]`
+#   does not. Even for an Array, `arr[arr.length - n]` wraps around to an
+#   element from the end when `n` exceeds the length, while `arr[-n]`
+#   returns `nil`.
+#
 # @example
 #   # bad
 #   arr[arr.count - 2]
@@ -49184,84 +51893,84 @@ end
 #   arr.sort[-2]
 #   arr.sort.reverse[-2]
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:29
+# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:36
 class RuboCop::Cop::Style::NegativeArrayIndex < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:49
   def length_subtraction?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:68
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:55
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:89
   def add_offense_for_subtraction(node, index_arg, negative_index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:175
   def build_current_source(receiver, range_without_parens, index_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:158
   def build_message_for_range(receiver, start, range_op, index, current); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:134
   def build_range_offense_data(receiver, range_node, range_end, inner_end, negative_index, index_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:185
   def build_range_without_parens(range_start, range_op, range_end, inner_end); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:165
   def build_replacement_string(range_start, range_op, negative_index, index_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:200
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:208
   def extract_base_receiver(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:85
   def extract_inner_end(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:81
   def extract_range_from_begin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:150
   def format_range_message_parts(range_start, negative_index, index_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:119
   def handle_range_pattern(receiver, range_node, index_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:72
   def handle_simple_index_pattern(node, index_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:209
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:217
   def preserving_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:102
   def range_with_length_subtraction?(range_node, array_receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:191
   def receivers_match?(length_receiver, array_receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:195
+  # pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:203
   def receivers_match_strict?(length_receiver, array_receiver); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:37
+# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:44
 RuboCop::Cop::Style::NegativeArrayIndex::LENGTH_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:33
+# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:40
 RuboCop::Cop::Style::NegativeArrayIndex::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:34
+# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:41
 RuboCop::Cop::Style::NegativeArrayIndex::MSG_RANGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:39
+# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:46
 RuboCop::Cop::Style::NegativeArrayIndex::PRESERVING_METHODS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:35
+# pkg:gem/rubocop#lib/rubocop/cop/style/negative_array_index.rb:42
 RuboCop::Cop::Style::NegativeArrayIndex::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for nested `File.dirname`.
@@ -49318,42 +52027,48 @@ class RuboCop::Cop::Style::NestedModifier < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:26
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:25
+  def low_precedence?(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:39
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:25
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:38
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:22
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:35
   def on_while(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:104
   def add_parentheses_to_method_arguments(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:42
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:55
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:30
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:43
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:78
   def left_hand_operand(node, operator); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:38
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:51
   def modifier?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:64
   def new_expression(inner_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:96
+  def operand_source(condition); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:74
   def replacement_operator(keyword); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:113
   def requires_parens?(node, negated); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_modifier.rb:86
   def right_hand_operand(node, left_hand_keyword); end
 end
 
@@ -49384,27 +52099,22 @@ class RuboCop::Cop::Style::NestedParenthesizedCalls < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedMethods
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:43
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:35
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:31
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:67
   def allowed?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:61
   def allowed_omission?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:47
   def autocorrect(corrector, nested); end
-
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:31
-    def autocorrect_incompatible_with; end
-  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/nested_parenthesized_calls.rb:29
@@ -49433,13 +52143,22 @@ class RuboCop::Cop::Style::NestedTernaryOperator < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:43
   def autocorrect(corrector, if_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:46
-  def remove_parentheses(source); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:39
+  def contains_heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:54
+  # An `if` right after `return`, as the operand of `not` or `defined?`, or as
+  # the first argument of a call without parentheses would be parsed as a modifier.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:64
+  def modifier_position?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:55
+  def remove_parentheses(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nested_ternary_operator.rb:72
   def replace_loc_and_whitespace(corrector, range, replacement); end
 end
 
@@ -49554,7 +52273,7 @@ class RuboCop::Cop::Style::Next < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:249
   def actual_indent(lines, buffer); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:271
+  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:285
   def allowed_consecutive_conditionals?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:148
@@ -49572,7 +52291,7 @@ class RuboCop::Cop::Style::Next < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:206
   def cond_range(node, cond); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:267
+  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:281
   def consecutive_conditionals?(if_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:225
@@ -49586,9 +52305,6 @@ class RuboCop::Cop::Style::Next < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:164
   def exit_body_type?(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:253
-  def heredoc_lines(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:156
   def if_else_children?(node); end
@@ -49607,7 +52323,7 @@ class RuboCop::Cop::Style::Next < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:240
   def reindent(lines, node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:260
+  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:274
   def reindent_line(corrector, lineno, delta, buffer); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:229
@@ -49615,6 +52331,15 @@ class RuboCop::Cop::Style::Next < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:140
   def simple_if_without_break?(node); end
+
+  # Lines that start inside a string literal or a heredoc body, whose
+  # leading whitespace is part of the string value.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:255
+  def string_content_lines(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:266
+  def string_content_range(node); end
 
   class << self
     # pkg:gem/rubocop#lib/rubocop/cop/style/next.rb:90
@@ -49668,25 +52393,34 @@ class RuboCop::Cop::Style::NilComparison < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:78
   def autocorrect_to_comparison(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:87
   def autocorrect_to_predicate(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:64
+  def comment_before_dot?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:70
+  def heredoc_after_receiver?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:117
   def message(_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:99
   def operator_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:113
   def operator_send?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:129
   def prefer_comparison?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:109
+  def receiver_of_parent?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_comparison.rb:121
   def style_check?(node, &block); end
 end
 
@@ -49702,10 +52436,8 @@ RuboCop::Cop::Style::NilComparison::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Arra
 # Checks for lambdas and procs that always return nil,
 # which can be replaced with an empty lambda or proc instead.
 #
-# NOTE: A `proc` that returns nil via an explicit `return` is allowed,
-# because in a `proc` `return` exits the enclosing method, so removing it
-# would change behavior. A lambda is still reported, since there `return`
-# only exits the lambda itself.
+# In a non-lambda proc, `return` and `break` are non-local exits.
+# They cannot be removed even when their argument is `nil`.
 #
 # @example
 #   # bad
@@ -49716,10 +52448,6 @@ RuboCop::Cop::Style::NilComparison::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Arra
 #   end
 #
 #   proc { nil }
-#
-#   Proc.new do
-#     break nil
-#   end
 #
 #   # good
 #   -> {}
@@ -49732,25 +52460,32 @@ RuboCop::Cop::Style::NilComparison::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Arra
 #   proc {}
 #
 #   Proc.new { nil if x }
+#   proc { break nil }
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:40
+# pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:35
 class RuboCop::Cop::Style::NilLambda < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:42
   def nil_return?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:46
   def on_block(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:59
   def autocorrect(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:75
+  def body_range_on_shared_line(body_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:71
+  def own_lines?(range); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:44
+# pkg:gem/rubocop#lib/rubocop/cop/style/nil_lambda.rb:39
 RuboCop::Cop::Style::NilLambda::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for non-nil checks, which are usually redundant.
@@ -49821,37 +52556,40 @@ class RuboCop::Cop::Style::NonNilCheck < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:93
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:152
   def autocorrect_comparison(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:160
   def autocorrect_non_nil(corrector, node, inner_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:168
   def autocorrect_unless_nil(corrector, node, receiver); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:107
+  def correction_removes_heredoc?(node, receiver); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:132
   def include_semantic_changes?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:123
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:173
   def nil_comparison_style; end
 
   # An operator-expression receiver (e.g. `a + b`) binds looser than the
   # appended `.nil?`, so it must be parenthesized: `!(a + b).nil?`.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:138
   def non_nil_check_replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:144
   def operator_expression?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:88
   def register_offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/style/non_nil_check.rb:117
   def unless_and_nil_check?(send_node); end
 end
 
@@ -49886,14 +52624,17 @@ class RuboCop::Cop::Style::Not < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:63
   def correct_opposite_method(corrector, range, child); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:68
   def correct_with_parens(corrector, range, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:73
   def correct_without_parens(corrector, range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:77
+  def operator_method_requiring_parens?(child); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/not.rb:52
   def opposite_method?(child); end
@@ -50262,42 +53003,51 @@ class RuboCop::Cop::Style::NumericPredicate < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::AllowedPattern
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:199
+  def bitwise_predicate_candidate?(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:189
   def comparison(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:194
   def inverted_comparison(param0 = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:90
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:184
   def predicate(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:111
   def allowed_method_name?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:125
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:176
+  def comparison_requires_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:115
+  def handled_by_bitwise_predicate?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:121
+  def inside_corrected_predicate?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:168
   def invert; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:162
-  def negated?(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:148
   def parenthesized_source(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:138
   def replacement(node, numeric, operation); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:146
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:160
   def replacement_supported?(operator); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/style/numeric_predicate.rb:156
   def require_parentheses?(node); end
 end
 
@@ -50520,37 +53270,40 @@ class RuboCop::Cop::Style::OneLineConditional < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:110
   def always_multiline?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:91
   def autocorrect(corrector, node, multiline); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:114
   def cannot_replace_to_ternary?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:136
   def expr_replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:159
   def keyword_with_changed_precedence?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:85
   def message(node, multiline); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:152
   def method_call_with_changed_precedence?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:81
   def multiline?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:128
+  def parent_binds_tighter_than_ternary?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:142
   def requires_parentheses?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:99
   def ternary_correction(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/one_line_conditional.rb:120
   def ternary_replacement(node); end
 end
 
@@ -50620,7 +53373,10 @@ RuboCop::Cop::Style::OpenStructUse::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for redundant dot before operator method call.
 # The target operator methods are `|`, `^`, `&`, ``<=>``, `==`, `===`, `=~`, `>`, `>=`, `<`,
-# ``<=``, `<<`, `>>`, `+`, `-`, `*`, `/`, `%`, `**`, `~`, `!`, `!=`, and `!~`.
+# ``<=``, `<<`, `>>`, `+`, `-`, `*`, `/`, `%`, `**`, `!=`, and `!~`.
+#
+# `!` and `~` are not targeted because they have no binary operator form,
+# so `foo.! bar` cannot be written as `foo ! bar`, which means `foo(!bar)`.
 #
 # @example
 #
@@ -50632,43 +53388,48 @@ RuboCop::Cop::Style::OpenStructUse::MSG = T.let(T.unsafe(nil), String)
 #   foo + bar
 #   foo & bar
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:20
+# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:23
 class RuboCop::Cop::Style::OperatorMethodCall < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:30
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:37
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:101
+  def chained?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:89
   def insert_space_after?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:64
   def invalid_syntax_argument?(argument); end
 
   # Checks for an acceptable case of `foo.+(bar).baz`.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:58
   def method_call_with_parenthesized_arg?(argument); end
 
-  # `foo.~@` and `foo.!@` call the method `~` and `!` respectively. While those
-  # are operator methods, we don't want to actually consider them as such.
-  #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:52
-  def unary_method_no_operator?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:70
+  def remove_trailing_comma(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:79
   def wrap_in_parentheses_if_chained(corrector, node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:32
+    def autocorrect_incompatible_with; end
+  end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:25
+# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:28
 RuboCop::Cop::Style::OperatorMethodCall::INVALID_SYNTAX_ARG_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:23
+# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:26
 RuboCop::Cop::Style::OperatorMethodCall::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:24
+# pkg:gem/rubocop#lib/rubocop/cop/style/operator_method_call.rb:27
 RuboCop::Cop::Style::OperatorMethodCall::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for options hashes and discourages them if the
@@ -51114,46 +53875,48 @@ end
 class RuboCop::Cop::Style::ParenthesesAroundCondition < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::SafeAssignment
   include ::RuboCop::Cop::Parentheses
-  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:75
   def control_op_condition(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:61
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:70
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:67
   def on_while(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:145
   def allow_multiline_conditions?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:118
-  def message(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:120
+  def command_call?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:111
+  def command_call_assignment?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:128
+  def message(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:104
   def modifier_op?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:134
   def parens_allowed?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:79
   def process_control_op(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:97
   def require_parentheses?(node, condition_body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:130
+  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:140
   def safe_assignment_kept?; end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/parentheses_around_condition.rb:103
-  def semicolon_separated_expressions?(first_exp, rest_exps); end
 end
 
 # Checks for consecutive calls to `select`/`filter`/`find_all` and `reject`
@@ -51240,13 +54003,13 @@ class RuboCop::Cop::Style::PartitionInsteadOfDoubleSelect < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:205
   def both_lvasgn?(container, sibling_container); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:257
+  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:256
   def build_partition_call(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:145
   def complementary_pair?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:226
   def complementary_variable_order(sibling, container, sibling_container); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:152
@@ -51276,7 +54039,7 @@ class RuboCop::Cop::Style::PartitionInsteadOfDoubleSelect < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:183
   def negated_predicate?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:234
   def negation_partition_args(node, sibling, container, sibling_container); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:99
@@ -51288,7 +54051,7 @@ class RuboCop::Cop::Style::PartitionInsteadOfDoubleSelect < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:164
   def same_block_contents?(block1, block2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:249
+  # pkg:gem/rubocop#lib/rubocop/cop/style/partition_instead_of_double_select.rb:248
   def select_node_for(sibling, container); end
 end
 
@@ -51353,8 +54116,16 @@ class RuboCop::Cop::Style::PercentLiteralDelimiters < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:106
   def contains_delimiter?(node, delimiters); end
+
+  # Without interpolation an escaped delimiter means something different
+  # once the delimiters change (`%q!it\!s!` is `"it!s"`, but `%q(it\!s)`
+  # is `"it\\!s"`). For a regexp the match stays the same, but its source
+  # changes. Interpolating literals read `\!` as `!` with any delimiter.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:100
+  def contains_escaped_delimiter?(node, delimiters); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:84
   def contains_preferred_delimiter?(node, type); end
@@ -51362,7 +54133,7 @@ class RuboCop::Cop::Style::PercentLiteralDelimiters < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:88
   def include_same_character_as_used_for_delimiter?(node, type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:122
   def matchpairs(begin_delimiter); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:69
@@ -51374,7 +54145,7 @@ class RuboCop::Cop::Style::PercentLiteralDelimiters < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:76
   def preferred_delimiters_for(type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:112
   def string_source(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/percent_literal_delimiters.rb:80
@@ -51702,7 +54473,7 @@ class RuboCop::Cop::Style::QuotedSymbols < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:104
   def alternative_style; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:71
@@ -51717,13 +54488,13 @@ class RuboCop::Cop::Style::QuotedSymbols < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:61
   def invalid_double_quotes?(source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:108
   def quoted?(sym_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:97
   def style; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/quoted_symbols.rb:112
   def wrong_quotes?(node); end
 end
 
@@ -51780,34 +54551,78 @@ class RuboCop::Cop::Style::RaiseArgs < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:63
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:209
   def acceptable_exploded_args?(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:222
   def allowed_non_exploded_type?(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:106
   def check_compact(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:147
   def check_exploded(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:176
+  def correct_heredoc_compact_to_exploded(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:136
+  def correct_heredoc_exploded_to_compact(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:193
+  def correct_raise(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:120
+  def correct_to_compact(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:161
+  def correct_to_exploded(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:76
   def correction_compact_to_exploded(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:88
   def correction_exploded_to_compact(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:154
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:102
+  def exception_class_node(exception_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:132
+  def heredoc?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:128
+  def heredoc_message?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:169
+  def heredoc_new_argument?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:201
+  def inside_corrected_raise?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:228
+  def parenthesize?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:143
+  def range_between(left_node, right_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:183
+  def remove_trailing_comma(corrector, new_call); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:234
   def requires_parens?(parent); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:205
   def use_new_method?(first_arg); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:59
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/raise_args.rb:53
@@ -51946,44 +54761,47 @@ class RuboCop::Cop::Style::ReduceToHash < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:134
   def accumulator_name(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:205
+  def accumulator_range(accumulator); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:108
   def accumulator_used_in_expressions?(block_node, key, value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:180
   def adjusted_source(expr_node, block_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:94
   def check_offense(node, block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:168
-  def do_end_replacement(block_node, body, arg = T.unsafe(nil)); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:198
+  def command_call?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:170
+  def correct_body(corrector, block_node, key_expr, value_expr); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:162
   def element_arg_source(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:194
-  def indent(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:189
+  def element_source(expr_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:159
-  def named_block_replacement(block_node, body); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:128
+  def heredoc_in_inject_numblock?(block_node, key, value); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:158
+  def method_call_range(send_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:113
   def nested_match?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:139
   def references_variable?(node, name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:143
   def register_offense(send_node, block_node, key_expr, value_expr); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:147
-  def replacement(block_node, key_expr, value_expr); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:173
-  def replacement_range(send_node, block_node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/reduce_to_hash.rb:47
@@ -52104,16 +54922,24 @@ RuboCop::Cop::Style::RedundantArgument::NO_RECEIVER_METHODS = T.let(T.unsafe(nil
 class RuboCop::Cop::Style::RedundantArrayConstructor < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:51
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:33
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:37
   def redundant_array_constructor(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:73
   def register_offense(range, node, replacement); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:84
+  def removes_comment_or_heredoc?(node, literal); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:32
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_array_constructor.rb:28
@@ -52307,97 +55133,157 @@ class RuboCop::Cop::Style::RedundantBegin < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:85
   def offensive_kwbegins(param0); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:120
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:103
   def on_case(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:106
   def on_case_match(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:89
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:95
   def on_defs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:97
   def on_if(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:130
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:132
   def on_kwbegin(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:129
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:109
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:118
   def on_until(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:108
   def on_while(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:140
   def allowable_kwbegin?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:205
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:304
   def begin_block_has_multiline_statements?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:185
+  def closing_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:177
+  def code_after_end_on_its_own_line?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:233
+  def command_call?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:296
   def condition_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:211
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:310
   def contain_rescue_or_ensure?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:266
+  def correct_end(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:276
   def correct_modifier_form_after_multiline_begin_block(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:201
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:300
   def empty_begin?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:228
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:164
+  def end_cannot_join_statement_line?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:367
   def inspect_branches(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:138
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:226
+  def low_precedence_statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:283
+  def modifier_form_closing_removal_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:358
+  def multiline_memoization?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:217
+  def parentheses_required?(statement, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:346
+  def parentheses_width; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:195
+  def range_with_end_line_break(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:148
   def register_offense(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:249
   def remove_begin(corrector, offense_range, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:205
   def replace_begin_with_statement(corrector, offense_range, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:191
+  def rest_of_line(range); end
 
   # Restore comments that occur between "begin" and "first_child".
   # These comments will be moved to above the assignment line.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:259
   def restore_removed_comments(corrector, offense_range, node, first_child); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:350
+  def space_inside_parens?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:199
+  def statement_end_pos(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:240
+  def statement_position?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:323
+  def ternary_operand_requiring_begin?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:335
+  def too_long_when_joined?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:170
   def use_modifier_form_after_multiline_begin_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:224
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:329
   def valid_begin_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:217
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:316
   def valid_context_using_only_begin?(node); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:71
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:76
     def autocorrect_incompatible_with; end
   end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:69
 RuboCop::Cop::Style::RedundantBegin::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:70
+RuboCop::Cop::Style::RedundantBegin::SPACE_INSIDE_PARENS_STYLES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:72
+RuboCop::Cop::Style::RedundantBegin::STATEMENT_CONTAINER_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_begin.rb:71
+RuboCop::Cop::Style::RedundantBegin::VALUE_PARENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for usage of the %W() syntax when %w() would do.
 #
@@ -52509,85 +55395,96 @@ class RuboCop::Cop::Style::RedundantCondition < ::RuboCop::Cop::Base
   # If the argument is using an operator, it is an invalid syntax.
   # e.g. `foo || *bar`, `foo || **bar`, and `foo || &bar`.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:234
   def argument_with_operator?(argument); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:211
   def asgn_type?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:100
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:107
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:194
+  # Any binary operator binds tighter than `||`, so the fallback must be
+  # parenthesized as its argument, e.g. `stack << (foo || :new)`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:349
+  def binary_operator?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:201
   def branches_have_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:215
   def branches_have_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:313
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:320
   def correct_ternary(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:260
-  def else_source(else_branch, arithmetic_operation); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:267
+  def else_source(else_branch, binary_operator); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:286
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:293
   def else_source_if_has_assignment(else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:276
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:283
   def else_source_if_has_method(else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:191
   def if_branch_is_true_type_and_else_is_not?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:243
-  def if_source(if_branch, arithmetic_operation); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:250
+  def if_source(if_branch, binary_operator); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:296
+  # e.g. `not foo`, `return foo`, and `yield foo`
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:336
+  def low_precedence_keyword?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:303
   def make_ternary_form(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:99
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:128
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:121
   def range_of_offense(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:136
   def redundant_condition?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:328
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:95
+  def redundant_condition_offense?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:343
   def require_braces?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:321
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:328
   def require_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:221
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:228
   def same_method?(if_branch, else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:215
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:222
   def single_argument_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:152
   def synonymous_condition_and_branch?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:332
-  def use_arithmetic_operation?(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:148
   def use_hash_key_access?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:144
   def use_hash_key_assignment?(else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:140
   def use_if_branch?(else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:336
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:353
   def without_argument_parentheses_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_condition.rb:242
   def wrap_arguments_with_parens(condition); end
 end
 
@@ -52807,47 +55704,55 @@ RuboCop::Cop::Style::RedundantCurrentDirectoryInPath::RESTRICT_ON_SEND = T.let(T
 class RuboCop::Cop::Style::RedundantDoubleSplatHashBraces < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:29
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:35
   def on_hash(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:50
   def allowed_double_splat_receiver?(kwsplat); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:60
   def autocorrect(corrector, node, kwsplat); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:94
   def autocorrect_merge_methods(corrector, merge_methods, kwsplat); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:90
   def closing_brace(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:112
   def convert_to_new_arguments(node); end
 
   # A braced hash literal passed to `merge` must have its braces stripped so
   # its pairs join the surrounding keyword arguments. Keeping the braces would
   # produce a positional hash after keyword arguments, which is invalid Ruby.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:135
   def hash_argument_source(hash); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:118
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:124
   def mergeable?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:86
   def opening_brace(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:105
   def range_of_merge_methods(merge_methods); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:71
   def root_receiver(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:80
   def select_merge_method_nodes(kwsplat); end
+
+  class << self
+    # `Style/TrailingCommaInHashLiteral` adds a comma to the hash literal whose braces
+    # this cop removes in the same pass, which would leave a dangling comma.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:30
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_double_splat_hash_braces.rb:26
@@ -52902,11 +55807,23 @@ class RuboCop::Cop::Style::RedundantEach < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:85
   def range(node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:134
+  def receiver_of_dot_call?(node); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:64
   def redundant_each_method(node); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:119
+  def removable_each?(range); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:106
   def remove_redundant_each(corrector, range, redundant_node); end
+
+  # The block of an `each` that starts its line would be left without a call, so the
+  # line break goes too, unless there's a comment before it.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:126
+  def with_preceding_line_break(range, redundant_node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_each.rb:37
@@ -52942,10 +55859,10 @@ RuboCop::Cop::Style::RedundantEach::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Arra
 class RuboCop::Cop::Style::RedundantException < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:111
   def compact?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:106
   def exploded?(param0 = T.unsafe(nil)); end
 
   # Switch `raise RuntimeError, 'message'` to `raise 'message'`, and
@@ -52956,20 +55873,26 @@ class RuboCop::Cop::Style::RedundantException < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:77
+  def comment_or_heredoc_in?(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:59
   def fix_compact(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:39
   def fix_exploded(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:71
-  def replaced_compact(message); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:85
+  def message_source(message); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:51
-  def replaced_exploded(node, command, message); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:95
+  def require_parentheses?(message); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:55
   def string_message?(message); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:71
+  def unsafe_to_unwrap?(new_call, message); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_exception.rb:26
@@ -53023,7 +55946,7 @@ class RuboCop::Cop::Style::RedundantFetchBlock < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:55
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:82
   def rails_cache?(param0 = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:48
@@ -53031,23 +55954,26 @@ class RuboCop::Cop::Style::RedundantFetchBlock < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:97
   def build_bad_method(send, body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:90
   def build_good_method(send, body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:103
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:104
   def check_for_constant?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:108
   def check_for_string?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:86
   def fetch_range(send, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:74
   def should_not_check?(send, body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:112
+  def unappendable_argument?(send); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_fetch_block.rb:45
@@ -53366,18 +56292,21 @@ class RuboCop::Cop::Style::RedundantFreeze < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::FrozenStringLiteral
   extend ::RuboCop::Cop::AutoCorrector
 
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:67
+  def numeric_operation?(param0 = T.unsafe(nil)); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:26
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:56
   def operation_produces_immutable_object?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:38
   def immutable_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_freeze.rb:47
   def strip_parenthesis(node); end
 end
 
@@ -53536,28 +56465,72 @@ class RuboCop::Cop::Style::RedundantInitialize < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:119
   def initialize_forwards?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:128
   def on_def(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:124
+  def private_definition?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:166
   def acceptable?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:176
   def allow_comments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:225
+  def code_on_lines_of(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:244
+  def discards_value_of?(parent, node); end
+
+  # The body of a heredoc opened by another statement would be removed with the range.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:217
+  def foreign_heredoc_body_in?(range, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:172
   def forwards?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:210
+  def heredoc_body_after?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:189
+  def own_lines?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:257
+  def passes_on_value_of?(parent, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:146
   def register_offense(node, message); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:182
+  def removable?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:152
+  def removal_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:270
   def same_args?(super_node, args); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:193
+  def shared_line_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:201
+  def sibling_separator_range(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:237
+  def statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:162
+  def statement_of(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:233
+  def trailing_comment(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:111
@@ -53565,6 +56538,12 @@ RuboCop::Cop::Style::RedundantInitialize::MSG = T.let(T.unsafe(nil), String)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:112
 RuboCop::Cop::Style::RedundantInitialize::MSG_EMPTY = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:113
+RuboCop::Cop::Style::RedundantInitialize::VALUE_DISCARDING_BODY_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_initialize.rb:116
+RuboCop::Cop::Style::RedundantInitialize::VALUE_PASSING_BODY_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for strings that are just an interpolated expression.
 #
@@ -53611,38 +56590,47 @@ class RuboCop::Cop::Style::RedundantInterpolation < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:146
+  def arguments_begin_range(send_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:152
   def autocorrect_other(corrector, embedded_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:133
   def autocorrect_single_variable_interpolation(corrector, embedded_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:126
   def autocorrect_variable_interpolation(corrector, embedded_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:122
   def embedded_in_percent_array?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:100
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:118
   def implicit_concatenation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:110
   def interpolation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:141
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:162
   def require_parentheses?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:93
+  def rescue_void_value?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:68
   def single_interpolation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:100
   def single_variable_interpolation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:75
-  def use_match_pattern?(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:114
   def variable_interpolation?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:83
+  def void_compound_statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:75
+  def void_value?(node); end
 
   class << self
     # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation.rb:45
@@ -53677,16 +56665,30 @@ class RuboCop::Cop::Style::RedundantInterpolationUnfreeze < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
   extend ::RuboCop::Cop::TargetRubyVersion
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:41
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:45
   def on_dstr(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:38
   def redundant_unfreeze?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:52
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:72
+  def comment_outside_string?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:57
   def offense_range(node); end
+
+  # Only the parts around the string are removed, so that an unfrozen string
+  # interpolated into it can be corrected in the same pass.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:67
+  def remove_unfreeze(corrector, node, string); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:33
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_interpolation_unfreeze.rb:29
@@ -53928,7 +56930,7 @@ class RuboCop::Cop::Style::RedundantParentheses < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:32
   def allowed_pin_operator?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:198
   def interpolation?(param0 = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:39
@@ -53948,83 +56950,83 @@ class RuboCop::Cop::Style::RedundantParentheses < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:223
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:224
   def allow_in_multiline_conditions?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:87
   def allowed_ancestor?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:79
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:80
   def allowed_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:92
   def allowed_multiple_expression?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:100
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:101
   def allowed_ternary?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:254
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:265
   def apply_reparse_correction(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:200
   def argument_of_parenthesized_method_call?(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:311
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:322
   def body_range?(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:227
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:228
   def call_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:140
   def check(begin_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:231
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:232
   def check_send(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:241
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:252
   def check_unary(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:303
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:314
   def disallowed_literal?(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:328
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:339
   def disallowed_one_line_pattern_matching?(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:128
   def empty_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:157
   def find_offense_message(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:73
   def ignore_syntax?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:133
   def in_pattern_matching_in_method_argument?(begin_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:299
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:310
   def keyword_ancestor?(node); end
 
   # `and`/`or` keyword operators bind looser than the method-argument
   # boundary, so `foo((x and y))` cannot drop its parentheses without
   # becoming a syntax error (unlike `&&`/`||`).
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:324
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:335
   def keyword_logical_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:337
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:348
   def keyword_with_redundant_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:114
   def like_method_argument_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:217
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:218
   def method_call_parentheses_required?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:350
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:361
   def method_call_with_redundant_parentheses?(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:121
   def multiline_control_flow_statements?(node); end
 
   # Grouping parentheses are transparent to the comparison: single-child
@@ -54034,34 +57036,40 @@ class RuboCop::Cop::Style::RedundantParentheses < ::RuboCop::Cop::Base
   # z)` and `x && y && z` differ as trees but `&&` and `||` cannot be
   # redefined, so same-operator regrouping is semantically transparent).
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:264
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:275
   def normalize_reparsed_ast(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:250
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:261
   def offense(node, msg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:209
   def oneline_rescue_parentheses_required?(begin_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:365
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:376
   def only_begin_arg?(args); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:64
   def parens_allowed?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:284
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:295
   def rotate_same_operator(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:358
+  # Like a variable assignment, `if (foo.bar = baz)` is a safe assignment
+  # that `Lint/AssignmentInCondition` asks for, not redundant parentheses.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:245
+  def setter_in_condition?(begin_node, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:369
   def singular_parenthesized_parent?(begin_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:278
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:289
   def splice_nested_sequences(children); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:295
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:306
   def suspect_unary?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:107
   def ternary_parentheses_required?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_parentheses.rb:60
@@ -54089,37 +57097,45 @@ RuboCop::Cop::Style::RedundantParentheses::ALLOWED_NODE_TYPES = T.let(T.unsafe(n
 class RuboCop::Cop::Style::RedundantPercentQ < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:34
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:40
   def on_dstr(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:46
   def on_str(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:113
   def acceptable_capital_q?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:102
   def acceptable_q?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:73
   def allowed_percent_q?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:57
   def check(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:78
+  def double_quotes_delimiter?(src); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:69
   def interpolated_quotes?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:84
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:98
   def start_with_percent_q_variant?(string); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:94
   def string_literal?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:36
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:25
@@ -54130,6 +57146,9 @@ RuboCop::Cop::Style::RedundantPercentQ::EMPTY = T.let(T.unsafe(nil), String)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:32
 RuboCop::Cop::Style::RedundantPercentQ::ESCAPED_NON_BACKSLASH = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:33
+RuboCop::Cop::Style::RedundantPercentQ::ESCAPED_QUOTE = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:23
 RuboCop::Cop::Style::RedundantPercentQ::MSG = T.let(T.unsafe(nil), String)
@@ -54148,6 +57167,9 @@ RuboCop::Cop::Style::RedundantPercentQ::SINGLE_QUOTE = T.let(T.unsafe(nil), Stri
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:31
 RuboCop::Cop::Style::RedundantPercentQ::STRING_INTERPOLATION_REGEXP = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_percent_q.rb:34
+RuboCop::Cop::Style::RedundantPercentQ::UNESCAPED_QUOTE = T.let(T.unsafe(nil), Regexp)
 
 # Identifies places where argument can be replaced from
 # a deterministic regexp to a string.
@@ -54195,10 +57217,15 @@ class RuboCop::Cop::Style::RedundantRegexpArgument < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_argument.rb:65
   def determinist_regexp?(regexp_node); end
 
+  # `#{`, `#$` and `#@` would start an interpolation in a double-quoted string.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_argument.rb:116
+  def escape_interpolation_like_text(string); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_argument.rb:70
   def preferred_argument(regexp_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_argument.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_argument.rb:98
   def replacement(regexp_node); end
 end
 
@@ -54305,6 +57332,20 @@ class RuboCop::Cop::Style::RedundantRegexpConstructor < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_constructor.rb:27
   def redundant_regexp_constructor(param0 = T.unsafe(nil)); end
+
+  private
+
+  # `p / a/` and `p /=a/` parse as division, so a slash regexp starting
+  # with whitespace or `=` can't begin the first argument of a command.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_constructor.rb:50
+  def ambiguous_slash_regexp?(node, regexp); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_constructor.rb:70
+  def command?(call); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_constructor.rb:60
+  def drops_heredoc_or_comment?(node, regexp); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_constructor.rb:23
@@ -54348,28 +57389,33 @@ class RuboCop::Cop::Style::RedundantRegexpEscape < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:46
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:50
   def on_regexp(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:61
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:65
   def allowed_escape?(node, char, index, within_character_class); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:82
   def char_class_begins_or_ends_with_escaped_hyphen?(node, index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:94
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:98
   def delimiter?(node, char); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:110
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:114
   def each_escape(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:126
   def escape_range_at_index(node, index); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:100
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:104
   def requires_escape_to_avoid_interpolation?(node, index, escaped_char); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:46
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_regexp_escape.rb:41
@@ -54622,22 +57668,22 @@ class RuboCop::Cop::Style::RedundantSelf < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:210
   def add_lhs_to_local_variables_scopes(rhs, lhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:218
   def add_masgn_lhs_variables(rhs, lhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:224
   def add_match_var_scopes(in_pattern_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:151
   def add_scope(node, local_variables = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:196
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:204
   def allow_self(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:165
   def allowed_send_node?(node); end
 
   # Respects `Lint/ItWithoutArgumentsInBlock` cop and the following Ruby 3.3's warning:
@@ -54646,13 +57692,16 @@ class RuboCop::Cop::Style::RedundantSelf < ::RuboCop::Cop::Base
   # -e:1: warning: `it` calls without arguments will refer to the first block param in
   # Ruby 3.4; use it() or self.it
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:180
   def it_method_in_block?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:157
+  def multiple_assignment_target?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:196
   def on_argument(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self.rb:188
   def regular_method_call?(node); end
 
   class << self
@@ -54693,49 +57742,51 @@ RuboCop::Cop::Style::RedundantSelf::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:27
 class RuboCop::Cop::Style::RedundantSelfAssignment < ::RuboCop::Cop::Base
-  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:77
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:73
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:68
   def on_cvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:69
   def on_gvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:67
   def on_ivasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:57
   def on_lvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:71
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:48
   def redundant_self_assignment?(param0 = T.unsafe(nil), param1, param2); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:99
-  def correction_range(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:81
   def method_returning_self?(method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:85
   def redundant_assignment?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:91
+  def register_offense(node, rhs); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:99
+  def unsafe_prefix?(range); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:41
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:40
 RuboCop::Cop::Style::RedundantSelfAssignment::ASSIGNMENT_TYPE_TO_RECEIVER_TYPE = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:34
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:33
 RuboCop::Cop::Style::RedundantSelfAssignment::METHODS_RETURNING_SELF = T.let(T.unsafe(nil), Set)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:31
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment.rb:30
 RuboCop::Cop::Style::RedundantSelfAssignment::MSG = T.let(T.unsafe(nil), String)
 
 # Checks for places where conditional branch makes redundant self-assignment.
@@ -54759,31 +57810,41 @@ RuboCop::Cop::Style::RedundantSelfAssignment::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:25
 class RuboCop::Cop::Style::RedundantSelfAssignmentBranch < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:30
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:35
   def on_lvasgn(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:82
   def inconvertible_to_modifier?(if_branch, else_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:87
   def multiple_statements?(branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:97
   def register_offense(if_node, offense_branch, opposite_branch, keyword); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:65
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:93
   def self_assign?(variable, branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:48
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:60
+  def statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:69
+  def statement_branch?(node, parent); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:54
   def use_if_and_else_branch?(expression); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:28
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:29
 RuboCop::Cop::Style::RedundantSelfAssignmentBranch::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/redundant_self_assignment_branch.rb:31
+RuboCop::Cop::Style::RedundantSelfAssignmentBranch::STATEMENT_BODY_TYPES = T.let(T.unsafe(nil), Array)
 
 # Identifies instances of sorting and then
 # taking only the first or last element. The same behavior can
@@ -54863,10 +57924,10 @@ class RuboCop::Cop::Style::RedundantSort < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:115
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:104
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:108
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:88
@@ -54877,44 +57938,64 @@ class RuboCop::Cop::Style::RedundantSort < ::RuboCop::Cop::Base
   # This gets the start of the accessor whether it has a dot
   # (e.g. `.first`) or doesn't (e.g. `[0]`)
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:193
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:231
   def accessor_start(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:221
   def arg_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:225
   def arg_value(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:169
   def autocorrect(corrector, node, sort_node, sorter, accessor); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:166
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:204
   def base(accessor, arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:191
+  def before_accessor_source(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:149
+  def code_after_accessor(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:138
+  def code_after_accessor_kept_apart?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:119
   def find_redundant_sort(*nodes); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:157
   def message(node, sorter, accessor); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:153
   def offense_range(sort_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:129
   def register_offense(node, sort_node, sorter, accessor); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:185
+  def removable_line_break_before_accessor?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:175
+  def remove_accessor(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:195
   def replace_with_logical_operator(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:174
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:212
   def suffix(sorter); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:200
   def suggestion(sorter, accessor, arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:201
+  # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:239
   def with_logical_operator?(node); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:104
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/redundant_sort.rb:83
@@ -55242,71 +58323,94 @@ class RuboCop::Cop::Style::RegexpLiteral < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:109
   def on_regexp(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:173
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:175
   def allow_inner_slashes?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:161
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:163
   def allowed_mixed_percent_r?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:153
   def allowed_mixed_slash?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:191
   def allowed_omit_parentheses_with_percent_r_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:157
   def allowed_percent_r_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:147
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:149
   def allowed_slash_literal?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:136
   def balanced_delimiters?(text, opening, closing, pattern); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:250
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:254
   def calculate_replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:167
   def contains_disallowed_slash?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:171
   def contains_slash?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:199
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:208
   def correct_delimiters(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:205
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:262
+  def correct_escaped_delimiters(node, corrector); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:214
   def correct_inner_slashes(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:238
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:277
+  def delimiter_to_unescape(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:285
+  def escaped_delimiter_indices(text, delimiter); end
+
+  # A bare `#` before `{`, `@` or `$` would start an interpolation between slashes.
+  # `\#` still reads as a literal `#` there, except in extended mode, where `%r#a\#{b}#x`
+  # reads `#{b}` as a comment; `#\{` keeps both that comment and a `#` inside
+  # a character class.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:301
+  def escaped_delimiter_replacement(node, delimiter, next_char); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:201
+  def first_argument_of_command?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:231
   def inner_slash_after_correction(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:234
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:227
   def inner_slash_before_correction(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:242
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:246
   def inner_slash_for(opening_delimiter); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:221
-  def inner_slash_indices(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:235
+  def inner_slash_indices(text, pattern); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:177
-  def node_body(node, include_begin_nodes: T.unsafe(nil)); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:179
+  def node_body(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:129
   def percent_r_delimiters_conflict?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:186
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:187
   def preferred_delimiters; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:182
+  # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:183
   def slash_literal?(node); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:107
+RuboCop::Cop::Style::RegexpLiteral::DELIMITERS_KEEPING_ESCAPE = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/regexp_literal.rb:99
 RuboCop::Cop::Style::RegexpLiteral::MSG_USE_PERCENT_R = T.let(T.unsafe(nil), String)
@@ -55390,22 +58494,25 @@ class RuboCop::Cop::Style::RequireOrder < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:115
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:126
   def autocorrect(corrector, node, previous_older_sibling); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:103
   def find_previous_older_sibling(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:150
   def in_same_section?(node1, node2); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:99
   def not_modifier_form?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:119
+  def own_lines?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:140
   def search_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/require_order.rb:144
   def sibling_node(node); end
 end
 
@@ -55457,27 +58564,25 @@ class RuboCop::Cop::Style::RescueModifier < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RescueNode
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:52
+  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:48
   def on_resbody(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:76
   def correct_rescue_block(corrector, node, parenthesized); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:97
+  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:102
   def heredoc_end(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:92
   def indentation_and_offset(node, parenthesized); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:66
-  def parenthesized?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:67
+  def inside_corrected_rescue_body?(node); end
 
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:48
-    def autocorrect_incompatible_with; end
-  end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:71
+  def parenthesized?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/rescue_modifier.rb:46
@@ -55617,10 +58722,10 @@ class RuboCop::Cop::Style::ReturnNil < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:105
   def chained_send?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:108
   def define_method?(param0 = T.unsafe(nil)); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:48
@@ -55640,8 +58745,14 @@ class RuboCop::Cop::Style::ReturnNil < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:76
   def message(_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:93
+  def return_nil(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:89
   def scoped_node?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:85
+  def top_level_return?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil.rb:39
@@ -55730,13 +58841,13 @@ class RuboCop::Cop::Style::ReturnNilInPredicateMethodDefinition < ::RuboCop::Cop
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:138
   def handle_if(if_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:113
   def handle_implicit_return_values(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:122
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:132
   def handle_nil(nil_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:118
@@ -55750,6 +58861,9 @@ class RuboCop::Cop::Style::ReturnNilInPredicateMethodDefinition < ::RuboCop::Cop
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:107
   def register_offense(offense_node, replacement); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:125
+  def requires_parentheses?(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/return_nil_in_predicate_method_definition.rb:74
@@ -56096,22 +59210,22 @@ class RuboCop::Cop::Style::Sample < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:128
   def correction(shuffle_arg, method, method_args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:144
   def extract_source(args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:121
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:122
   def message(shuffle_arg, method, method_args, range); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:65
   def offensive?(method, method_args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:101
   def range_size(range_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:135
   def sample_arg(method, method_args); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:76
@@ -56123,8 +59237,11 @@ class RuboCop::Cop::Style::Sample < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:95
   def sample_size_for_two_args(first, second); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:118
   def source_range(shuffle_node, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:114
+  def zero_or_beginless?(low); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/sample.rb:37
@@ -56168,7 +59285,7 @@ class RuboCop::Cop::Style::SelectByKind < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:72
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:67
   def calls_lvar?(param0 = T.unsafe(nil), param1); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:45
@@ -56177,39 +59294,36 @@ class RuboCop::Cop::Style::SelectByKind < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:58
   def creates_hash?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:67
-  def env_const?(param0 = T.unsafe(nil)); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:77
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:72
   def negated_calls_lvar?(param0 = T.unsafe(nil), param1); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:87
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:76
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:120
   def extract_send_node(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:151
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:146
   def find_class_constant(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:134
   def negated?(class_check_send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:91
   def receiver_allowed?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:109
   def register_offense(node, block_node, class_constant, replacement); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:97
   def replacement(class_check_send_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_kind.rb:138
   def unwrap_negation(node); end
 end
 
@@ -56268,51 +59382,48 @@ class RuboCop::Cop::Style::SelectByRange < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:93
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:88
   def between_call?(param0 = T.unsafe(nil), param1); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:79
   def creates_hash?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:88
-  def env_const?(param0 = T.unsafe(nil)); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:108
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:102
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:97
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:54
   def range_check?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:98
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:93
   def range_cover_call?(param0 = T.unsafe(nil), param1); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:155
   def calls_lvar_in_range_check?(node, block_arg_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:144
   def extract_send_node(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:173
   def find_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:159
   def negated?(range_check_send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:117
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:112
   def receiver_allowed?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:131
   def register_offense(node, block_node, range_literal, replacement); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:118
   def replacement(range_check_send_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_range.rb:163
   def unwrap_negation(node); end
 end
 
@@ -56376,19 +59487,16 @@ class RuboCop::Cop::Style::SelectByRegexp < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:81
   def calls_lvar?(param0 = T.unsafe(nil), param1); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:72
   def creates_hash?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:81
-  def env_const?(param0 = T.unsafe(nil)); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:111
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:101
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:96
   def on_send(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:59
@@ -56396,28 +59504,28 @@ class RuboCop::Cop::Style::SelectByRegexp < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:144
   def extract_send_node(block_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:172
   def find_regexp(node, block); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:191
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:186
   def match_predicate_without_receiver?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:155
   def negated?(regexp_method_send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:115
   def receiver_allowed?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:137
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:132
   def register_offense(node, block_node, regexp, replacement); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:126
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:121
   def replacement(regexp_method_send_node, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/style/select_by_regexp.rb:162
   def unwrap_negation(node); end
 end
 
@@ -56450,42 +59558,34 @@ RuboCop::Cop::Style::SelectByRegexp::SELECT_METHODS = T.let(T.unsafe(nil), Array
 class RuboCop::Cop::Style::SelfAssignment < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:33
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:29
   def on_cvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:29
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:25
   def on_ivasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:25
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:21
   def on_lvasgn(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:88
-  def apply_autocorrect(corrector, node, rhs, operator, new_rhs); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:81
+  def apply_autocorrect(corrector, node, operator, new_rhs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:71
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:84
-  def autocorrect_boolean_node(corrector, node, rhs); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:80
-  def autocorrect_send_node(corrector, node, rhs); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:39
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:35
   def check(node, var_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:61
   def check_boolean_node(node, rhs, var_name, var_type); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:49
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:50
   def check_send_node(node, rhs, var_name, var_type); end
 
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:21
-    def autocorrect_incompatible_with; end
-  end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:45
+  def unparenthesized(node); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/self_assignment.rb:18
@@ -56554,25 +59654,28 @@ class RuboCop::Cop::Style::Semicolon < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:116
   def exist_semicolon_before_right_string_interpolation_brace?(tokens); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:175
   def expressions_per_line(exprs); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:178
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:189
   def find_node(nodes, token_before_semicolon); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:170
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:181
   def find_semicolon_positions(line); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:157
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:154
   def heredoc_opened_before_semicolon?(semicolon_range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:165
+  def parenthesize_arguments(corrector, hash_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:195
   def range_nodes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:124
   def register_semicolon(line, column, after_expression, token_before_semicolon = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:146
   def replace_semicolon_with_line_break(corrector, range); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:87
@@ -56581,7 +59684,10 @@ class RuboCop::Cop::Style::Semicolon < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:82
   def tokens_for_lines; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:161
+  def value_omission_hash(token_before_semicolon); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/semicolon.rb:203
   def value_omission_pair_nodes; end
 
   class << self
@@ -56671,22 +59777,30 @@ RuboCop::Cop::Style::Send::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 class RuboCop::Cop::Style::SendWithLiteralMethodName < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:90
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:72
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:95
   def allow_send?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:99
   def offense_range(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:108
   def removal_argument_range(first_argument, second_argument); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:103
+  def valid_method_name?(method_name); end
+
+  class << self
+    # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:67
+    def autocorrect_incompatible_with; end
+  end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/send_with_literal_method_name.rb:60
@@ -56897,8 +60011,14 @@ class RuboCop::Cop::Style::SingleArgumentDig < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_argument_dig.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_argument_dig.rb:70
+  def correct_access(corrector, node, argument); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_argument_dig.rb:65
   def ignore_dig_chain?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_argument_dig.rb:83
+  def unsafe_opening?(range); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/single_argument_dig.rb:40
@@ -56945,7 +60065,7 @@ class RuboCop::Cop::Style::SingleLineBlockParams < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:107
   def args_match?(method_name, args); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:69
@@ -56957,19 +60077,19 @@ class RuboCop::Cop::Style::SingleLineBlockParams < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:79
   def eligible_arguments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:83
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:85
   def eligible_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:97
   def method_name(method); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:91
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:93
   def method_names; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:87
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:89
   def methods; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_block_params.rb:101
   def target_args(method_name); end
 end
 
@@ -57005,31 +60125,48 @@ RuboCop::Cop::Style::SingleLineBlockParams::MSG = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:33
 class RuboCop::Cop::Style::SingleLineDoEndBlock < ::RuboCop::Cop::Base
+  include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::LineLengthHelp
   include ::RuboCop::Cop::CheckSingleLineSuitability
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:40
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:39
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:55
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:58
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:54
   def on_numblock(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:79
+  def break_block_body(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:63
+  def code_after_end?(end_keyword); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:108
   def do_line(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:84
+  # Returns the heredoc opened before the `do` on the block's line whose body extends
+  # the furthest down. It can be opened outside the block, such as in a preceding argument.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:92
+  def heredoc_opened_before_do(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:102
+  def heredoc_opened_on_line_before?(str_node, line, pos); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:69
+  def move_body_after_heredoc(corrector, node, heredoc); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:59
   def single_line_blocks_preferred?; end
 
-  # Returns the heredoc opened on the block's line whose body extends the
-  # furthest down, whether it is the block body itself or nested within it.
-  #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:65
-  def trailing_heredoc(node_body); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:117
+  def trailing_heredoc(root); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_do_end_block.rb:37
@@ -57068,54 +60205,75 @@ RuboCop::Cop::Style::SingleLineDoEndBlock::MSG = T.let(T.unsafe(nil), String)
 # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:36
 class RuboCop::Cop::Style::SingleLineMethods < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::Alignment
+  include ::RuboCop::Cop::EndlessMethodBodyHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:44
   def on_def(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:50
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:51
   def on_defs(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:65
   def allow_empty?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:54
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:55
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:133
   def break_line_before(corrector, node, range, indent_steps: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:90
-  def correct_to_endless(corrector, node); end
+  # `def foo; bar; end && baz` would become `def foo() = bar && baz`. The same goes for a def
+  # that ends an operand, as in `a && def foo; bar; end || baz`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:81
+  def captures_following_code?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:66
-  def correct_to_endless?(body_node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:76
-  def correct_to_multiline(corrector, node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:141
-  def disallow_endless_method_style?; end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:106
-  def each_part(body); end
+  # The body gets parenthesized when it becomes endless, so it is no longer a command.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:105
+  def command_body_outside_statement?(body); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:123
+  def correct_to_endless(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:69
+  def correct_to_endless?(body_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:109
+  def correct_to_multiline(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:182
+  def disallow_endless_method_style?; end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:140
+  def each_part(body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:175
+  def endless_arguments(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:90
+  def extends_endless_body?(parent, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:157
   def method_body_source(method_body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:150
   def move_comment(node, corrector); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:134
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:168
   def require_parentheses?(method_body); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:99
+  def unsupported_endless_method_body?(body_node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:40
+# pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:41
 RuboCop::Cop::Style::SingleLineMethods::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:41
+# pkg:gem/rubocop#lib/rubocop/cop/style/single_line_methods.rb:42
 RuboCop::Cop::Style::SingleLineMethods::NOT_SUPPORTED_ENDLESS_METHOD_BODY_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks that arrays are not sliced with the redundant `ary[0..-1]`, replacing it with `ary`,
@@ -57266,13 +60424,13 @@ class RuboCop::Cop::Style::SoleNestedConditional < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:215
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:221
   def add_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:200
   def add_parentheses_if_needed(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:262
   def allow_modifier?; end
 
   # Merging the conditionals intentionally produces a different AST, so
@@ -57286,7 +60444,7 @@ class RuboCop::Cop::Style::SoleNestedConditional < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:101
   def assigned_variables(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:223
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:229
   def assignment_in_and?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:118
@@ -57295,16 +60453,16 @@ class RuboCop::Cop::Style::SoleNestedConditional < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:126
   def autocorrect_outer_condition_basic(corrector, node, if_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:174
   def autocorrect_outer_condition_modify_form(corrector, node, if_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:186
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:192
   def chainable_condition(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:152
   def correct_for_basic_condition_style(corrector, node, if_branch); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:183
   def correct_for_comment(corrector, node, if_branch); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:142
@@ -57319,17 +60477,20 @@ class RuboCop::Cop::Style::SoleNestedConditional < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:77
   def offending_conditional?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:210
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:216
   def parenthesize_method?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:236
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:242
   def parenthesized_and(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:246
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:252
   def parenthesized_and_clause(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:229
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:235
   def parenthesized_method_arguments(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:163
+  def redundant_end_range(outer_end, inner_end); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/sole_nested_conditional.rb:94
   def use_variable_assignment_in_condition?(condition, if_branch); end
@@ -57435,10 +60596,10 @@ class RuboCop::Cop::Style::SpecialGlobalVars < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RequireLibrary
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:180
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:183
   def autocorrect(corrector, node, global_var); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:175
   def message(global_var); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:156
@@ -57449,33 +60610,33 @@ class RuboCop::Cop::Style::SpecialGlobalVars < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:251
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:254
   def add_require_english?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:248
   def english_name_replacement(preferred_name, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:197
   def format_english_message(global_var); end
 
   # For now, we assume that lists are 2 items or less. Easy grammar!
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:216
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:219
   def format_list(items); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:205
   def format_message(english, regular, global); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:239
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:242
   def matching_styles(global); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:231
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:234
   def preferred_names(global); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:220
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:223
   def replacement(node, global_var); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:255
+  # pkg:gem/rubocop#lib/rubocop/cop/style/special_global_vars.rb:258
   def should_require_english?(global_var); end
 end
 
@@ -57535,25 +60696,37 @@ class RuboCop::Cop::Style::StabbyLambdaParentheses < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:56
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:59
+  def arguments_require_parentheses?(arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:67
+  def comment_inside_parentheses?(arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:72
+  def leading_padding(arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:84
   def message(_node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:48
   def missing_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:88
   def missing_parentheses_corrector(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:101
   def parentheses?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:52
   def redundant_parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:97
   def stabby_lambda_with_args?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:64
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:78
+  def trailing_padding(arguments); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/stabby_lambda_parentheses.rb:92
   def unwanted_parentheses_corrector(corrector, node); end
 end
 
@@ -57743,6 +60916,10 @@ RuboCop::Cop::Style::StringChars::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 # lines, this cop does not register an offense; instead,
 # `Style/LineEndConcatenation` will pick up the offense if enabled.
 #
+# This cop does not register an offense for concatenation with a heredoc
+# either, because interpolating the heredoc into a string literal would not
+# make the code easier to read.
+#
 # Two modes are supported:
 # 1. `aggressive` style checks and corrects all occurrences of `+` where
 # either the left or right side of `+` is a string literal.
@@ -57769,6 +60946,11 @@ RuboCop::Cop::Style::StringChars::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 #   name = 'First' +
 #     'Last'
 #
+#   # accepted, concatenation with a heredoc
+#   'Hello' + <<~TEXT
+#     world
+#   TEXT
+#
 # @example Mode: conservative
 #   # bad
 #   'Hello' + user.name
@@ -57778,71 +60960,80 @@ RuboCop::Cop::Style::StringChars::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 #   user.name + '!!'
 #   Pathname.new('/') + 'test'
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:53
+# pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:62
 class RuboCop::Cop::Style::StringConcatenation < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:76
   def on_new_investigation; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:71
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:80
   def on_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:69
   def string_concatenation?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:169
   def adjust_str(part); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:162
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:182
   def adjust_str_literal(part); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:114
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:129
   def collect_parts(node, parts = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:139
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:148
   def corrected_ancestor?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:185
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:211
   def double_quoted?(str_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:106
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:203
+  def file_keyword?(str_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:117
   def find_topmost_plus_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:197
   def handle_quotes(parts); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:125
   def heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:165
+  def interpolation_formed?(preceding, part); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:158
+  def join_parts(parts); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:107
   def line_end_concatenation?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:215
   def mode; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:125
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:140
   def plus_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:84
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:95
   def register_offense(topmost_plus_node, parts); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:143
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:152
   def replacement(parts); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:181
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:207
   def single_quoted?(str_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:129
+  # pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:144
   def uncorrectable?(part); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:56
+# pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:65
 RuboCop::Cop::Style::StringConcatenation::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:57
+# pkg:gem/rubocop#lib/rubocop/cop/style/string_concatenation.rb:66
 RuboCop::Cop::Style::StringConcatenation::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Checks for the use of strings as keys in hashes. The use of
@@ -58108,33 +61299,74 @@ class RuboCop::Cop::Style::StructInheritance < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:44
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:53
   def on_class(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:59
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:69
   def struct_constructor?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:105
+  def block_content_follows?(opening_range, block); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:145
+  def conditional_statement?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:85
   def correct_parent(parent, corrector); end
 
   # Constants, including nested classes and modules, are scoped to the class when they
   # are defined in a class body, but leak into the enclosing namespace once moved into a
   # `Struct.new` block, so such a class cannot be rewritten as an assignment.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:79
   def defines_constants?(class_body); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:87
-  def range_for_empty_class_body(class_node, struct_new); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:122
+  def end_line_kept?(class_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:128
+  def left_operand?(class_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:159
+  def parenthesize_arguments(corrector, struct_new); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:171
+  def parenthesize_left_operand(corrector, class_node, keyword_range); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:111
+  def range_for_empty_class_body(struct_new); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:98
+  def replace_opening_brace_with_do(corrector, block); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:137
+  def statement?(class_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:151
+  def statement_child(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:167
   def unparenthesized_struct_new?(parent); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:99
-  def wrap_unparenthesized_call_with_do(corrector, parent); end
+  class << self
+    # When the closing parenthesis of `Struct.new` is on its own line, omitting the
+    # parentheses in the same pass leaves a line break before the appended `do`.
+    #
+    # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:49
+    def autocorrect_incompatible_with; end
+  end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:44
+RuboCop::Cop::Style::StructInheritance::ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:45
+RuboCop::Cop::Style::StructInheritance::BODY_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:43
+RuboCop::Cop::Style::StructInheritance::LEFT_OPERAND_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/struct_inheritance.rb:41
 RuboCop::Cop::Style::StructInheritance::MSG = T.let(T.unsafe(nil), String)
@@ -58211,43 +61443,43 @@ class RuboCop::Cop::Style::SuperArguments < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:127
   def argument_list_size_differs?(def_args, super_args, super_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:107
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:110
   def arguments_identical?(def_node, super_node, def_args, super_args); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:179
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:182
   def block_arg_same?(def_node, super_node, def_arg, super_arg); end
 
   # Reassigning the block argument will still pass along the original block to super
   # https://bugs.ruby-lang.org/issues/20505
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:193
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:196
   def block_reassigned?(def_node, block_arg_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:133
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:136
   def block_sends_to_super?(super_node, parent_node = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:95
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:98
   def find_def_node(super_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:207
   def forward_arg_same?(def_arg, super_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:162
   def keyword_arg_same?(def_arg, super_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:172
   def keyword_rest_arg_same?(def_arg, super_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:142
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:145
   def positional_arg_same?(def_arg, super_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:152
   def positional_rest_arg_same?(def_arg, super_arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/style/super_arguments.rb:211
   def preprocess_super_args(super_args); end
 end
 
@@ -58300,58 +61532,54 @@ RuboCop::Cop::Style::SuperWithArgsParentheses::MSG = T.let(T.unsafe(nil), String
 #
 # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:21
 class RuboCop::Cop::Style::SwapValues < ::RuboCop::Cop::Base
-  include ::RuboCop::Cop::RangeHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:30
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:29
   def on_asgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:44
   def on_casgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:44
   def on_cvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:44
   def on_gvasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:44
   def on_ivasgn(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:43
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:44
   def on_lvasgn(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:47
-  def allowed_assignment?(node); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:57
+  def contains_comment_or_heredoc?(range); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:93
-  def correction_range(tmp_assign, y_assign); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:84
   def lhs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:69
   def message(x_assign, y_assign); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:75
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:78
   def replacement(x_assign); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:92
   def rhs(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:60
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:63
   def simple_assignment?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:48
   def swapping_values?(tmp_assign, x_assign, y_assign); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:25
+# pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:24
 RuboCop::Cop::Style::SwapValues::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:28
+# pkg:gem/rubocop#lib/rubocop/cop/style/swap_values.rb:27
 RuboCop::Cop::Style::SwapValues::SIMPLE_ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Set)
 
 # Checks for array literals made up of symbols that are not
@@ -58412,10 +61640,10 @@ class RuboCop::Cop::Style::SymbolArray < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_array.rb:92
   def invalid_percent_array_contents?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_array.rb:119
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_array.rb:117
   def symbol_without_quote?(string); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_array.rb:111
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_array.rb:109
   def to_symbol_literal(string); end
 
   class << self
@@ -58603,82 +61831,89 @@ class RuboCop::Cop::Style::SymbolProc < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::AllowedMethods
   include ::RuboCop::Cop::AllowedPattern
+  include ::RuboCop::Cop::PatternMatchingHelp
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:190
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:194
   def destructuring_block_argument?(argument_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:171
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:173
   def on_block(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:192
   def on_itblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:187
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:191
   def on_numblock(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:152
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:154
   def proc_node?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:158
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:160
   def symbol_proc?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:157
   def symbol_proc_receiver?(param0 = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:275
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:293
   def allow_comments?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:271
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:289
   def allow_if_method_has_argument?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:205
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:209
   def allowed_method_name?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:218
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:236
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:248
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:266
   def autocorrect_lambda_block(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:239
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:257
   def autocorrect_with_args(corrector, node, args, method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:226
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:244
   def autocorrect_without_args(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:261
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:279
   def begin_pos_for_replacement(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:256
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:274
   def block_range_with_space(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:209
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:226
+  def message(node, method_name, block_method_name); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:213
   def register_offense(node, method_name, block_method_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:201
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:205
   def unsafe_array_usage?(node); end
 
   # See: https://github.com/rubocop/rubocop/issues/10864
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:197
+  # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:201
   def unsafe_hash_usage?(node); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:166
+    # pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:168
     def autocorrect_incompatible_with; end
   end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:149
+# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:151
 RuboCop::Cop::Style::SymbolProc::LAMBDA_OR_PROC = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:147
+# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:148
 RuboCop::Cop::Style::SymbolProc::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:148
+# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:149
+RuboCop::Cop::Style::SymbolProc::MSG_LAMBDA_LITERAL = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/symbol_proc.rb:150
 RuboCop::Cop::Style::SymbolProc::SUPER_TYPES = T.let(T.unsafe(nil), Array)
 
 # Checks for manual counting patterns that can be replaced by `Enumerable#tally`.
@@ -58767,36 +62002,36 @@ RuboCop::Cop::Style::TallyMethod::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Corrector to correct conditional assignment in ternary conditions.
 #
-# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:525
+# pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:529
 class RuboCop::Cop::Style::TernaryCorrector
   extend ::RuboCop::Cop::Style::ConditionalAssignmentHelper
   extend ::RuboCop::Cop::Style::ConditionalCorrectorHelper
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:530
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:534
     def correct(corrector, node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:534
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:538
     def move_assignment_inside_condition(corrector, node); end
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:548
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:552
     def correction(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:561
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:565
     def element_assignment?(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:565
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:569
     def extract_branches(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:578
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:582
     def move_branch_inside_condition(corrector, branch, assignment); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:573
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:577
     def remove_parentheses(corrector, node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:552
+    # pkg:gem/rubocop#lib/rubocop/cop/style/conditional_assignment.rb:556
     def ternary(node); end
   end
 end
@@ -58858,96 +62093,110 @@ class RuboCop::Cop::Style::TernaryParentheses < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::ConfigurableEnforcedStyle
   include ::RuboCop::Cop::RangeHelp
   include ::RuboCop::Cop::SurroundingSpace
+  include ::RuboCop::Cop::ReparsedEquivalence
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:202
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:204
   def method_name(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:70
   def on_if(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:100
+  # Whatever binds looser than the ternary operator (`n += 1`, `a rescue b`,
+  # a nested ternary, `yield a`, several statements, ...) changes
+  # meaning without the parentheses, so their removal is verified by
+  # reparsing.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:227
+  def apply_reparse_correction(corrector, condition); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:101
   def autocorrect(corrector, node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:194
   def below_ternary_precedence?(child); end
 
   # If the condition is parenthesized we recurse and check for any
   # complex expressions within it.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:135
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:137
   def complex_condition?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:89
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:90
   def condition_as_parenthesized_one_line_pattern_matching?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:207
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:209
   def correct_parenthesized(corrector, condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:221
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:243
   def correct_unparenthesized(corrector, condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:155
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:157
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:238
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:260
   def node_args_need_parens?(send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:245
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:267
   def node_with_args?(node); end
 
   # Anything that is not a variable, constant, or method/.method call
   # will be counted as a complex expression.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:147
   def non_complex_expression?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:151
   def non_complex_send?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:113
+  # The removed parentheses are the only expected difference.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:232
+  def normalize_reparsed_ast(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:115
   def offense?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:85
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:86
   def only_closing_parenthesis_is_last_line?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:225
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:247
   def parenthesize_condition_arguments(corrector, send_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:173
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:175
   def parenthesized?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:181
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:183
   def parenthesized_modifier_condition?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:165
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:167
   def require_parentheses?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:169
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:171
   def require_parentheses_when_complex?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:190
   def unparenthesized_method_call?(child); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:177
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:179
   def unsafe_autocorrect?(condition); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:233
+  # pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:255
   def whitespace_after?(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:66
+# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:67
 RuboCop::Cop::Style::TernaryParentheses::MSG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:67
+# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:68
 RuboCop::Cop::Style::TernaryParentheses::MSG_COMPLEX = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:64
+# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:65
 RuboCop::Cop::Style::TernaryParentheses::NON_COMPLEX_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:63
+# pkg:gem/rubocop#lib/rubocop/cop/style/ternary_parentheses.rb:64
 RuboCop::Cop::Style::TernaryParentheses::VARIABLE_TYPES = T.let(T.unsafe(nil), Set)
 
 # Checks for `Time.new` without arguments, which is an implicit way
@@ -59297,16 +62546,11 @@ class RuboCop::Cop::Style::TrailingCommaInArguments < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::TrailingComma
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_comma_in_arguments.rb:156
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_comma_in_arguments.rb:152
   def on_csend(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_comma_in_arguments.rb:149
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_comma_in_arguments.rb:145
   def on_send(node); end
-
-  class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_comma_in_arguments.rb:145
-    def autocorrect_incompatible_with; end
-  end
 end
 
 # Checks for trailing comma in array literals.
@@ -59743,46 +62987,49 @@ class RuboCop::Cop::Style::TrailingUnderscoreVariable < ::RuboCop::Cop::Base
   include ::RuboCop::Cop::SurroundingSpace
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:41
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:42
   def on_masgn(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:93
   def allow_named_underscore_variables; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:123
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:127
   def children_offenses(variables); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:57
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:58
   def find_first_offense(variables); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:66
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:67
   def find_first_possible_offense(variables); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:109
   def main_node_offense(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:145
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:149
   def range_for_parentheses(offense, left); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:88
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:89
   def reverse_index(collection, item); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:80
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:81
   def splat_variable_before?(first_offense, variables); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:97
   def unneeded_ranges(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:131
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:135
   def unused_range(node, mlhs_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:127
+  # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:131
   def unused_variables_only?(offense, variables); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:38
+RuboCop::Cop::Style::TrailingUnderscoreVariable::ARRAY_OPENING = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:39
 RuboCop::Cop::Style::TrailingUnderscoreVariable::DISALLOW = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/trailing_underscore_variable.rb:36
@@ -60527,14 +63774,11 @@ class RuboCop::Cop::Style::YodaCondition < ::RuboCop::Cop::Base
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:152
-  def actual_code_range(node); end
-
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:148
-  def constant_portion?(node); end
-
   # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:141
-  def corrected_code(node); end
+  def autocorrect(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:149
+  def constant_portion?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:113
   def enforce_yoda?; end
@@ -60542,25 +63786,31 @@ class RuboCop::Cop::Style::YodaCondition < ::RuboCop::Cop::Base
   # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:117
   def equality_only?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:176
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:191
   def interpolation?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:137
   def message(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:160
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:153
+  def move_argument_to_front(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:162
+  def move_receiver_to_back(corrector, node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:175
   def non_equality_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:164
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:179
   def noncommutative_operator?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:172
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:187
   def program_name?(name); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:156
-  def reverse_comparison(operator); end
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:169
+  def reverse_comparison(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:168
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:183
   def source_file_path_constant?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_condition.rb:126
@@ -60632,29 +63882,35 @@ RuboCop::Cop::Style::YodaCondition::REVERSE_COMPARISON = T.let(T.unsafe(nil), Ha
 class RuboCop::Cop::Style::YodaExpression < ::RuboCop::Cop::Base
   extend ::RuboCop::Cop::AutoCorrector
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:47
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:50
   def on_new_investigation; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:51
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:54
   def on_send(node); end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:74
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:77
   def constant_portion?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:82
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:91
   def offended_ancestor?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:95
   def offended_nodes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:78
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:81
+  def operand?(node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:87
   def supported_operators; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:70
+  # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:73
   def yoda_expression_constant?(lhs, rhs); end
 end
+
+# pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:46
+RuboCop::Cop::Style::YodaExpression::ARGUMENT_ONLY_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/style/yoda_expression.rb:43
 RuboCop::Cop::Style::YodaExpression::MSG = T.let(T.unsafe(nil), String)
@@ -60932,6 +64188,9 @@ class RuboCop::Cop::Team
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:163
   def autocorrect(processed_source, corrector); end
 
+  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:359
+  def autocorrect_incompatible?(cop_class, other); end
+
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:185
   def be_ready; end
 
@@ -60944,10 +64203,10 @@ class RuboCop::Cop::Team
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:344
   def each_corrector(report); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:396
+  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:401
   def handle_error(error, location, cop); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:388
+  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:393
   def handle_warning(error, location); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:235
@@ -60981,7 +64240,7 @@ class RuboCop::Cop::Team
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:257
   def partition_by_correcting(cops); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:371
+  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:376
   def process_errors(file, errors); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:194
@@ -60999,10 +64258,10 @@ class RuboCop::Cop::Team
   # pkg:gem/rubocop#lib/rubocop/cop/team.rb:300
   def support_target_ruby_version?(cop); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:359
+  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:364
   def suppress_clobbering; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:365
+  # pkg:gem/rubocop#lib/rubocop/cop/team.rb:370
   def validate_config; end
 
   class << self
@@ -61091,10 +64350,10 @@ module RuboCop::Cop::TrailingComma
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:111
   def allowed_multiline_argument?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:186
   def any_heredoc?(items); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:176
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:178
   def autocorrect_range(item); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:150
@@ -61123,10 +64382,10 @@ module RuboCop::Cop::TrailingComma
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:55
   def extra_avoid_comma_info; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:188
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:190
   def heredoc?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:206
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:208
   def heredoc_send?(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/trailing_comma.rb:81
@@ -61282,7 +64541,7 @@ module RuboCop::Cop::Util
   # pkg:gem/rubocop#lib/rubocop/cop/util.rb:22
   def comment_lines?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:204
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:206
   def compatible_external_encoding_for?(src); end
 
   # If converting a string to Ruby string literal source code, must
@@ -61300,16 +64559,16 @@ module RuboCop::Cop::Util
   # pkg:gem/rubocop#lib/rubocop/cop/util.rb:117
   def first_part_of_call_chain(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:208
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:210
   def include_or_equal?(source, target); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:183
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:185
   def indent(node, offset: T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:163
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:165
   def interpret_string_escapes(string); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:167
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:169
   def line(node_or_range); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/util.rb:30
@@ -61324,19 +64583,19 @@ module RuboCop::Cop::Util
   # pkg:gem/rubocop#lib/rubocop/cop/util.rb:34
   def parentheses?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:194
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:196
   def parse_regexp(text); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:175
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:177
   def same_line?(node1, node2); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/util.rb:150
   def to_string_literal(string); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:189
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:191
   def to_supported_styles(enforced_style); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:159
+  # pkg:gem/rubocop#lib/rubocop/cop/util.rb:161
   def trim_string_interpolation_escape_character(str); end
 
   class << self
@@ -61380,13 +64639,13 @@ module RuboCop::Cop::Util
     # pkg:gem/rubocop#lib/rubocop/cop/util.rb:117
     def first_part_of_call_chain(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:183
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:185
     def indent(node, offset: T.unsafe(nil)); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:163
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:165
     def interpret_string_escapes(string); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:167
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:169
     def line(node_or_range); end
 
     # pkg:gem/rubocop#lib/rubocop/cop/util.rb:30
@@ -61401,19 +64660,19 @@ module RuboCop::Cop::Util
     # pkg:gem/rubocop#lib/rubocop/cop/util.rb:34
     def parentheses?(node); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:194
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:196
     def parse_regexp(text); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:175
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:177
     def same_line?(node1, node2); end
 
     # pkg:gem/rubocop#lib/rubocop/cop/util.rb:150
     def to_string_literal(string); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:189
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:191
     def to_supported_styles(enforced_style); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:159
+    # pkg:gem/rubocop#lib/rubocop/cop/util.rb:161
     def trim_string_interpolation_escape_character(str); end
   end
 end
@@ -61598,118 +64857,121 @@ RuboCop::Cop::Utils::FormatString::WIDTH = T.let(T.unsafe(nil), Regexp)
 class RuboCop::Cop::VariableForce < ::RuboCop::Cop::Force
   # Starting point.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:81
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:90
   def investigate(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:90
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:99
   def process_node(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:85
   def variable_table; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:404
   def after_declaring_variable(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:404
   def after_entering_scope(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:404
   def after_leaving_scope(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:404
   def before_declaring_variable(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:404
   def before_entering_scope(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:404
   def before_leaving_scope(arg); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:352
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:365
   def descendant_reference(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:342
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:355
   def each_descendant_reference(loop_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:327
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:340
   def find_variables_in_loop(loop_node); end
 
   # This is called for each scope recursively.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:99
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:108
   def inspect_variables_in_scope(scope_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:207
+  def local_variable_name?(name); end
 
   # Mark last assignments which are referenced in the same loop
   # as referenced by ignoring AST order since they would be referenced
   # in next iteration.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:309
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:322
   def mark_assignments_as_referenced_in_loop(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:132
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:141
   def node_handler_method_name(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:105
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:114
   def process_children(origin_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:240
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:253
   def process_loop(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:184
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:193
   def process_pattern_match_variable(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:166
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:175
   def process_regexp_named_captures(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:260
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:273
   def process_rescue(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:279
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:292
   def process_scope(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:298
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:311
   def process_send(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:148
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:157
   def process_variable_assignment(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:136
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:145
   def process_variable_declaration(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:228
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:241
   def process_variable_multiple_assignment(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:198
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:211
   def process_variable_operator_assignment(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:235
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:248
   def process_variable_referencing(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:271
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:284
   def process_zero_arity_super(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:363
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:376
   def reference_assignments(loop_assignments, loop_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:192
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:201
   def regexp_captured_names(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:374
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:387
   def scanned_node?(node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:378
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:391
   def scanned_nodes; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:113
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:122
   def skip_children!; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:292
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:305
   def twisted_nodes(node); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:35
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:44
 RuboCop::Cop::VariableForce::ARGUMENT_DECLARATION_TYPES = T.let(T.unsafe(nil), Array)
 
 # This class represents each assignment of a variable.
@@ -61802,36 +65064,36 @@ end
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force/assignment.rb:10
 RuboCop::Cop::VariableForce::Assignment::MULTIPLE_LEFT_HAND_SIDE_TYPE = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
 class RuboCop::Cop::VariableForce::AssignmentReference < ::Struct
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:69
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:78
   def assignment?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
   def node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
   def node=(_); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
     def [](*_arg0); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
     def inspect; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
     def keyword_init?; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
     def members; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:68
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:77
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:74
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:83
 RuboCop::Cop::VariableForce::BRANCH_NODES = T.let(T.unsafe(nil), Array)
 
 # Namespace for branch classes for each control structure.
@@ -62247,34 +65509,43 @@ module RuboCop::Cop::VariableForce::Branchable
   def run_exclusively_with?(other); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:42
-RuboCop::Cop::VariableForce::LOGICAL_OPERATOR_ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Array)
+# Ruby assigns a named capture to a local variable only when its name is a valid
+# local variable name, so `(?<Foo>...)` and `(?<if>...)` declare no variable.
+#
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:37
+RuboCop::Cop::VariableForce::LOCAL_VARIABLE_NAME = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:51
+RuboCop::Cop::VariableForce::LOGICAL_OPERATOR_ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:60
 RuboCop::Cop::VariableForce::LOOP_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:45
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:54
 RuboCop::Cop::VariableForce::MULTIPLE_ASSIGNMENT_TYPE = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:117
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:126
 RuboCop::Cop::VariableForce::NODE_HANDLER_METHOD_NAMES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:43
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:52
 RuboCop::Cop::VariableForce::OPERATOR_ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:30
 RuboCop::Cop::VariableForce::PATTERN_MATCH_VARIABLE_TYPE = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:50
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:59
 RuboCop::Cop::VariableForce::POST_CONDITION_LOOP_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:29
 RuboCop::Cop::VariableForce::REGEXP_NAMED_CAPTURE_TYPE = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:53
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
 RuboCop::Cop::VariableForce::RESCUE_TYPE = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:46
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:38
+RuboCop::Cop::VariableForce::RESERVED_WORDS = T.let(T.unsafe(nil), Set)
+
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:55
 RuboCop::Cop::VariableForce::REST_ASSIGNMENT_TYPE = T.let(T.unsafe(nil), Symbol)
 
 # This class represents each reference of a variable.
@@ -62314,10 +65585,10 @@ end
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force/reference.rb:10
 RuboCop::Cop::VariableForce::Reference::VARIABLE_REFERENCE_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:58
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:67
 RuboCop::Cop::VariableForce::SCOPE_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:60
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:69
 RuboCop::Cop::VariableForce::SEND_TYPE = T.let(T.unsafe(nil), Symbol)
 
 # A Scope represents a context of local variable visibility.
@@ -62374,7 +65645,7 @@ end
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force/scope.rb:10
 RuboCop::Cop::VariableForce::Scope::OUTER_SCOPE_CHILD_INDICES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:57
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:66
 RuboCop::Cop::VariableForce::TWISTED_SCOPE_TYPES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:28
@@ -62383,7 +65654,7 @@ RuboCop::Cop::VariableForce::VARIABLE_ASSIGNMENT_TYPE = T.let(T.unsafe(nil), Sym
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:31
 RuboCop::Cop::VariableForce::VARIABLE_ASSIGNMENT_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:48
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:57
 RuboCop::Cop::VariableForce::VARIABLE_REFERENCE_TYPE = T.let(T.unsafe(nil), Symbol)
 
 # A Variable represents existence of a local variable.
@@ -62394,7 +65665,7 @@ class RuboCop::Cop::VariableForce::Variable
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:15
   def initialize(name, declaration_node, scope); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:116
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:129
   def argument?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:31
@@ -62403,10 +65674,10 @@ class RuboCop::Cop::VariableForce::Variable
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:11
   def assignments; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:124
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:137
   def block_argument?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:96
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:109
   def capture_with_block!; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:11
@@ -62415,28 +65686,35 @@ class RuboCop::Cop::VariableForce::Variable
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:13
   def captured_by_block?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:92
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:105
   def covers?(container, node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:11
   def declaration_node; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:132
+  # A branch nested in the main body of `begin` can be cut short by an exception
+  # too. An earlier assignment in it is visible to a reference in the `rescue` or
+  # `ensure` clause, or after a `rescue` that handles the exception.
+  #
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:90
+  def exception_may_reach?(branch, reference_node); end
+
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:145
   def explicit_block_local_variable?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:76
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:77
   def in_modifier_conditional?(assignment, reference_node); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:128
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:141
   def keyword_argument?; end
 
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:39
   def mark_last_as_reassigned!(assignment); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:120
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:133
   def method_argument?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:86
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:99
   def modifier_conditional_of(node); end
 
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:11
@@ -62454,7 +65732,7 @@ class RuboCop::Cop::VariableForce::Variable
   # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:11
   def scope; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:112
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:125
   def should_be_unused?; end
 
   # This is a convenient way to check whether the variable is used
@@ -62466,38 +65744,38 @@ class RuboCop::Cop::VariableForce::Variable
   # This means we cannot track the usage of the variable.
   # So we consider it's used to suppress false positive offenses.
   #
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:108
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:121
   def used?; end
 end
 
 # pkg:gem/rubocop#lib/rubocop/cop/variable_force/variable.rb:9
 RuboCop::Cop::VariableForce::Variable::VARIABLE_DECLARATION_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
 class RuboCop::Cop::VariableForce::VariableReference < ::Struct
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:63
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:72
   def assignment?; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
   def name; end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+  # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
   def name=(_); end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
     def [](*_arg0); end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
     def inspect; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
     def keyword_init?; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
     def members; end
 
-    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:62
+    # pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:71
     def new(*_arg0); end
   end
 end
@@ -62555,7 +65833,7 @@ class RuboCop::Cop::VariableForce::VariableTable
   def mark_variable_as_captured_by_block_if_so(variable); end
 end
 
-# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:55
+# pkg:gem/rubocop#lib/rubocop/cop/variable_force.rb:64
 RuboCop::Cop::VariableForce::ZERO_ARITY_SUPER_TYPE = T.let(T.unsafe(nil), Symbol)
 
 # Help methods for determining node visibility.
@@ -62570,7 +65848,7 @@ module RuboCop::Cop::VisibilityHelp
   # pkg:gem/rubocop#lib/rubocop/cop/mixin/visibility_help.rb:62
   def visibility_inline_on_def?(param0 = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/cop/mixin/visibility_help.rb:67
+  # pkg:gem/rubocop#lib/rubocop/cop/mixin/visibility_help.rb:68
   def visibility_inline_on_method_name?(param0 = T.unsafe(nil), method_name:); end
 
   private
@@ -63270,17 +66548,18 @@ end
 # * `#file_started`
 # * `#file_finished`
 # * `#file_started`
+# * `#file_problems` (only when a cop crashed or warned on the file)
 # * `#file_finished`
 # * `#finished`
 #
-# pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:41
+# pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:42
 class RuboCop::Formatter::BaseFormatter
   # @api public
   #
   # @param output [IO]
   #   `$stdout` or opened file
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:63
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:64
   def initialize(output, options = T.unsafe(nil)); end
 
   # @api public
@@ -63297,8 +66576,31 @@ class RuboCop::Formatter::BaseFormatter
   #
   # @see RuboCop::Cop::Offense
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:104
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:126
   def file_finished(file, offenses); end
+
+  # @api public
+  #
+  # Invoked before `#file_finished` for a file that a cop crashed on or
+  # raised a warning for, or whose corrections went into an infinite loop.
+  # Optional: a formatter implementing the API by duck typing is skipped
+  # when it doesn't define it.
+  #
+  # @param file [String]
+  #   the file path
+  #
+  # @param errors [Array(String)]
+  #   the error messages as they're printed, without colors. A cop that
+  #   crashes on every node of a kind has a message for each, naming the
+  #   line and column.
+  #
+  # @param warnings [Array(String)]
+  #   the warning messages, in the same form
+  #
+  # @return [void]
+  #
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:111
+  def file_problems(file, errors, warnings); end
 
   # @api public
   #
@@ -63312,7 +66614,7 @@ class RuboCop::Formatter::BaseFormatter
   #
   # @return [void]
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:89
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:90
   def file_started(file, options); end
 
   # @api public
@@ -63326,7 +66628,7 @@ class RuboCop::Formatter::BaseFormatter
   #
   # @return [void]
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:116
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:138
   def finished(inspected_files); end
 
   # @api public
@@ -63335,7 +66637,7 @@ class RuboCop::Formatter::BaseFormatter
   #
   # @return [Hash]
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:57
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:58
   def options; end
 
   # @api public
@@ -63347,7 +66649,7 @@ class RuboCop::Formatter::BaseFormatter
   #
   # @see #initialize
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:50
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:51
   def output; end
 
   # @api public
@@ -63359,7 +66661,7 @@ class RuboCop::Formatter::BaseFormatter
   #
   # @return [void]
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:76
+  # pkg:gem/rubocop#lib/rubocop/formatter/base_formatter.rb:77
   def started(target_files); end
 end
 
@@ -63600,14 +66902,17 @@ class RuboCop::Formatter::FormatterSet < ::Array
   # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:41
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:57
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:61
   def add_formatter(formatter_type, output_path = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:69
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:73
   def close_output_files; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:52
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:56
   def file_finished(file, offenses); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:52
+  def file_problems(file, errors, warnings); end
 
   # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:46
   def file_started(file, options); end
@@ -63620,13 +66925,13 @@ class RuboCop::Formatter::FormatterSet < ::Array
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:88
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:92
   def builtin_formatter_class(specified_key); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:106
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:110
   def custom_formatter_class(specified_class_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:77
+  # pkg:gem/rubocop#lib/rubocop/formatter/formatter_set.rb:81
   def formatter_class(formatter_type); end
 end
 
@@ -63932,28 +67237,52 @@ class RuboCop::Formatter::JSONFormatter < ::RuboCop::Formatter::BaseFormatter
   # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:13
   def initialize(output, options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:22
-  def file_finished(file, offenses); end
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:110
+  def correction_for(offense); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:114
+  def edits_for(offense); end
 
   # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:27
+  def file_finished(file, offenses); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:23
+  def file_problems(file, errors, warnings); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:36
   def finished(inspected_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:42
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:130
+  def hash_for_edit_range(range); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:52
   def hash_for_file(file, offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:69
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:139
   def hash_for_location(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:49
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:85
   def hash_for_offense(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:32
+  # A cop that crashes fails once per node it visits, so messages that
+  # differ only in their line and column are listed once, at the first place
+  # they happened. They name the file the way its entry does. The keys are
+  # absent when there's nothing to report, which keeps them additive for
+  # existing consumers.
+  #
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:64
+  def hash_for_problems(file, errors, warnings); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:42
   def metadata_hash; end
 
   # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:11
   def output_hash; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:18
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:78
+  def problem_counts(files); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/json_formatter.rb:19
   def started(target_files); end
 end
 
@@ -63975,67 +67304,70 @@ class RuboCop::Formatter::JUnitFormatter < ::RuboCop::Formatter::BaseFormatter
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:123
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:130
   def add_failure_to(testcase, offenses, cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:92
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:93
   def add_testcase_element_to_testsuite_element(file, target_offenses, cop); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:111
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:118
   def classname_attribute_value(file); end
 
   # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:76
   def cops_for(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:88
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:111
+  def mobilized_cop_badge?(badge, config); end
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:89
   def offenses_for_cop(all_offenses, cop); end
 
   # Filtering by badge keeps lazy-loaded cops unloaded; `Registry#enabled` then loads only
   # the enabled cops, the same set the runner mobilizes.
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:103
-  def registry; end
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:104
+  def registry_for(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:84
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:85
   def relevant_for_output?(options, target_offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:118
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:125
   def reset_count; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:135
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:142
   def xml_escape(string); end
 end
 
 # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:16
 RuboCop::Formatter::JUnitFormatter::ESCAPE_MAP = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:149
+# pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:156
 class RuboCop::Formatter::JUnitFormatter::FailureElement
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:152
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:159
   def initialize(type:, message:, text:); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:150
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:157
   def message; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:150
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:157
   def text; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:150
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:157
   def type; end
 end
 
-# pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:139
+# pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:146
 class RuboCop::Formatter::JUnitFormatter::TestCaseElement
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:142
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:149
   def initialize(classname:, name:); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:140
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:147
   def classname; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:140
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:147
   def failures; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:140
+  # pkg:gem/rubocop#lib/rubocop/formatter/junit_formatter.rb:147
   def name; end
 end
 
@@ -64097,28 +67429,30 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:16
 class RuboCop::Formatter::OffenseCountFormatter < ::RuboCop::Formatter::BaseFormatter
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:80
+  include ::RuboCop::Formatter::TextUtil
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:82
   def cop_information(cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:42
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:44
   def file_finished(_file, offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:51
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:53
   def finished(_inspected_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:17
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:19
   def offense_counts; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:72
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:74
   def ordered_offense_counts(offense_counts); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:56
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:58
   def report_summary(offense_counts, offending_files_count); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:19
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:21
   def started(target_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:76
+  # pkg:gem/rubocop#lib/rubocop/formatter/offense_count_formatter.rb:78
   def total_offense_count(offense_counts); end
 end
 
@@ -64128,54 +67462,54 @@ end
 # This is inspired by the Pacman formatter for RSpec by Carlos Rojas.
 # https://github.com/go-labs/rspec_pacman_formatter
 #
-# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:10
+# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:12
 class RuboCop::Formatter::PacmanFormatter < ::RuboCop::Formatter::ClangStyleFormatter
   include ::RuboCop::Formatter::TextUtil
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:20
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:22
   def initialize(output, options = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:51
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:53
   def cols; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:38
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:40
   def file_finished(file, offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:34
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:36
   def file_started(_file, _options); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:44
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:46
   def next_step(offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:65
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:67
   def pacdots(number); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:13
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:15
   def progress_line; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:13
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:15
   def progress_line=(_arg0); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:27
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:29
   def started(target_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:69
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:71
   def step(character); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:58
+  # pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:60
   def update_progress_line; end
 end
 
-# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:15
+# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:17
 RuboCop::Formatter::PacmanFormatter::FALLBACK_TERMINAL_WIDTH = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:16
+# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:18
 RuboCop::Formatter::PacmanFormatter::GHOST = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:18
+# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:20
 RuboCop::Formatter::PacmanFormatter::PACDOT = T.let(T.unsafe(nil), Rainbow::NullPresenter)
 
-# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:17
+# pkg:gem/rubocop#lib/rubocop/formatter/pacman_formatter.rb:19
 RuboCop::Formatter::PacmanFormatter::PACMAN = T.let(T.unsafe(nil), Rainbow::NullPresenter)
 
 # This formatter display dots for files with no offenses and
@@ -64232,7 +67566,7 @@ class RuboCop::Formatter::SARIFFormatter < ::RuboCop::Formatter::BaseFormatter
   # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:36
   def file_started(_file, options); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:46
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:47
   def finished(_inspected_files); end
 
   private
@@ -64240,28 +67574,31 @@ class RuboCop::Formatter::SARIFFormatter < ::RuboCop::Formatter::BaseFormatter
   # `file_started` is not called when a formatter is used directly through
   # the API, so there may be no config to consult.
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:172
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:177
   def config_for(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:166
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:171
   def cop_config(file, offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:159
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:164
   def default_level_for(file, offense, cop_class); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:155
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:160
   def description_for(file, offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:60
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:61
   def driver; end
 
   # GitHub uses these to match an alert across runs. Without them it falls
   # back to the file path, which makes alerts churn whenever a file moves.
+  # Repeats of the same hash within a file get a `:N` suffix, like GitHub's
+  # own fingerprints, so two offenses on one line don't merge into one alert.
+  # The first occurrence keeps the bare hash to match earlier reports.
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:113
-  def fingerprints_for(offense); end
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:117
+  def fingerprints_for(offense, line_hash_counts); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:149
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:154
   def help_for(description, help_uri); end
 
   # The URI is relative to the working directory, which is what consumers
@@ -64269,28 +67606,28 @@ class RuboCop::Formatter::SARIFFormatter < ::RuboCop::Formatter::BaseFormatter
   # have to be declared under `originalUriBaseIds` to mean anything, and
   # every consumer that matters resolves relative paths without it.
   #
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:91
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:92
   def location_for(file, offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:100
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:101
   def region_for(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:52
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:53
   def report; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:70
-  def result_for(file, offense); end
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:71
+  def result_for(file, offense, line_hash_counts); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:131
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:136
   def rule_for(file, offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:124
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:129
   def rule_index_for(file, offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:118
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:123
   def suppression_for(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:176
+  # pkg:gem/rubocop#lib/rubocop/formatter/sarif_formatter.rb:181
   def uri_for(file); end
 end
 
@@ -64438,25 +67775,27 @@ end
 #
 # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:16
 class RuboCop::Formatter::WorstOffendersFormatter < ::RuboCop::Formatter::BaseFormatter
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:24
+  include ::RuboCop::Formatter::TextUtil
+
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:26
   def file_finished(file, offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:31
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:33
   def finished(_inspected_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:17
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:19
   def offense_counts; end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:54
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:56
   def ordered_offense_counts(offense_counts); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:36
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:38
   def report_summary(offense_counts); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:19
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:21
   def started(target_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:58
+  # pkg:gem/rubocop#lib/rubocop/formatter/worst_offenders_formatter.rb:60
   def total_offense_count(offense_counts); end
 end
 
@@ -64937,6 +68276,34 @@ end
 # pkg:gem/rubocop#lib/rubocop/ast_aliases.rb:5
 RuboCop::NodePattern = RuboCop::AST::NodePattern
 
+# Caps how many offenses each cop gets to report.
+#
+# Counted across a whole run rather than per file, since a cop that fires a
+# handful of times in every file is exactly the one worth capping. Offenses
+# have to be offered in a stable order (files in the order they are
+# reported) for the same ones to survive every time.
+# @api private
+#
+# pkg:gem/rubocop#lib/rubocop/offense_limit.rb:11
+class RuboCop::OffenseLimit
+  # pkg:gem/rubocop#lib/rubocop/offense_limit.rb:14
+  def initialize(max); end
+
+  # @return [Hash{String => Integer}] how many offenses each cop had left out,
+  #   sorted by cop name
+  #
+  # pkg:gem/rubocop#lib/rubocop/offense_limit.rb:26
+  def elided_per_cop; end
+
+  # @return [Array<Cop::Offense>] the offenses still within their cop's limit
+  #
+  # pkg:gem/rubocop#lib/rubocop/offense_limit.rb:20
+  def filter(offenses); end
+
+  # pkg:gem/rubocop#lib/rubocop/offense_limit.rb:12
+  def max; end
+end
+
 # pkg:gem/rubocop#lib/rubocop/options.rb:10
 class RuboCop::OptionArgumentError < ::StandardError; end
 
@@ -64953,7 +68320,7 @@ class RuboCop::Options
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:260
+  # pkg:gem/rubocop#lib/rubocop/options.rb:273
   def add_additional_modes(opts); end
 
   # the autocorrect command-line arguments map to the autocorrect @options values like so:
@@ -64963,79 +68330,85 @@ class RuboCop::Options
   #     --safe-auto-correct    -            true          true               -
   # -A, --auto-correct-all     -            true          -                  true
   #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:161
+  # pkg:gem/rubocop#lib/rubocop/options.rb:174
   def add_autocorrection_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:230
+  # pkg:gem/rubocop#lib/rubocop/options.rb:243
   def add_cache_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:86
+  # pkg:gem/rubocop#lib/rubocop/options.rb:93
   def add_check_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:186
+  # pkg:gem/rubocop#lib/rubocop/options.rb:199
   def add_config_generation_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:206
+  # pkg:gem/rubocop#lib/rubocop/options.rb:219
   def add_cop_selection_csv_option(option, opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:273
+  # pkg:gem/rubocop#lib/rubocop/options.rb:289
   def add_general_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:237
+  # pkg:gem/rubocop#lib/rubocop/options.rb:250
   def add_lsp_option(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:243
+  # pkg:gem/rubocop#lib/rubocop/options.rb:256
   def add_mcp_option(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:125
+  # pkg:gem/rubocop#lib/rubocop/options.rb:135
   def add_output_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:286
+  # pkg:gem/rubocop#lib/rubocop/options.rb:302
   def add_profile_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:249
+  # pkg:gem/rubocop#lib/rubocop/options.rb:262
   def add_server_options(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:221
+  # pkg:gem/rubocop#lib/rubocop/options.rb:234
   def add_severity_option(opts); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:66
+  # pkg:gem/rubocop#lib/rubocop/options.rb:73
   def define_options; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:296
+  # pkg:gem/rubocop#lib/rubocop/options.rb:312
   def handle_deprecated_option(old_option, new_option); end
 
   # `--diff` is a dry run of autocorrection, so it turns autocorrection on
   # unless the user already picked a mode with `-a`, `-A` or `-x`.
   #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:58
+  # pkg:gem/rubocop#lib/rubocop/options.rb:65
   def imply_autocorrect_for_diff; end
 
   # Finds the option in `args` starting with -- and converts it to a symbol,
   # e.g. [..., '--autocorrect', ...] to :autocorrect.
   #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:330
+  # pkg:gem/rubocop#lib/rubocop/options.rb:346
   def long_opt_symbol(args); end
 
   # Sets a value in the @options hash, based on the given long option and its
   # value, in addition to calling the block if a block is given.
   #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:319
+  # pkg:gem/rubocop#lib/rubocop/options.rb:335
   def option(opts, *args); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:335
+  # pkg:gem/rubocop#lib/rubocop/options.rb:351
   def plugin_feature(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:301
+  # pkg:gem/rubocop#lib/rubocop/options.rb:317
   def rainbow; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:341
+  # pkg:gem/rubocop#lib/rubocop/options.rb:357
   def require_feature(file); end
+
+  # `--changed lib` hands the path to `--changed` as its optional argument,
+  # so it goes back among the paths to inspect.
+  #
+  # pkg:gem/rubocop#lib/rubocop/options.rb:59
+  def return_path_given_to_changed(args); end
 
   # Creates a section of options in order to separate them visually when
   # using `--help`.
   #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:311
+  # pkg:gem/rubocop#lib/rubocop/options.rb:327
   def section(opts, heading, &_block); end
 end
 
@@ -65051,102 +68424,107 @@ RuboCop::Options::E_STDIN_NO_PATH = T.let(T.unsafe(nil), String)
 # This module contains help texts for command line options.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/options.rb:577
+# pkg:gem/rubocop#lib/rubocop/options.rb:603
 module RuboCop::OptionsHelp; end
 
-# pkg:gem/rubocop#lib/rubocop/options.rb:579
+# pkg:gem/rubocop#lib/rubocop/options.rb:605
 RuboCop::OptionsHelp::FORMATTER_OPTION_LIST = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/rubocop#lib/rubocop/options.rb:578
+# pkg:gem/rubocop#lib/rubocop/options.rb:604
 RuboCop::OptionsHelp::MAX_EXCL = T.let(T.unsafe(nil), String)
 
-# pkg:gem/rubocop#lib/rubocop/options.rb:581
+# pkg:gem/rubocop#lib/rubocop/options.rb:607
 RuboCop::OptionsHelp::TEXT = T.let(T.unsafe(nil), Hash)
 
 # Validates option arguments and the options' compatibility with each other.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/options.rb:359
+# pkg:gem/rubocop#lib/rubocop/options.rb:375
 class RuboCop::OptionsValidator
-  # pkg:gem/rubocop#lib/rubocop/options.rb:397
+  # pkg:gem/rubocop#lib/rubocop/options.rb:413
   def initialize(options); end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:540
+  # pkg:gem/rubocop#lib/rubocop/options.rb:558
   def boolean_or_empty_cache?; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:511
+  # pkg:gem/rubocop#lib/rubocop/options.rb:527
   def disable_parallel_when_invalid_option_combo; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:536
+  # pkg:gem/rubocop#lib/rubocop/options.rb:554
   def except_syntax?; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:544
+  # pkg:gem/rubocop#lib/rubocop/options.rb:562
   def incompatible_options; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:524
+  # pkg:gem/rubocop#lib/rubocop/options.rb:542
   def invalid_arguments_for_parallel; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:531
+  # pkg:gem/rubocop#lib/rubocop/options.rb:549
   def only_includes_redundant_disable?; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:431
+  # OptionParser hands `--changed lib/` the path as the revision, which is a
+  # natural thing to type, so an argument that names an existing path is
+  # taken as one. When it also names a revision there is no telling which
+  # was meant, and git itself refuses such an argument as ambiguous.
+  #
+  # pkg:gem/rubocop#lib/rubocop/options.rb:570
+  def path_given_to_changed?(revision); end
+
+  # pkg:gem/rubocop#lib/rubocop/options.rb:447
   def validate_auto_gen_config; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:497
+  # pkg:gem/rubocop#lib/rubocop/options.rb:513
   def validate_autocorrect; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:567
+  # pkg:gem/rubocop#lib/rubocop/options.rb:593
   def validate_cache_enabled_for_cache_root; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:478
+  # pkg:gem/rubocop#lib/rubocop/options.rb:494
   def validate_changed_and_stdin; end
 
-  # OptionParser hands `--changed lib/` the path as the revision, which is a
-  # natural thing to type, so point at the fix rather than at git's error.
-  #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:550
-  def validate_changed_revision(revision); end
-
-  # pkg:gem/rubocop#lib/rubocop/options.rb:406
+  # pkg:gem/rubocop#lib/rubocop/options.rb:422
   def validate_compatibility; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:401
+  # pkg:gem/rubocop#lib/rubocop/options.rb:417
   def validate_cop_options; end
 
   # `--diff` promises not to write anything, and `--auto-gen-config` exists to
   # write a file.
   #
-  # pkg:gem/rubocop#lib/rubocop/options.rb:472
+  # pkg:gem/rubocop#lib/rubocop/options.rb:488
   def validate_diff; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:452
+  # pkg:gem/rubocop#lib/rubocop/options.rb:468
   def validate_display_only_correctable_and_autocorrect; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:444
+  # pkg:gem/rubocop#lib/rubocop/options.rb:460
   def validate_display_only_failed; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:461
+  # pkg:gem/rubocop#lib/rubocop/options.rb:477
   def validate_display_only_failed_and_display_only_correctable; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:490
+  # pkg:gem/rubocop#lib/rubocop/options.rb:506
   def validate_enable_all_cops_and_disable_all_cops; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:559
+  # pkg:gem/rubocop#lib/rubocop/options.rb:585
   def validate_exclude_limit_option; end
 
-  # pkg:gem/rubocop#lib/rubocop/options.rb:484
+  # pkg:gem/rubocop#lib/rubocop/options.rb:500
   def validate_lsp_and_editor_mode; end
+
+  # pkg:gem/rubocop#lib/rubocop/options.rb:579
+  def validate_max_offenses_per_cop_option; end
 
   class << self
     # Cop name validation must be done later than option parsing, so it's not
     # called from within Options.
     #
-    # pkg:gem/rubocop#lib/rubocop/options.rb:366
+    # pkg:gem/rubocop#lib/rubocop/options.rb:382
     def validate_cop_list(names); end
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/options.rb:383
+    # pkg:gem/rubocop#lib/rubocop/options.rb:399
     def format_message_from(name, cop_names); end
   end
 end
@@ -65353,10 +68731,10 @@ class RuboCop::Plugin::ConfigurationIntegrator
     # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:27
     def create_context(rubocop_config); end
 
-    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:85
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:92
     def fake_out_rubocop_default_configuration(default_config); end
 
-    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:96
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:103
     def load_plugin_rubocop_config(plugin, runner_context); end
 
     # This is how we ensure "first-in wins": plugins can override AllCops settings that are
@@ -65368,20 +68746,42 @@ class RuboCop::Plugin::ConfigurationIntegrator
     # new`) to allow plugins to add to the array, for example Include and
     # Exclude paths and patterns.
     #
-    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:121
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:149
     def merge_all_cop_settings(existing_all_cops, new_all_cops, already_configured_keys); end
 
-    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:71
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:78
     def merge_plugin_config_into_all_cops!(rubocop_config, plugin_config); end
 
-    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:75
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:82
     def merge_plugin_config_into_default_config!(default_config, plugin_config); end
 
-    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:140
+    # `unset_nil: false` keeps `AllCops` keys declared with a nil value by a plugin
+    # (e.g. `TargetRailsVersion: ~` of rubocop-rails); `merge_all_cop_settings` carries
+    # such keys into each subsequent plugin's config, where `unset_nil: true` would
+    # delete them from the combined configuration. Preview is left to be applied when
+    # a project configuration is resolved against the defaults.
+    #
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:72
+    def merge_plugin_config_with_default(plugin_config, plugin_config_path); end
+
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:137
+    def plugin_name(plugin); end
+
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:168
     def resolver; end
 
     # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:37
     def validate_plugins!(plugins, runner_context); end
+
+    # Plugin configuration is loaded without validation, so an obsolete key in a plugin's
+    # defaults used to surface only later, against the user's own file, once the two had
+    # been merged. Report it here, while the path is still the plugin's, and name the
+    # plugin: the file lives inside an installed gem, so the fix is to report it upstream.
+    # It is a warning whatever the rule's severity: a stale plugin is not the user's
+    # mistake and must not stop the run.
+    #
+    # pkg:gem/rubocop#lib/rubocop/plugin/configuration_integrator.rb:127
+    def warn_about_obsolete_config(plugin, config); end
   end
 end
 
@@ -65548,25 +68948,25 @@ class RuboCop::RemoteConfig
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:100
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:103
   def cache_name_from_uri; end
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:83
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:86
   def cache_path; end
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:87
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:90
   def cache_path_exists?; end
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:91
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:94
   def cache_path_expired?; end
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:107
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:110
   def cloned_url; end
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:58
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:61
   def generate_request(uri); end
 
-  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:67
+  # pkg:gem/rubocop#lib/rubocop/remote_config.rb:70
   def handle_response(response, uri, limit, &block); end
 
   # pkg:gem/rubocop#lib/rubocop/remote_config.rb:45
@@ -65581,27 +68981,27 @@ RuboCop::RemoteConfig::CACHE_LIFETIME = T.let(T.unsafe(nil), Integer)
 #
 # pkg:gem/rubocop#lib/rubocop/result_cache.rb:11
 class RuboCop::ResultCache
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:108
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:110
   def initialize(file, team, options, config_store, cache_root_override = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:121
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:123
   def debug?; end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:129
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:131
   def load; end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:106
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:108
   def path; end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:134
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:136
   def save(offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:125
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:127
   def valid?; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:169
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:162
   def any_symlink?(path); end
 
   # We combine team and options into a single "context" checksum to avoid
@@ -65609,27 +69009,30 @@ class RuboCop::ResultCache
   # This context is for anything that's not (1) the RuboCop executable
   # checksum or (2) the inspected file checksum.
   #
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:267
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:280
   def context_checksum(team, options); end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:180
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:189
   def file_checksum(file, config_store); end
 
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:165
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:158
   def symlink_protection_triggered?(path); end
 
   # Every file that fails to checksum shares this sentinel value, so the cache entry
   # must be neither saved nor considered valid, or one file's cached results could be
   # served as another's.
   #
-  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:196
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:205
   def unavailable_checksum; end
 
+  # pkg:gem/rubocop#lib/rubocop/result_cache.rb:173
+  def write_cache_file(offenses); end
+
   class << self
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:98
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:100
     def allow_symlinks_in_cache_location?(config_store); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:88
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:90
     def cache_root(config_store, cache_root_override = T.unsafe(nil)); end
 
     # Remove old files so that the cache doesn't grow too big. When the
@@ -65642,52 +69045,52 @@ class RuboCop::ResultCache
     # pkg:gem/rubocop#lib/rubocop/result_cache.rb:28
     def cleanup(config_store, verbose, cache_root_override = T.unsafe(nil)); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:202
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:211
     def inhibit_cleanup; end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:202
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:211
     def inhibit_cleanup=(_arg0); end
 
     # Return a hash of the options given at invocation, minus the ones that have
     # no effect on which offenses and disabled line ranges are found, and thus
     # don't affect caching.
     #
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:222
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:231
     def relevant_options_digest(options); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:102
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:104
     def reset_config_cache; end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:45
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:47
     def rubocop_required_features; end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:45
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:47
     def rubocop_required_features=(_arg0); end
 
     # The checksum of the RuboCop program running the inspection.
     #
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:205
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:214
     def source_checksum; end
 
     private
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:232
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:245
     def digest(path); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:68
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:70
     def remove_files(files, remove_count); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:55
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:57
     def remove_oldest_files(files, rubocop_cache_dir, verbose); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:51
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:53
     def requires_file_removal?(file_count, config_store); end
 
-    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:243
+    # pkg:gem/rubocop#lib/rubocop/result_cache.rb:256
     def rubocop_extra_features; end
   end
 end
@@ -65709,16 +69112,20 @@ class RuboCop::Runner
   # pkg:gem/rubocop#lib/rubocop/runner.rb:57
   def aborting=(_arg0); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:93
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:103
   def aborting?; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:56
+  # The `--diff` patches, one per file, from the source on disk (or stdin) to
+  # the source once every correction, redundant directive removal included,
+  # has been applied.
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:73
   def diffs; end
 
   # pkg:gem/rubocop#lib/rubocop/runner.rb:56
   def errors; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:70
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:80
   def run(paths); end
 
   # pkg:gem/rubocop#lib/rubocop/runner.rb:56
@@ -65726,166 +69133,190 @@ class RuboCop::Runner
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:317
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:349
   def add_redundant_disables(file, offenses, source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:701
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:783
   def assemble_team(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:120
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:128
   def build_project_index(target_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:142
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:154
   def bundled_gem_files; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:291
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:323
   def cached_result(file, team); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:378
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:432
   def cached_run?; end
 
   # Check whether a run created source identical to a previous run, which
   # means that we definitely have an infinite loop.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:518
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:572
   def check_for_infinite_loop(processed_source, offenses_by_iteration); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:343
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:388
   def check_for_redundant_disables?(source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:611
+  # Keeps the errors and warnings a file causes apart from the rest of the
+  # run's. A parallel worker inspects files in a copy of the runner that is
+  # thrown away, so they have to travel back with the file's offenses.
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:292
+  def collect_problems; end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:672
   def considered_failure?(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:648
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:730
   def default_config(cop_name); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:396
-  def do_inspection_loop(file); end
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:451
+  def do_inspection_loop(file, source = T.unsafe(nil)); end
 
-  # When corrections were written to disk and read back between iterations,
-  # the text-mode write converted LF to CRLF on Windows, and cops like
-  # `Layout/EndOfLine` rely on seeing the source as it would be on disk.
-  # Apply the same conversion to the in-memory source. The final `File.write`
-  # still performs it for the file itself.
-  #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:480
-  def emulate_write_read_cycle(source); end
-
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:363
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:408
   def except_redundant_cop_disable_directive?; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:540
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:594
   def extract_ruby_sources(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:372
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:426
   def file_finished(file, offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:178
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:192
   def file_iterator(files, &block); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:295
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:327
   def file_offense_cache(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:282
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:314
   def file_offenses(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:367
+  # Formatters get the messages without the colors added for the terminal.
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:418
+  def file_problems(file, errors, warnings); end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:412
   def file_started(file); end
 
   # Write the file once, even when the loop was left through an exception
   # (e.g. an infinite correction loop), like the per-iteration writes used
   # to be. Under `--diff` nothing is written at all.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:444
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:507
   def finalize_corrections(file, original_source, corrected_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:109
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:117
   def find_target_files(paths); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:198
-  def finished_report(file, index, offenses); end
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:212
+  def finished_report(file, index, offenses, problems); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:602
+  # Lets a runner that is reused from run to run pick up a different `--only`
+  # or `--except`.
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:632
+  def forget_mobilized_cops; end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:663
   def formatter_set; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:658
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:740
   def get_processed_source(file, prism_result, source: T.unsafe(nil)); end
 
   # Custom ruby extractors may derive their fragments from the file on
   # disk rather than from the passed processed source, so corrections can
   # only be kept in memory when the default extractor is used.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:489
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:543
   def in_memory_corrections_possible?; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:431
+  # `source` is the corrected source to continue from when the corrections
+  # are kept in memory rather than written to the file (`--diff`).
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:487
+  def initial_processed_source(file, source); end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:494
   def inspect_and_correct(processed_source, offenses_by_iteration); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:532
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:586
   def inspect_file(processed_source, team = T.unsafe(nil)); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:159
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:171
   def inspect_files(files); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:468
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:533
   def inspect_iteration(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:493
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:547
   def iterate_until_no_changes(source, offenses_by_iteration); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:268
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:285
   def list_files(paths); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:644
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:726
   def mark_as_safe_by_config?(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:652
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:734
   def minimum_severity_to_fail; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:576
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:636
   def mobilize_cop_badge?(badge, config); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:554
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:608
   def mobilize_team(processed_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:560
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:614
   def mobilized_cop_classes(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:620
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:681
   def offense_displayed?(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:632
+  # Files are reported in order, so which offenses survive the limit does not
+  # depend on how the run was parallelized.
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:701
+  def offense_limit; end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:693
   def offenses_to_report(offenses); end
 
   # The project index is deliberately built from the unfiltered file list:
   # cross-file offenses must not depend on which files happen to have changed.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:101
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:111
   def only_changed(target_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:251
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:268
   def parallel_file_iterator(files, on_start, on_finish, &block); end
 
   # `--auto-gen-config` needs the offenses of every file in one place, and
   # `--diff` collects the diffs in this process, where a worker's copy of
   # them would be lost.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:236
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:253
   def parallel_supported_by_options?; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:272
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:422
+  def plain_messages(problems); end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:304
   def process_file(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:212
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:229
   def process_remaining_report_queue; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:207
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:221
   def process_report_queue_entry(index); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:240
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:257
   def project_index_disables_parallel?; end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:148
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:160
   def project_index_enabled?; end
 
   # The index always covers the whole project, not just the files being
@@ -65894,29 +69325,34 @@ class RuboCop::Runner
   # sharding) would see different offenses than full runs. The project is
   # rooted at the directory of the configuration that enabled the index.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:131
+  # The project's RBS signatures are left out: they declare methods and constants
+  # rather than define them, and may declare only part of a namespace.
+  #
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:142
   def project_index_files(target_files); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:588
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:649
   def qualify_option_cop_names; end
 
   # `--diff` reports what autocorrection would do instead of doing it. With
   # `--stdin` the corrected source is handed back through the options rather
-  # than deferred, so that is where the new source comes from.
+  # than deferred, so that is where the new source comes from. A file can go
+  # through more than one inspection loop, so the diff runs from the source
+  # the first loop started with to the one the last loop ended with.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:455
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:520
   def record_diff(file, original_source, corrected_source); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:355
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:400
   def redundant_cop_disable_directive(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:218
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:235
   def run_in_parallel?(files); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:386
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:440
   def save_in_cache(cache, offenses); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:255
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:272
   def serial_file_iterator(files, on_start, on_finish, &block); end
 
   # A Cop::Team instance is stateful and may change when inspecting.
@@ -65924,17 +69360,20 @@ class RuboCop::Runner
   # otherwise dormant team that can be used for config- and option-
   # level caching in ResultCache.
   #
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:696
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:778
   def standby_team(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:598
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:659
   def style_guide_cops_only?(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:636
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:718
   def supports_safe_autocorrect?(offense); end
 
-  # pkg:gem/rubocop#lib/rubocop/runner.rb:332
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:375
   def team_for_redundant_disables(file, offenses, source); end
+
+  # pkg:gem/rubocop#lib/rubocop/runner.rb:708
+  def warn_about_elided_offenses; end
 
   class << self
     # @return [Array<#call>]
@@ -66123,23 +69562,23 @@ RuboCop::TargetFinder::HIDDEN_PATH_SUBSTRING = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:6
 class RuboCop::TargetRuby
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:290
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:300
   def initialize(config); end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:306
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:316
   def rubocop_version_with_support; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:294
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:304
   def source; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:302
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:312
   def supported?; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:298
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:308
   def version; end
 
   class << self
-    # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:274
+    # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:284
     def supported_versions; end
   end
 end
@@ -66147,17 +69586,17 @@ end
 # The lock file of Bundler may identify the target ruby version.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:221
+# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:229
 class RuboCop::TargetRuby::BundlerLockFile < ::RuboCop::TargetRuby::Source
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:222
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:230
   def name; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:255
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:265
   def bundler_lock_file_path; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:228
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:236
   def find_version; end
 end
 
@@ -66167,14 +69606,14 @@ RuboCop::TargetRuby::DEFAULT_VERSION = T.let(T.unsafe(nil), Float)
 # If all else fails, a default version will be picked.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:262
+# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:272
 class RuboCop::TargetRuby::Default < ::RuboCop::TargetRuby::Source
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:263
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:273
   def name; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:269
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:279
   def find_version; end
 end
 
@@ -66196,22 +69635,25 @@ class RuboCop::TargetRuby::GemspecFile < ::RuboCop::TargetRuby::Source
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:148
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:154
   def find_minimal_known_ruby(right_hand_side); end
 
   # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:90
   def find_version; end
 
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:114
+  def gemspec_candidates(dir); end
+
   # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:100
   def gemspec_filepath; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:144
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:150
   def version_from_array(array); end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:114
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:122
   def version_from_gemspec_file(file); end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:132
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:138
   def version_from_right_hand_side(right_hand_side); end
 end
 
@@ -66222,14 +69664,14 @@ RuboCop::TargetRuby::KNOWN_RUBIES = T.let(T.unsafe(nil), Array)
 # starting with `ruby = "`.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:207
+# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:215
 class RuboCop::TargetRuby::MiseTomlFile < ::RuboCop::TargetRuby::RubyVersionFile
   private
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:210
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:218
   def filename; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:214
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:222
   def pattern; end
 end
 
@@ -66267,27 +69709,27 @@ end
 # The target ruby version may be found in a .ruby-version file.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:162
+# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:168
 class RuboCop::TargetRuby::RubyVersionFile < ::RuboCop::TargetRuby::Source
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:163
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:169
   def name; end
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:169
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:175
   def filename; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:177
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:183
   def find_version; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:173
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:179
   def pattern; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:184
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:192
   def version_file; end
 end
 
-# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:278
+# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:288
 RuboCop::TargetRuby::SOURCES = T.let(T.unsafe(nil), Array)
 
 # A place where information about a target ruby version is found.
@@ -66312,14 +69754,14 @@ end
 # starting with `ruby`.
 # @api private
 #
-# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:192
+# pkg:gem/rubocop#lib/rubocop/target_ruby.rb:200
 class RuboCop::TargetRuby::ToolVersionsFile < ::RuboCop::TargetRuby::RubyVersionFile
   private
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:195
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:203
   def filename; end
 
-  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:199
+  # pkg:gem/rubocop#lib/rubocop/target_ruby.rb:207
   def pattern; end
 end
 
@@ -66344,14 +69786,15 @@ class RuboCop::TodoAudit
 
   private
 
-  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:107
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:153
   def absolute(path); end
 
   # A copy of the configuration with the todo exclusions removed for the
   # audited cops, so their offenses in the listed files become visible.
+  # Memoized per underlying `Config` so cop lookups stay warm across files.
   #
-  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:89
-  def audit_config(config, entries); end
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:130
+  def audit_config(config); end
 
   # Only registered cops with an `Exclude` list can be audited - for an
   # unknown cop (e.g. from an extension that is not loaded in this run)
@@ -66360,18 +69803,43 @@ class RuboCop::TodoAudit
   # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:55
   def auditable_cop?(cop_name, cop_config); end
 
-  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:74
-  def inspect_file(file, entries); end
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:135
+  def build_audit_config(config); end
 
-  # Inspects every file the todo entries mention, with the todo exclusions
-  # subtracted from the configuration, and returns the names of the cops
-  # that still report offenses, keyed by absolute file path.
-  #
-  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:65
-  def offending_cops_without_todo(entries); end
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:73
+  def expand_path(path); end
 
   # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:102
+  def inspect_file(file); end
+
+  # An entry is needed when any expanded path still reports an offense for
+  # its cop. Stop at the first hit so live glob entries skip most matches.
+  #
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:64
+  def needed?(entry); end
+
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:68
+  def offending_cops(file); end
+
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:94
+  def scan_root(path); end
+
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:148
   def subtract_excludes(cop_config, cop_entries); end
+
+  # Scan from the longest glob-free prefix of the entry as written, so a
+  # glob in any directory segment (e.g. `**/models/*.rb`) is covered.
+  # Only the entry's own segments are inspected; metacharacters in the
+  # todo file's parent directories never move the scan root.
+  #
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:87
+  def target_files(path); end
+
+  # Registry limited to cops named in the todo, so each file only pays for
+  # the audits that can keep an entry.
+  #
+  # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:120
+  def todo_cops; end
 
   # pkg:gem/rubocop#lib/rubocop/todo_audit.rb:41
   def todo_exclude_entries; end
@@ -66537,8 +70005,39 @@ RuboCop::UnifiedDiff::NO_NEWLINE_MARKER = T.let(T.unsafe(nil), String)
 # pkg:gem/rubocop#lib/rubocop/util.rb:5
 module RuboCop::Util
   class << self
+    # The source as it reads back after `File.write`, which in text mode turns
+    # each LF into CRLF on Windows. Cops like `Layout/EndOfLine` have to see
+    # corrected code that way between correction passes, and so does anything
+    # that compares it with what a write leaves on disk. The final `File.write`
+    # still performs the conversion for the file itself.
+    #
+    # pkg:gem/rubocop#lib/rubocop/util.rb:21
+    def emulate_write_read_cycle(source); end
+
+    # Replaces the contents of `path` without a window in which the file is truncated
+    # but not yet rewritten, so that an interrupted run or a full disk cannot lose
+    # the original: the new contents are written next to the file and renamed over it,
+    # like `ResultCache#save`. `File.write` is used for the temporary file so text-mode
+    # semantics (the CRLF conversion on Windows) stay identical to a direct write.
+    # Where the temporary file cannot be created or renamed for lack of permission,
+    # a direct write is used as before.
+    #
+    # pkg:gem/rubocop#lib/rubocop/util.rb:34
+    def replace_file_contents(path, contents); end
+
     # pkg:gem/rubocop#lib/rubocop/util.rb:6
     def silence_warnings; end
+
+    private
+
+    # pkg:gem/rubocop#lib/rubocop/util.rb:55
+    def replace_via_temporary_file(path, temp_path, contents); end
+
+    # Space errors such as `ENOSPC` must propagate: a direct write would then
+    # truncate the file and fail, which is exactly the loss being avoided.
+    #
+    # pkg:gem/rubocop#lib/rubocop/util.rb:77
+    def write_temporary_file(temp_path, contents); end
   end
 end
 
@@ -66552,17 +70051,17 @@ module RuboCop::Version
   class << self
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:121
+    # pkg:gem/rubocop#lib/rubocop/version.rb:131
     def config_for_pwd(env); end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:151
+    # pkg:gem/rubocop#lib/rubocop/version.rb:161
     def document_version; end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:75
+    # pkg:gem/rubocop#lib/rubocop/version.rb:85
     def extension_versions(env); end
 
     # Returns feature version in one of two ways:
@@ -66572,8 +70071,15 @@ module RuboCop::Version
     #
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:135
+    # pkg:gem/rubocop#lib/rubocop/version.rb:145
     def feature_version(feature); end
+
+    # The default parser engine depends on the target Ruby version and on the
+    # version of Prism, so the one that is used is asked from RuboCop AST.
+    # @api private
+    #
+    # pkg:gem/rubocop#lib/rubocop/version.rb:77
+    def parser_engine(configured, target_ruby_version); end
 
     # @api private
     #
@@ -66582,22 +70088,22 @@ module RuboCop::Version
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:161
+    # pkg:gem/rubocop#lib/rubocop/version.rb:171
     def rubydex_enabled?(env); end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:156
+    # pkg:gem/rubocop#lib/rubocop/version.rb:166
     def rubydex_indicator(env); end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:172
+    # pkg:gem/rubocop#lib/rubocop/version.rb:182
     def server_mode; end
 
     # @api private
     #
-    # pkg:gem/rubocop#lib/rubocop/version.rb:112
+    # pkg:gem/rubocop#lib/rubocop/version.rb:122
     def target_ruby_version(env); end
 
     # @api private

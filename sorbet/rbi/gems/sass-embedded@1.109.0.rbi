@@ -373,7 +373,7 @@ class Sass::Compiler::Connection
   # pkg:gem/sass-embedded#lib/sass/compiler/connection.rb:35
   def listen(dispatcher); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/connection.rb:78
+  # pkg:gem/sass-embedded#lib/sass/compiler/connection.rb:96
   def write(id, proto); end
 end
 
@@ -437,57 +437,57 @@ class Sass::Compiler::Session
   # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:16
   def backtrace=(_arg0); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:155
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:165
   def canonicalize_request(message); end
 
   # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:23
   def compile_request(path:, source:, importer:, load_paths:, syntax:, url:, charset:, source_map:, source_map_include_sources:, style:, functions:, importers:, alert_ascii:, alert_color:, fatal_deprecations:, future_deprecations:, logger:, quiet_deps:, silence_deprecations:, verbose:); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:131
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:141
   def compile_response(message); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:141
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:151
   def error(message); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:163
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:173
   def file_import_request(message); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:167
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:177
   def function_call_request(message); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:159
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:169
   def import_request(message); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:151
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:161
   def log_event(message); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:171
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:181
   def receive_proto(proto); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:110
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:120
   def version_request; end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:136
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:146
   def version_response(message); end
 
   private
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:185
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:195
   def await; end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:177
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:187
   def await0; end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:215
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:225
   def id; end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:201
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:211
   def listen; end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:224
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:234
   def send_message(*, **, &); end
 
-  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:219
+  # pkg:gem/sass-embedded#lib/sass/compiler/session.rb:229
   def send_message0(*, **, &); end
 end
 
