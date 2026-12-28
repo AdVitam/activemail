@@ -2,7 +2,6 @@
 # frozen_string_literal: true
 
 require_relative 'base'
-require_relative 'important_stripper'
 
 module ActiveMail
   module Inliner
@@ -13,7 +12,7 @@ module ActiveMail
       sig { override.params(html: String).returns(String) }
       def inline(html)
         require_roadie!
-        ImportantStripper.call(::Roadie::Document.new(html).transform)
+        ::Roadie::Document.new(html).transform
       end
 
       private

@@ -9,11 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The Premailer and Roadie inliners remove `!important` from `style`
-  attributes, whatever the css_parser version: 3.8 and later keep it there,
-  where it beats the responsive and dark mode `!important` rules and Outlook
-  for Windows ignores the declaration. This includes `!important` written by
-  hand in a template's `style` attribute. `<style>` blocks are unchanged.
+- The Premailer inliner removes `!important` from `style` attributes, whatever
+  the css_parser version: 3.8 and later keep it there, where it beats the
+  responsive and dark mode `!important` rules and Outlook for Windows ignores
+  the declaration. This includes `!important` written by hand in a template's
+  `style` attribute. `<style>` blocks are unchanged.
 
 ## [2.1.3] - 2026-11-27
 
