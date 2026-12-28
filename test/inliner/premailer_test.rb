@@ -56,6 +56,32 @@ class PremailerInlinerTest < ActiveMailTest
     assert_equal plain, inliner.inline(html)
   end
 
+  def test_strips_important_from_style_attributes_only
+    css = '<style>p{color:red !important}@media (max-width:480px){p{color:blue !important}}</style>'
+    output = ActiveMail::Inliner::Premailer.new.inline("<html><head>#{css}</head><body><p style=\"margin:0 !important\">x !important</p></body></html>")
+
+    style = output[/<p style="([^"]*)"/, 1]
+    assert_match(/color:\s*red/, style)
+    assert_match(/margin:\s*0/, style)
+    refute_includes style, '!important'
+    assert_match(/color:\s*blue !important/, output)
+    assert_includes output, '>x !important</p>'
+  end
+
+  # css_parser never reads conditional comments, so only the stripper can clean them.
+  def test_strips_important_inside_conditional_comments
+    output = ActiveMail::Inliner::Premailer.new.inline('<div><!--[if mso]><p style="color:red !important">a</p><![endif]--></div>')
+
+    assert_includes output, '<!--[if mso]><p style="color:red">a</p><![endif]-->'
+  end
+
+  def test_parses_the_stylesheet_once_when_it_uses_important
+    inliner = ActiveMail::Inliner::Premailer.new
+    3.times { inliner.inline('<style>p{color:red !important}</style><p>x</p>') }
+
+    assert_equal 1, ParseCounter.count
+  end
+
   def test_cache_is_bounded
     inliner = ActiveMail::Inliner::Premailer.new
     (ActiveMail::Inliner::Premailer::Document::RuleSetCache::LIMIT + 4).times { |i| inliner.inline("<style>p{width:#{i}px}</style><p>x</p>") }
