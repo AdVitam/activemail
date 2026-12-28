@@ -5,6 +5,16 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.4] - 2026-12-28
+
+### Fixed
+
+- The Premailer inliner removes `!important` from `style` attributes, whatever
+  the css_parser version: 3.8 and later keep it there, where it beats the
+  responsive and dark mode `!important` rules and Outlook for Windows ignores
+  the declaration. This includes `!important` written by hand in a template's
+  `style` attribute. `<style>` blocks are unchanged.
+
 ## [2.1.3] - 2026-11-27
 
 ### Fixed
@@ -270,6 +280,8 @@ toolkit for Rails.
 - Rails `>= 7.1` (tested up to 8.1).
 - Nokogiri `>= 1.16`.
 
+[2.1.4]: https://github.com/AdVitam/activemail/compare/v2.1.3...v2.1.4
+[2.1.3]: https://github.com/AdVitam/activemail/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/AdVitam/activemail/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/AdVitam/activemail/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/AdVitam/activemail/compare/v2.0.0...v2.1.0
