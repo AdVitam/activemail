@@ -5,6 +5,14 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
+  and Premailer releases no longer support it.
+- Ruby 4.1 is part of the test matrix.
+
 ## [2.1.4] - 2026-12-28
 
 ### Fixed

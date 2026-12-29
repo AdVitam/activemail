@@ -17,7 +17,7 @@ Gem::Specification.new do |s|
   s.authors  = ['Advitam']
   s.homepage = 'https://github.com/AdVitam/activemail'
   s.licenses = ['MIT']
-  s.required_ruby_version = '>= 3.2'
+  s.required_ruby_version = '>= 3.3'
   s.metadata = {
     'source_code_uri' => s.homepage,
     'changelog_uri' => "#{s.homepage}/blob/master/CHANGELOG.md",
