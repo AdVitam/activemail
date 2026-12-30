@@ -21,6 +21,7 @@ module ActiveMail
       }ix
       # Valid CSS that Gmail cannot parse: it then drops the whole <style> block.
       # https://developers.google.com/workspace/gmail/design/css
+      # `!IMPORTANT`: https://github.com/hteumeuleu/email-bugs/issues/13
       # The inliner splits `:not(.a, .b)` at the comma: the last alternative finds the orphan parenthesis.
       GMAIL_SYNTAX_ERROR = /
         (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
@@ -29,6 +30,7 @@ module ActiveMail
         |:not\([^)]*,
         |\[[^\]]*(?:["']\s*|\w\s+)[is]\s*\]
         |@media[^{;]*[<>=]
+        |(?-i:!\s*(?!important\b)(?i:important\b))
         |(?<=\A|[{}])(?:[^(){}"']|"[^"]*"|'[^']*'|\([^()]*\))*\)
       /ix
       CSS_COMMENT = %r{/\*.*?\*/}m
@@ -53,7 +55,9 @@ module ActiveMail
       sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
       def head_style_size_message(doc)
         size = doc.xpath('//style').sum { |style| style.text.length }
-        "<style> blocks hold #{size} characters, exceeds #{@max_style_chars} (Gmail drops them)" if size > @max_style_chars
+        return if size <= @max_style_chars
+
+        "<style> blocks hold #{size} characters, exceeds #{@max_style_chars} (Gmail drops the block that passes the limit and every one after it)"
       end
 
       # The raw-string pre-checks keep the node scans off the common, clean path.

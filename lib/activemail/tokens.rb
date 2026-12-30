@@ -48,12 +48,13 @@ module ActiveMail
 
     sig { params(name: T.any(String, Symbol)).returns(String) }
     def spacing!(name)
-      length!(:spacing, name)
+      fetch!(:spacing, name)
     end
 
     PIXELS = /\A(?:0|\d*\.?\d+px)\z/
-    UNITLESS = /\A[+-]?(?=.*[1-9])\d*\.?\d+\z/
-    private_constant :PIXELS, :UNITLESS
+    UNITLESS = /\A\s*[+-]?(?=.*[1-9])\d*\.?\d+\s*\z/
+    LENGTH_GROUPS = T.let(%i[spacing radius].freeze, T::Array[Symbol])
+    private_constant :PIXELS, :UNITLESS, :LENGTH_GROUPS
 
     # The grid computes in pixels: a spacing in another unit, or a negative one, raises.
     sig { params(name: T.any(String, Symbol)).returns(Rational) }
@@ -66,7 +67,7 @@ module ActiveMail
 
     sig { params(name: T.any(String, Symbol)).returns(String) }
     def radius!(name)
-      length!(:radius, name)
+      fetch!(:radius, name)
     end
 
     # Frozen snapshot: mutating the result can't bypass the DSL setters.
@@ -111,15 +112,6 @@ module ActiveMail
       access(group, name, nil) || raise(KeyError, "unknown or unset #{group} token #{name.inspect}")
     end
 
-    # Clients drop a whole declaration that holds a length without a unit.
-    sig { params(group: Symbol, name: T.any(String, Symbol)).returns(String) }
-    def length!(group, name)
-      value = fetch!(group, name)
-      raise ArgumentError, "#{group} token #{name} needs a unit, got #{value.inspect}" if value.match?(UNITLESS)
-
-      value
-    end
-
     sig { params(group: Symbol, key: Symbol).returns(T.nilable(String)) }
     def derived(group, key)
       return unless group == :color
@@ -135,6 +127,8 @@ module ActiveMail
       return store.fetch(key) { derived(group, key) } if value.nil?
       # Emitted verbatim into SCSS — reject blanks that would yield broken CSS.
       raise ArgumentError, "token #{key} value must not be blank" if value.strip.empty?
+      # Clients drop a whole declaration that holds a length without a unit.
+      raise ArgumentError, "#{group} token #{key} needs a unit, got #{value.inspect}" if LENGTH_GROUPS.include?(group) && value.match?(UNITLESS)
 
       store[key] = value
     end

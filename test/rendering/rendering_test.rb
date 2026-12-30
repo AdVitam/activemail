@@ -32,6 +32,9 @@ class RenderingTest < ActiveMailTest
     middle: '<row><columns large="6" valign="middle" id="a"><spacer size="100"></spacer></columns>' \
             '<columns large="6" valign="middle" id="b">b</columns></row>',
     top: '<row><columns large="6" id="a"><spacer size="100"></spacer></columns><columns large="6" id="b">b</columns></row>',
+    tall: "<row>#{%w[none top middle bottom].map do |valign|
+      %(<columns large="3" #{%(valign="#{valign}") unless valign == 'none'} style="height:200px"><span id="#{valign}">x</span></columns>)
+    end.join}</row>",
     visibility: '<row><columns large="6" class="show-for-large" id="a">a</columns>' \
                 '<columns large="6" class="hide-for-large" id="b">b</columns><columns large="6" id="c">c</columns></row>',
     visible_row: '<row class="show-for-large"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
@@ -273,6 +276,16 @@ class RenderingTest < ActiveMailTest
     tall, short = columns(:top, %w[a b])
 
     assert_in_delta tall.top, short.top, ROUNDING
+  end
+
+  CLIENTS.each_key do |client|
+    define_method("test_valign_places_the_content_of_a_column_with_a_height_#{client}") do
+      none, top, middle, bottom = %w[none top middle bottom].map { |id| element(:tall, id, client: client).cell }
+
+      assert_in_delta top.top, none.top, ROUNDING
+      assert_in_delta 200, bottom.top + bottom.height - top.top, 2 * ROUNDING
+      assert_in_delta (top.middle + bottom.middle) / 2, middle.middle, ROUNDING
+    end
   end
 
   def test_responsive_spacer_shows_a_single_height

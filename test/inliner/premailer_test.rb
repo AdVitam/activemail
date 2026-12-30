@@ -82,6 +82,23 @@ class PremailerInlinerTest < ActiveMailTest
     assert_includes output, '>x !important</p>'
   end
 
+  def test_rules_for_another_medium_than_the_screen_are_not_inlined
+    ['print', 'only print', 'PRINT', 'speech', 'print, speech'].each do |media|
+      output = ActiveMail::Inliner::Premailer.new.inline("<html><head><style>@media #{media}{p{display:none}}</style></head><body><p>x</p></body></html>")
+
+      assert_includes output, '<p>x</p>', media
+      assert_match(/@media #{media[/print|speech|only print/i]} and \(min-width: 0\)/i, output[%r{<style.*</style>}m], media)
+    end
+  end
+
+  def test_rules_for_the_screen_are_inlined
+    ['screen', 'all', 'print, screen'].each do |media|
+      output = ActiveMail::Inliner::Premailer.new.inline("<style>@media #{media}{p{color:red}}</style><p>x</p>")
+
+      assert_match(/<p style="color: red;?">/, output, media)
+    end
+  end
+
   # css_parser never reads conditional comments, so only the stripper can clean them.
   def test_strips_important_inside_conditional_comments
     output = ActiveMail::Inliner::Premailer.new.inline('<div><!--[if mso]><p style="color:red !important">a</p><![endif]--></div>')

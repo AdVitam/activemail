@@ -89,8 +89,10 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   longer lost to its byte order mark or its `@charset`.
 - `show-for-large` on a `<tr>` or a `<th>` keeps the width of the line, and Orange
   webmail shows those with `hide-for-large`.
-- A `button` radius token without a unit raises instead of being dropped by the
-  clients, as do the new `button_y` and `button_x`.
+- Setting a spacing or radius token without a unit raises, instead of writing a
+  declaration that the clients drop.
+- Rules for `@media print` or `speech` stay in the `<style>`: Premailer inlined them,
+  and a `.no-print { display: none }` hid its content on every screen.
 - A translucent `background-color` such as `rgb(0 0 0 / 10%)` is no longer delivered
   as an opaque `bgcolor`: `unsupported_color` now reports it.
 - Three-digit colours are expanded in `bgcolor` attributes, even from a compressed

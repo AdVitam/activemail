@@ -23,7 +23,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `.large-N`, `.first`, `.last` | none: use your own class |
 | `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important` |
 | `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
-| `margin` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
+| `margin`, `width` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
+| `min-height` in the `style` of a `<columns>` | no effect: use `height`, which a cell treats as a minimum |
 | `text-center` or `font-weight` on a `<columns>`: reset by its inner cell | applied to its text |
 | `width` attribute of a `<columns>` | ignored: use `large="N"` |
 | `.show-for-large` in CSS, to target a column | `.column-for-large` |
@@ -45,8 +46,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
   line on a phone. Use `show-for-large` or `hide-for-large`, which also hide the box.
 - Columns without `large` or `small` share the rest of their line.
 - The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
-  `'16'`), and not negative. `button_y`, `button_x` and the `button` radius take any
-  unit, but need one.
+  `'16'`), and not negative. The other spacings and the radii take any unit, but
+  setting one without a unit raises.
 - An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
   must not reformat the HTML: a line break between two columns renders as a space
   and wraps the row.
@@ -139,12 +140,12 @@ own `ActiveMail::Inliner::Base` subclass.
 
 ## Quality
 
-New rules can fail emails that passed: `head_style_size` (Gmail drops styles past
-16,384 characters), `adjacent_braces` (Outlook.com and the Outlook apps drop
+New rules can fail emails that passed: `head_style_size` (past 16,384 characters in
+total, Gmail drops the `<style>` block that passes the limit and every one after it), `adjacent_braces` (Outlook.com and the Outlook apps drop
 everything after a `}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
 attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
 `oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
-`:where()`, `:not(.a, .b)`, `[href$=".pdf" i]` and `@media (width >= 500px)`. In `style` attributes,
+`:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)` and `!IMPORTANT` in capitals. In `style` attributes,
 `unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
 `lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved

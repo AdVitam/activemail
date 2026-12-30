@@ -173,6 +173,13 @@ class ScssFrameworkTest < ActiveMailTest
     assert_match(/background-color: #fedcba/, block('.info-box-inner', css))
   end
 
+  def test_the_page_and_the_callout_follow_the_background_token
+    ActiveMail.tokens.color(:background, '#fedcba')
+    css = ScssCompiler.compile
+
+    ['body', '.callout-inner'].each { |selector| assert_match(/background-color: #fedcba/, block(selector, css), selector) }
+  end
+
   def test_callout_inner_has_no_border_color
     refute_match(/border-left-color/, block('.callout-inner', ScssCompiler.compile))
   end

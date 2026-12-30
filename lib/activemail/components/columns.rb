@@ -21,8 +21,9 @@ module ActiveMail
         [
           %(<!--[if mso]><td width="#{node['width']}" valign="#{node['valign']}"><![endif]-->),
           %(<div class="#{['column', "small-#{node['small']}", *visibility.values].join(' ')}" style="#{box_style(node, visibility)}">),
-          %(<table #{TABLE_RESET} width="100%"><tbody><tr><td#{root_attributes(node, classes: 'columns')}>#{inner}</td></tr></tbody></table>),
-          '</div><!--[if mso]></td><![endif]-->'
+          %(<table #{TABLE_RESET} width="100%"><tbody><tr>),
+          %(<td valign="#{node['valign']}"#{root_attributes(node, classes: 'columns')}>#{inner}</td>),
+          '</tr></tbody></table></div><!--[if mso]></td><![endif]-->'
         ].join
       end
 

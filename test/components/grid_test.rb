@@ -17,7 +17,7 @@ class GridTest < ActiveMailTest
       %(<!--[if mso]><table #{RESET} width="600"><tr><![endif]-->) +
         '<!--[if mso]><td width="600" valign="top"><![endif]-->' \
         '<div class="column small-12" style="display:inline-block;width:100%;max-width:600px;vertical-align:top;">' \
-        "<table #{RESET} width=\"100%\"><tbody><tr><td class=\"edge-left edge-right columns\">One</td></tr></tbody></table></div>" \
+        "<table #{RESET} width=\"100%\"><tbody><tr><td valign=\"top\" class=\"edge-left edge-right columns\">One</td></tr></tbody></table></div>" \
         '<!--[if mso]></td><![endif]-->' \
         '<!--[if mso]></tr></table><![endif]-->',
       render('<columns>One</columns>')
@@ -32,6 +32,12 @@ class GridTest < ActiveMailTest
     output = render('<row><columns large="8">A</columns><columns large="4">B</columns></row>')
 
     assert_equal ghost_widths(output), output.scan(/max-width:(\d+)px/).flatten.map(&:to_i)
+  end
+
+  def test_outlook_gets_a_table_as_wide_as_its_columns
+    { '<columns large="6">A</columns>' => 300, '<columns large="4">A</columns><columns large="4">B</columns>' => 400 }.each do |columns, width|
+      assert_includes render("<row>#{columns}</row>"), %(<!--[if mso]><table #{RESET} width="#{width}"><tr><![endif]-->)
+    end
   end
 
   def test_unsized_columns_share_the_whole_line
@@ -329,9 +335,9 @@ class GridTest < ActiveMailTest
   end
 
   def test_grid_attributes_stay_out_of_the_markup
-    cell = cells(render('<columns small="6" large="6" valign="middle">x</columns>')).first
+    cell = cells(render('<columns small="6" large="6" width="50">x</columns>')).first
 
-    assert_empty(%w[small large width valign].select { |name| cell.key?(name) })
+    assert_empty(%w[small large width].select { |name| cell.key?(name) })
   end
 
   def test_visibility_classes_apply_to_the_whole_box

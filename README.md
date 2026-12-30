@@ -132,6 +132,10 @@ Override at three levels, cheapest first:
    );
    ```
 
+   The container width and the spacings are the exception: columns are sized from
+   them before Sass runs, so set them in Ruby (`config.container_width`,
+   `config.tokens.spacing`).
+
 2. **`bin/rails g activemail:styles`** — eject the SCSS partials into your app to
    edit them; your copies shadow the gem's.
 3. **`bin/rails g activemail:views`** — eject the default layout + partials
@@ -183,8 +187,8 @@ its `<body>`.
 
 ## CSS inlining
 
-Some email clients (La Poste, SFR, Gmail with a non-Google account) strip `<style>`,
-so critical CSS must be inlined. When a mailer renders an inky HTML template, ActiveMail transpiles the
+Some email clients (La Poste, SFR, Gmail in a phone browser or with a non-Google
+account) strip `<style>`, so critical CSS must be inlined. When a mailer renders an inky HTML template, ActiveMail transpiles the
 whole body (view + layout) and runs the configured inliner once. Text parts,
 attachments and non-ActiveMail emails are never touched; your `<style>`
 enhancement block (media queries, dark mode) is preserved. With Premailer the
@@ -321,7 +325,7 @@ their own widths there; use a `<row>` for them.
 
 - `<wrapper class="header">` → `<table class="header wrapper" align="center" style="width:100%;">` with a `.wrapper-inner` cell.
 - `<h-line>` → a full-width single-cell table drawn as a 1px rule in the `border` color.
-- `<center>` renders a `<center align="center" class="float-center">` and adds `align="center"` and `.float-center` to its direct children and nested menu items.
+- `<center>` renders a `<center align="center" class="float-center">` and adds `align="center"` and `.float-center` to its direct children, and `.float-center` alone to nested menu items.
 
 ### `<raw>`
 
@@ -442,7 +446,8 @@ expect(rendered_html).to be_a_valid_email
 ```
 
 The Guard checks byte size (Gmail clips ~102 KB), the size of the `<style>` blocks
-(Gmail drops them past 16,384 characters, `max_style_chars`), a `}}` in them
+(past 16,384 characters in total, Gmail drops the block that passes the limit and
+every one after it, `max_style_chars`), a `}}` in them
 (Outlook.com and the Outlook apps drop what follows), parse errors, `role="presentation"` on every
 table except data tables with a `th[scope]`, `alt` and a numeric `width` on every
 image, `lang` on full
@@ -452,7 +457,7 @@ that clients drop from a `style` attribute (`unsupported_color`: `rgba()`,
 `#RRGGBBAA`, `rgb()` with spaces or `%`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`,
 `oklch()`, `color()`, `color-mix()`, `light-dark()`, `var()`), CSS in a `<style>` block
 that Gmail cannot parse and drops with the whole block (`gmail_syntax`: modern
-color notations, `:is()`, `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`), and — given a
+color notations, `:is()`, `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in capitals), and — given a
 message — a plain text part free of HTML entities. A mailer that declines to
 send (`NullMail`) is a violation unless it is listed in `allow_declined`
 (`assert_email_quality(mail, allow_declined: true)` or
@@ -501,7 +506,7 @@ files.
 |---|---|---|
 | Outlook for Windows (Word) | No media queries, `max-width` or `border-radius` | Ghost tables, `mso-*`, `bgcolor`; square corners |
 | Outlook.com, Outlook apps | Drops CSS after `}}`, recolours in dark mode; Outlook.com breaks chained classes (`.a.b`) | `adjacent_braces` rule, `[data-ogsc]` rules, single-class selectors in media queries |
-| Gmail | Drops `<style>` past 16,384 characters, entirely for non-Google accounts, and any block with a syntax it cannot parse; clips near 102 KB | Inlined styles, `head_style_size`, `gmail_syntax` and `max_bytes` rules |
+| Gmail | Drops the `<style>` block that passes 16,384 characters in total and every one after it, any block with a syntax it cannot parse, and all of them in a phone browser or for non-Google accounts; clips near 102 KB | Inlined styles, `head_style_size`, `gmail_syntax` and `max_bytes` rules |
 | Apple Mail | Restyles detected dates and phone numbers | Reset rule, `color-scheme` |
 | Orange | Removes `box-sizing`, `border-radius` and `role`, ignores `!important` | Widths that need none of them; columns stack at their desktop width on a phone |
 | La Poste, SFR | Drop `<style>` | Inlined styles: columns stack at their desktop width on a phone |

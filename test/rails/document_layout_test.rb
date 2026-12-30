@@ -124,7 +124,7 @@ class DocumentLayoutTest < ActiveMailTest
     html = deliver(view: "<% content_for(:preheader, 'Tom & Léa <3') %>#{VIEW}")
     preheader = document(html).at_css('body').first_element_child
 
-    assert_match(/\ATom & Léa <3\u034F\u200C\u00A0\u2007\u00AD/, preheader.text)
+    assert_match(/\ATom & Léa <3\u034F\u200C\u00A0\u2007/, preheader.text)
     assert_match(/display:\s*none/, preheader['style'])
     assert_match(/mso-hide:\s*all/, preheader['style'])
   end

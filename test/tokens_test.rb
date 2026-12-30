@@ -140,15 +140,16 @@ class TokensTest < ActiveMailTest
     assert_equal 'rgba(15, 68, 71, 0.6)', style.border
   end
 
-  def test_a_button_length_without_a_unit_names_its_token
-    [%i[spacing button_y], %i[spacing button_x], %i[radius button]].each do |group, name|
-      ['12', '-12', '.5', '1.50'].each do |value|
+  def test_a_length_without_a_unit_is_refused_and_names_its_token
+    [%i[spacing md], %i[spacing button_x], %i[radius button], %i[radius box]].each do |group, name|
+      ['12', '-12', '.5', '1.50', ' 12 '].each do |value|
         tokens = ActiveMail::Tokens.new
-        tokens.public_send(group, name, value)
+        setters = [-> { tokens.public_send(group, name, value) }, -> { tokens.load(group => { name => value }) }]
 
-        error = assert_raises(ArgumentError) { tokens.button_style(:primary) }
-
-        assert_equal "#{group} token #{name} needs a unit, got #{value.inspect}", error.message
+        setters.each do |setter|
+          assert_equal "#{group} token #{name} needs a unit, got #{value.inspect}", assert_raises(ArgumentError, &setter).message
+        end
+        assert_equal ActiveMail::Tokens.new.to_h, tokens.to_h
       end
     end
   end
@@ -175,7 +176,7 @@ class TokensTest < ActiveMailTest
   def test_only_a_positive_pixel_length_sizes_the_grid
     tokens = ActiveMail::Tokens.new
 
-    ['-8px', '16', '8 px', '1e1px', '1_0px', '1/2px', "8px\n"].each do |value|
+    ['-8px', '8 px', '1e1px', '1_0px', '1/2px', "8px\n"].each do |value|
       tokens.spacing(:sm, value)
 
       assert_raises(ArgumentError, value) { tokens.spacing_px(:sm) }

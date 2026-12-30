@@ -64,6 +64,9 @@ module ActiveMail
         class CachedParser < ::CssParser::Parser
           extend T::Sig
 
+          # Premailer inlines the rules of a media type without a condition, whatever the type.
+          SCREENLESS = /\A(?:only )?(?:print|speech)\z/i
+
           sig { params(block: String, options: T::Hash[Symbol, T.untyped]).void }
           def add_block!(block, options = {})
             Document.rule_sets.fetch([Digest::SHA256.hexdigest(block), options]) { parse(block, options) }.each do |rule_set, media_types|
@@ -78,8 +81,16 @@ module ActiveMail
             parser = ::CssParser::Parser.new(PARSER_OPTIONS)
             parser.add_block!(block, options)
             rule_sets = T.let([], T::Array[T.untyped])
-            parser.each_rule_set { |rule_set, media_types| rule_sets << [rule_set, media_types] }
+            parser.each_rule_set { |rule_set, media_types| rule_sets << [rule_set, keep_off_screen(media_types)] }
             rule_sets
+          end
+
+          # An always true condition leaves them in the <style>.
+          sig { params(media_types: T::Array[Symbol]).returns(T::Array[Symbol]) }
+          def keep_off_screen(media_types)
+            return media_types unless media_types.all? { |type| type.match?(SCREENLESS) }
+
+            media_types.map { |type| :"#{type} and (min-width: 0)" }
           end
         end
 
