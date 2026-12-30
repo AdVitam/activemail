@@ -22,6 +22,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 |---|---|
 | `th.columns`, `th.menu-item`, `th.callout-inner` in CSS or tests | `.columns`, `.menu-item`, `.callout-inner` (all `<td>`) |
 | `.large-N`, `.first`, `.last` | none: use your own class |
+| `.columns.small-N` | `.small-N`: it is on the `.column` box, no longer on the cell |
+| `.row > tbody > tr > .columns` | `.row .columns`: the cell is in a table of its own |
 | `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important`. Around a nested grid, change the spacing token: a wider padding of your own makes its columns stack |
 | `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
 | `margin`, `width` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
@@ -33,16 +35,20 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `$am-gutter`, `$am-container-gutter` | `config.tokens.spacing :sm` and `:container_gutter` |
 
 - `<columns>` renders a block: keep it inside a `<row>`, never directly under
-  your own `<tr>`.
+  your own `<tr>`. Beside it, write your own `<td>` outside `<raw>`: inside one, the
+  column drops below it.
 - A template tag between two `<columns>` (`{% if %}`, `{{#if}}`) must be in a `<raw>`:
   bare, it ends the line and the columns stack. So does anything visible between them:
   text, a `<br>`, a `<spacer>`. Put it inside a column.
 - A `<raw>` condition around a `<columns>` needs a parent that holds only columns,
   such as a `<row>`. For two alternative columns, put the condition inside a single
   `<columns>`: every column written counts towards the line.
+- Put a table for Outlook only (`<!--[if mso]>`) that is under a condition outside the
+  `<row>`: inside, it can crush the columns there.
 - On phones, stacked columns are full width, and `small="N"` now applies. Where
   the columns must stack, replace it with `large="N"`: without either, the column
-  shares the rest of its line.
+  shares the rest of its line. Narrow columns used to share a line there, three
+  `large="2"` or two `large="3"`: add `small="4"` or `small="6"` to keep that.
 - Remove your own mobile rules that stacked `.columns` (`display: block; width: 100%`):
   they now apply to the padded cell and make the email scroll sideways.
 - A `<columns>` hidden by its `style` or by a class of your own keeps its box: a hole on desktop, a blank
@@ -62,7 +68,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `.info-box td` | `.info-box-inner` |
 | `.h-line` on the table | `.h-line` on the cell |
 | `.spacer.show-for-large` | `.spacer`, inside a `.show-for-large` box |
-| `style` of a `<button>` on the link | `background`, `border`, `border-radius`, `box-shadow` on the cell, `padding` on both, the rest on the link |
+| `style` of a `<button>` on the link | `background`, `border`, `border-radius`, `box-shadow` on the cell, the `padding` shorthand on both, the rest on the link, `padding-left` and the like included: Outlook for Windows ignores them there |
 | `class` and `style` of an `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
 | `style` of a `<callout>` on the table, its `class` on the cell | both on the cell: `margin` and `width` no longer act on the table |
 | `Components::ButtonRenderer` | `Components::Button` |
@@ -97,7 +103,8 @@ had no effect and are gone: use `config.tokens` (`radius :button`,
 
 ## Layouts
 
-Regenerate ejected copies of `layouts/activemail/*`. A layout of your own can
+Regenerate ejected copies of `layouts/activemail/*`, except `_head` and `_footer`,
+which did not change: keep yours. A layout of your own can
 drop its copy of the document:
 
 ```erb

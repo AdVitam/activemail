@@ -137,6 +137,21 @@ class GridTest < ActiveMailTest
     end
   end
 
+  def test_a_condition_around_an_outlook_table_of_the_author_keeps_ours_inside_it
+    opening = '<!--[if mso]><table><tr><td><![endif]-->'
+    closing = '<!--[if mso]></td></tr></table><![endif]-->'
+    [
+      ["<raw>{% if a %}</raw>#{opening}", "#{closing}<raw>{% endif %}</raw>"],
+      ["<raw>{% if a %}</raw><raw>#{opening}</raw>", "<raw>#{closing}</raw><raw>{% endif %}</raw>"],
+      ["<raw>{% if a %}#{opening}</raw>", "<raw>#{closing}{% endif %}</raw>"]
+    ].each do |before, after|
+      output = render("<row>#{before}<columns>A</columns>#{after}</row>")
+
+      assert_includes output, "{% if a %}#{opening}<!--[if mso]><table", before
+      assert_includes output, "</tr></table><![endif]-->#{closing}{% endif %}", after
+    end
+  end
+
   def test_content_for_outlook_beside_a_column_stays_out_of_its_table
     note = '<!--[if mso]><table width="300"><tr><td>a</td></tr></table><![endif]-->'
 

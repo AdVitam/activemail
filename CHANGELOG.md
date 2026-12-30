@@ -39,8 +39,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Column sizes and gutters are resolved in one pass over the document. The HTML is
   lighter.
 - `<button>` and `<cta>` share one class. Author `background`, `border`,
-  `border-radius` and `box-shadow` go to the painted cell, `padding` to both the cell
-  and the link, the rest to the link.
+  `border-radius` and `box-shadow` go to the painted cell, the `padding` shorthand to
+  both the cell and the link, the rest to the link.
 - Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
   their cell.
 - `<info-box>` is styled by the stylesheet only, on `.info-box-inner`.

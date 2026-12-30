@@ -201,6 +201,10 @@ Premailer does not keep every at-rule of a `<style>`: it empties `@keyframes`,
 follow an `@media` nested in another one. Put the first four in a `<style data-premailer="ignore">`, which is delivered
 as written, and do not nest `@media`: Outlook.com ignores it anyway.
 
+Premailer removes every `<script>`, JSON-LD included: write
+[Gmail markup](https://developers.google.com/workspace/gmail/markup/getting-started)
+as Microdata, which is delivered as written.
+
 The layout embeds the compiled stylesheets with `activemail_inline_styles`
 (Sprockets or Propshaft); pass your own on top of the framework's:
 
@@ -259,6 +263,7 @@ even without media queries; ghost cells restore the grid in Outlook. Your
   width on desktop too.
 - `valign`: `top` (default), `middle` or `bottom`, applied in Outlook too.
 - A `<row>` also takes your own `<td>` cells; `<columns>` beside them share one cell.
+  Write those `<td>` outside `<raw>`: inside one, the columns drop below.
 - `<row class="collapse">`: no gutters.
 
 A nested grid is sized against the room left by its column, `<callout>` or
@@ -280,7 +285,8 @@ only, and a variant border sits on the cell as well. `class="secondary"` selects
 `expand` makes it full width; without `href` the label renders as a `<span>`. The
 padding comes from the `button_y` and `button_x` spacing tokens. In an author
 `style`, `background`, `border`, `border-radius` and `box-shadow` go to the cell, the
-rest to the link, and `padding` to both. In dark mode the stylesheet repaints the fill
+rest to the link, and the `padding` shorthand to both. Outlook for Windows ignores
+`padding-left` and the like, which only reach the link: write all sides in `padding`. In dark mode the stylesheet repaints the fill
 and the label: override them by class in `am-dark`.
 
 ```html
@@ -354,7 +360,8 @@ bare, it is text that ends the line, and the columns stack.
 
 Outlook gets one table per line of columns, sized before a condition is evaluated:
 around a `<columns>`, keep the condition in a `<row>` that holds only columns; to
-choose between two contents, put it inside a single `<columns>`.
+choose between two contents, put it inside a single `<columns>`. A table for Outlook
+only (`<!--[if mso]>`) that is under a condition goes outside the `<row>`.
 
 ### Token-driven built-ins: `<cta>` and `<info-box>`
 

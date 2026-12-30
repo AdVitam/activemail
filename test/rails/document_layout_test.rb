@@ -70,6 +70,16 @@ class DocumentLayoutTest < ActiveMailTest
     end
   end
 
+  def test_the_encoding_mark_of_the_second_stylesheet_does_not_void_its_first_rule
+    assets = Object.new
+    def assets.read(path) = path == 'second.css' ? "\uFEFF.note{color:#123456}" : '.other{color:#654321}'
+    layout = '<%= render layout: "layouts/activemail/document", locals: { stylesheets: %w[first second] } do %><%= yield %><% end %>'
+    html = render_layout(view: '<row><columns class="note">x</columns></row>', assets: assets,
+                         layout: 'layouts/host', templates: { 'layouts/host.html.inky-erb' => layout })
+
+    assert_match(/color: #123456/, document(html).at_css('.note')['style'].to_s)
+  end
+
   def test_head_rules_the_inliner_must_not_touch_reach_the_client
     html = deliver
     head = document(html).at_css('head').to_html
