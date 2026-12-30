@@ -17,7 +17,7 @@ $-ogsc-query: "screen and (max-width: 9999px)";
 
     @media #{$-ogsc-query} {
       @if & {
-        // The attribute is on an ancestor of the element, never below it.
+        // Outlook sets the attribute on the elements it recolors: ours are matched as their descendants.
         @at-root #{selector.nest("[data-ogsc]", &)} {
           @content;
         }

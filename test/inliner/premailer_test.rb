@@ -37,6 +37,15 @@ class PremailerInlinerTest < ActiveMailTest
     assert_includes output, 'bgcolor="#ffaabb"'
   end
 
+  def test_a_translucent_background_is_not_delivered_as_an_opaque_one
+    ['rgb(0 0 0 / 10%)', 'rgb(10, 20, 30)'].each do |color|
+      output = ActiveMail::Inliner::Premailer.new.inline("<style>td{background-color:#{color}}</style><table><tr><td>x</td></tr></table>")
+
+      assert_includes output, "background-color: #{color}"
+      refute_includes output, 'bgcolor'
+    end
+  end
+
   def test_parses_the_stylesheet_once_for_many_renders
     inliner = ActiveMail::Inliner::Premailer.new
     5.times { |i| inliner.inline("#{STYLE}<p class=\"a\">#{i}</p>") }

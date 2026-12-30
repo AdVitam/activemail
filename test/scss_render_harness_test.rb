@@ -66,6 +66,17 @@ class ScssRenderHarnessTest < ActiveMailTest
     assert_equal '#1a1a1a', inherited_color(delivered.at_css('.columns'), below: 'body')
   end
 
+  def test_the_text_color_reaches_a_body_without_the_class
+    doc = Nokogiri::HTML(ActiveMail::Inliner::Premailer.new.inline("<html><head><style>#{@css}</style></head><body><p>x</p></body></html>"))
+
+    assert_equal '#1a1a1a', inherited_color(doc.at_css('p'))
+  end
+
+  # A centred parent, such as a <center> or an aligned cell, does not centre the text of a column.
+  def test_the_text_of_a_column_is_aligned_left
+    assert_equal ['left'], delivered.css('.columns').map { |column| column['align'] }.uniq
+  end
+
   def test_the_text_color_leaves_the_color_of_a_wrapper
     sample = '<wrapper class="footer"><container><row><columns id="a">a</columns></row></container></wrapper>' \
              '<wrapper style="color:#eeeeee"><container><row><columns id="b">b</columns></row></container></wrapper>'

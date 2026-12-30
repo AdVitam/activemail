@@ -85,6 +85,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   and AOL apps).
 - The first rule of a compressed stylesheet that holds a non-ASCII character is no
   longer lost to its byte order mark.
+- A translucent `background-color` such as `rgb(0 0 0 / 10%)` is no longer delivered
+  as an opaque `bgcolor`: `unsupported_color` now reports it.
 - Three-digit colours are expanded in `bgcolor` attributes, even from a compressed
   stylesheet.
 - `activemail:tokens:export` writes where Sass finds the partial from the gem's

@@ -51,16 +51,16 @@ module ActiveMail
       fetch!(:spacing, name)
     end
 
+    PIXELS = /\A(?:0|\d*\.?\d+px)\z/
+    private_constant :PIXELS
+
     # The grid computes in pixels: a spacing in another unit, or a negative one, raises.
     sig { params(name: T.any(String, Symbol)).returns(Rational) }
     def spacing_px(name)
       value = spacing!(name)
-      pixels = Rational(value.delete_suffix('px'))
-      raise ArgumentError if pixels.negative?
+      raise ArgumentError, "spacing token #{name} must be in px and not negative, got #{value.inspect}" unless value.match?(PIXELS)
 
-      pixels
-    rescue ArgumentError
-      raise ArgumentError, "spacing token #{name} must be in px and not negative, got #{value.inspect}"
+      value.delete_suffix('px').to_r
     end
 
     sig { params(name: T.any(String, Symbol)).returns(String) }

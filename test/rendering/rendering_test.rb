@@ -101,8 +101,14 @@ class RenderingTest < ActiveMailTest
   }.freeze
 
   class << self
+    # A failure is kept too: every test would wait for Chrome again.
     def pages
+      raise @failure if @failure
+
       @pages ||= Browser.measure(documents)
+    rescue StandardError => e
+      @failure = e
+      raise
     end
 
     private

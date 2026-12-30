@@ -28,6 +28,13 @@ class DocumentLayoutTest < ActiveMailTest
     assert_equal 'body', document(html).at_css('body')['class']
   end
 
+  def test_the_delivered_document_passes_the_guard_and_fits_a_phone
+    html = deliver
+
+    assert_empty ActiveMail::Quality::Guard.new.violations(html)
+    assert_equal 'width=device-width, initial-scale=1', document(html).at_css('meta[name=viewport]')&.[]('content')
+  end
+
   def test_document_is_titled_with_the_subject
     assert_equal MessageStub::SUBJECT, document(deliver).title
   end

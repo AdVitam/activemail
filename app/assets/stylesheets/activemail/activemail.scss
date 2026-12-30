@@ -32,6 +32,7 @@ body {
 }
 
 // The document repeats the class below <body>, for the clients that drop it. Any lower, it would beat the color of a wrapper.
+body,
 .body {
   color: $am-text;
 }

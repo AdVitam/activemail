@@ -149,11 +149,19 @@ class TokensTest < ActiveMailTest
     assert_equal 'spacing token sm must be in px and not negative, got "1em"', error.message
   end
 
-  def test_a_negative_spacing_cannot_size_the_grid
+  def test_only_a_positive_pixel_length_sizes_the_grid
     tokens = ActiveMail::Tokens.new
-    tokens.spacing(:sm, '-8px')
 
-    assert_raises(ArgumentError) { tokens.spacing_px(:sm) }
+    ['-8px', '16', '8 px', '1e1px', '1_0px', '1/2px', "8px\n"].each do |value|
+      tokens.spacing(:sm, value)
+
+      assert_raises(ArgumentError, value) { tokens.spacing_px(:sm) }
+    end
+    { '0' => 0, '0px' => 0, '8.5px' => 8.5, '16px' => 16 }.each do |value, pixels|
+      tokens.spacing(:sm, value)
+
+      assert_equal pixels, tokens.spacing_px(:sm)
+    end
   end
 
   def test_derived_colors_fall_back_until_configured

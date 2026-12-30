@@ -30,6 +30,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 
 - `<columns>` renders a block: keep it inside a `<row>`, never directly under
   your own `<tr>`.
+- A template tag between two `<columns>` (`{% if %}`, `{{#if}}`) must be in a `<raw>`:
+  bare, it ends the line and the columns stack.
 - A `<raw>` condition around a `<columns>` needs a parent that holds only columns,
   such as a `<row>`. For two alternative columns, put the condition inside a single
   `<columns>`: every column written counts towards the line.
@@ -39,8 +41,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 - Remove your own mobile rules that stacked `.columns` (`display: block; width: 100%`):
   they now apply to the padded cell and make the email scroll sideways.
 - Columns without `large` or `small` share the rest of their line.
-- The `sm`, `md` and `container_gutter` spacing tokens must be in `px`, and not
-  negative.
+- The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
+  `'16'`), and not negative.
 - An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
   must not reformat the HTML: a line break between two columns renders as a space
   and wraps the row.
@@ -135,7 +137,7 @@ New rules can fail emails that passed: `head_style_size` (Gmail drops styles pas
 `}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
 attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
 `oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
-`:where()`, `:not(.a, .b)` and `@media (width >= 500px)`. In `style` attributes,
+`:where()`, `:not(.a, .b)`, `[href$=".pdf" i]` and `@media (width >= 500px)`. In `style` attributes,
 `unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
 `lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
@@ -143,7 +145,11 @@ to `BuiltinStyleRules`.
 
 The guard reads the delivered email. Premailer drops some colors before that, and
 they are lost without a violation: `rgb(0 0 0 / 10%)` or `oklch()` in a `border` or
-in a `background` that has other values.
+in a `background` that has other values. So are the rules outside a media query
+whose selector it cannot match, such as `p:not(.a, .b)` or `[href$=".pdf" i]`.
+
+A `background-color` in `rgb()` stays in the `style` attribute instead of becoming a
+`bgcolor`: write it in hexadecimal to keep the attribute.
 
 ---
 

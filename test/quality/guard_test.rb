@@ -292,7 +292,10 @@ class GuardTest < QualityTest
   # The inliner splits the selector list of a `:not()` or `:is()`: the rule must recognise the halves.
   def test_a_selector_list_is_still_a_violation_after_inlining
     ['p:not(.a, .b):hover { color: red; }', '@media (max-width: 500px) { p:not(.a, .b) { color: red; } }',
-     '@media (max-width: 500px) { p:not(.a, .b):hover, .c { color: red; } }', '@media (max-width: 500px) { :is(.a, .b) { color: red; } }'].each do |css|
+     '@media (max-width: 500px) { p:not(.a, .b):hover, .c { color: red; } }', '@media (max-width: 500px) { :is(.a, .b) { color: red; } }',
+     '@media (max-width: 500px) { p:not([class="a"], [href^="b"]) { color: red; } }',
+     '@media (max-width: 500px) { p:not(.a, :nth-child(2)) { color: red; } }',
+     '@media(max-width: 500px){[href$=".pdf"i]{color:red}}'].each do |css|
       assert_includes rules(ActiveMail::Inliner::Premailer.new.inline(with_styles(css))), :gmail_syntax, css
     end
   end
@@ -300,7 +303,8 @@ class GuardTest < QualityTest
   def test_a_syntax_gmail_parses_passes
     ['.a { color: rgb( 0 , 128 , 0 ); background: rgba(0, 0, 0, 0.5); border-color: hsl(210, 40%, 98%); }',
      '.a:not(.b), .c, [class~="d"] { color: red; }', '@media only screen and (min-width: 500px) { .a > .b { color: red; } }',
-     '/* oklch(60% 0.1 200) :is(.a) */ .my-color { color: red; }', '.a::after { content: ":)"; } .b:nth-child(2) { color: red; }'].each do |css|
+     '/* oklch(60% 0.1 200) :is(.a) */ .my-color { color: red; }', '.a::after { content: ":)"; } .b:nth-child(2) { color: red; }',
+     '[class="s"], [title="a)"] { background: url("a.png"); content: ")"; }'].each do |css|
       assert_empty rules(with_styles(css)), css
     end
   end
