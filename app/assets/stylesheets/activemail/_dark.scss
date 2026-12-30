@@ -78,8 +78,8 @@ $-ogsc-query: "screen and (max-width: 9999px)";
     color: $am-button-secondary-color !important;
   }
 
-  // Panels keep their inline background unless overridden here, which would
-  // otherwise leave dark text on a dark background.
+  // Panels keep their light inline background unless overridden here, which would
+  // leave light text on it.
   .callout-inner,
   .info-box-inner {
     background-color: $am-dark-panel !important;

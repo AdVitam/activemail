@@ -238,6 +238,7 @@ even without media queries; ghost cells restore the grid in Outlook. Your
   `small` share the rest of their line; past `column_count`, columns wrap to a new line.
 - `small="N"`: width on phones. Full width by default.
 - `valign`: `top` (default), `middle` or `bottom`, applied in Outlook too.
+- A `<row>` also takes your own `<td>` cells; `<columns>` beside them share one cell.
 - `<row class="collapse">`: no gutters.
 
 A nested grid is sized against the room left by its column, `<callout>` or
@@ -246,7 +247,7 @@ column, `container_gutter` on the outer edges of the row
 (`config.tokens.spacing :container_gutter, '0px'` for edge-to-edge columns). They
 are inlined from single-class selectors, so a class of yours overrides them; on
 phones, the gutters of stacked columns need `!important`. These two tokens, and
-`md`, must be in `px`.
+`md`, must be in `px`, and not negative.
 
 ### `<button>`
 
@@ -301,8 +302,11 @@ A padded panel; `class` and `style` go to its cell (`.callout-inner`).
 ### `<block-grid>`
 
 ```html
-<block-grid up="4"></block-grid>
+<block-grid up="2"><td>One</td><td>Two</td></block-grid>
 ```
+
+One line of `up` cells of equal width: write the `<td>` yourself. `<columns>` keep
+their own widths there; use a `<row>` for them.
 
 ### `<wrapper>`, `<h-line>`, `<center>`
 
@@ -313,7 +317,8 @@ A padded panel; `class` and `style` go to its cell (`.callout-inner`).
 ### `<raw>`
 
 Anything between `<raw>` and `</raw>` is passed through untouched (multi-line
-supported), including through the layout. Raw blocks cannot be nested.
+supported), including through the layout; only the blanks that would part two
+`<columns>` are removed. Raw blocks cannot be nested.
 
 ```html
 <raw><% liquid_or_mso_conditional %></raw>

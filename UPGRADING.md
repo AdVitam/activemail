@@ -6,7 +6,7 @@
 gem 'activemail', '~> 3.0'
 ```
 
-Compiling the stylesheet needs Dart Sass 1.79 or later. Under Propshaft, run
+Ruby 3.3 or later is required. Compiling the stylesheet needs Dart Sass 1.79 or later. Under Propshaft, run
 `rake activemail:tokens:export` again: it now writes
 `app/assets/stylesheets/_activemail_tokens.scss`, and the copy in `activemail/` must
 be deleted: ejected partials would keep reading it.
@@ -28,10 +28,12 @@ cell carries `columns` and your own `class`, `style` and attributes.
 - A `<raw>` condition around a `<columns>` needs a parent that holds only columns,
   such as a `<row>`. For two alternative columns, put the condition inside a single
   `<columns>`: every column written counts towards the line.
-- On phones, stacked columns are full width. `small="N"` now applies: remove it
-  where the columns must stack.
+- On phones, stacked columns are full width, and `small="N"` now applies. Where
+  the columns must stack, replace it with `large="N"`: without either, the column
+  shares the rest of its line.
 - Columns without `large` or `small` share the rest of their line.
-- The `sm`, `md` and `container_gutter` spacing tokens must be in `px`.
+- The `sm`, `md` and `container_gutter` spacing tokens must be in `px`, and not
+  negative.
 - An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
   must not reformat the HTML: a line break between two columns renders as a space
   and wraps the row.
@@ -100,8 +102,9 @@ own `ActiveMail::Inliner::Base` subclass.
 
 New rules can fail emails that passed: `head_style_size` (Gmail drops styles past
 16,384 characters), `adjacent_braces` (Outlook.com drops everything after a
-`}}`), `img_width` (Outlook for Windows needs a numeric `width` attribute), and
-`rgba()` in `unsupported_color`. Disable any with `Guard.new(disable: [...])` or
+`}}`) and `img_width` (Outlook for Windows needs a numeric `width` attribute).
+`unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
+`lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
 to `BuiltinStyleRules`.
 

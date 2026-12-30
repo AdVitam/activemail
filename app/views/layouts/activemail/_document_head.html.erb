@@ -18,7 +18,7 @@
     </xml>
   </noscript>
   <style>
-    * { font-family: <%= raw ActiveMail.tokens.font!(:outlook) %> !important; }
+    body, table, td, th, div, p, a, span, li, h1, h2, h3, h4, h5, h6 { font-family: <%= raw ActiveMail.tokens.font!(:outlook) %> !important; }
   </style>
   <![endif]-->
   <%# The inliner would move these rules to style attributes, where they have no effect. -%>

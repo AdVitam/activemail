@@ -149,6 +149,38 @@ class GridTest < ActiveMailTest
     assert_includes render('<row><td>a</td><td>b</td></row>'), '<tbody><tr><td>a</td><td>b</td></tr></tbody>'
   end
 
+  def test_content_beside_an_authored_cell_gets_its_own_cell
+    [
+      ['<td>a</td> <columns large="6">b</columns>', %w[a b]],
+      ['<columns large="4">a</columns><th>b</th><columns large="4">c</columns><p>d</p>', %w[a b cd]],
+      ['<raw>{% if a %}</raw><td>a</td><raw>{% endif %}</raw><columns large="6">b</columns>', %w[a b]]
+    ].each do |content, texts|
+      output = render("<row>#{content}</row>").gsub(/<!--\[if mso\]>.*?<!\[endif\]-->/, '')
+      line = Nokogiri::HTML.fragment(output).at_css('.row > tbody > tr')
+
+      assert_equal(texts, line.elements.map(&:text), content)
+      assert_empty line.elements.map(&:name) - %w[td th], content
+    end
+  end
+
+  def test_a_condition_on_an_authored_cell_stays_out_of_the_next_one
+    output = render('<row><raw>{% if a %}</raw><td>a</td><raw>{% endif %}</raw><!-- b --><columns>b</columns></row>')
+
+    assert_includes output, '<tr>{% if a %}<td>a</td>{% endif %}<td><!-- b --><!--[if mso]>'
+  end
+
+  def test_a_raw_block_may_print_the_cells_of_a_row
+    assert_includes render('<row><raw><td>a</td></raw></row>'), '<tbody><tr><td>a</td></tr></tbody>'
+  end
+
+  def test_blanks_of_a_raw_block_do_not_part_two_columns
+    column = '<columns large="6">x</columns>'
+    output = render("<row>#{column}<raw>\n  {% endif %}\n  {% if b and c %}\n</raw>#{column}</row>")
+
+    assert_includes output, '<![endif]-->{% endif %}{% if b and c %}<!--[if mso]>'
+    assert_includes render("<p>a</p><raw>\n{{ b }}\n</raw><p>c</p>"), "</p>\n{{ b }}\n<p>"
+  end
+
   def test_columns_registered_under_another_tag_are_laid_out
     core = ActiveMail::Core.new(components: { 'cols' => ActiveMail::Components::Columns })
     output = core.transpile('<row><cols large="6"><row><columns large="6">in</columns></row></cols><columns large="6">B</columns></row>')
@@ -190,6 +222,19 @@ class GridTest < ActiveMailTest
     assert_equal [300, 150], widths('<row class="collapse"><columns large="6"><row><columns large="6">in</columns></row></columns></row>')
   end
 
+  def test_columns_of_a_collapsed_row_have_no_gutter
+    assert_equal(['flush-left flush-right columns'] * 2, cells(render(halves.sub('<row', '<row class="collapse"'))).map { |cell| cell['class'] })
+  end
+
+  def test_nested_widths_follow_the_gutter_tokens
+    ActiveMail.tokens.spacing :container_gutter, '30px'
+    ActiveMail.tokens.spacing :sm, '10px'
+
+    # 300 - 30 of edge - 10 of gutter, halved.
+    assert_equal [300, 130, 130, 300],
+                 widths("<row><columns large=\"6\">#{halves}</columns><columns large=\"6\">x</columns></row>")
+  end
+
   def test_nested_columns_leave_room_for_the_padding_of_a_panel
     # 600 - 2 × 16 of gutters, then 2 × 16 of padding, plus the 5px border of the info box.
     assert_equal [600, 268, 268], widths("<row><columns><callout>#{halves}</callout></columns></row>")
@@ -220,6 +265,15 @@ class GridTest < ActiveMailTest
 
     assert_includes output, '<td width="600" valign="middle">'
     assert_includes output, 'vertical-align:middle;'
+  end
+
+  def test_valign_reads_the_values_browsers_accept
+    { 'center' => 'middle', 'MIDDLE' => 'middle', ' Bottom ' => 'bottom', 'baseline' => 'top' }.each do |authored, applied|
+      output = render("<columns valign=\"#{authored}\">x</columns>")
+
+      assert_includes output, %(<td width="600" valign="#{applied}">), authored
+      assert_includes output, "vertical-align:#{applied};", authored
+    end
   end
 
   def test_unknown_valign_falls_back_to_top

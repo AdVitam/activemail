@@ -44,7 +44,9 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   every table, cell, paragraph and link.
 - The output is serialized without added line breaks: they rendered as a space
   between inline-block columns.
-- `unsupported_color` also refuses `rgba()`, which Outlook for Windows ignores.
+- `unsupported_color` also refuses the alpha channel in any notation, which Outlook
+  for Windows ignores, `oklch()`, `lab()` and the like, and `rgb()` with spaces,
+  which makes Gmail drop the whole `style` attribute or `<style>` block.
 - `table_role` accepts a data table that has its own `th[scope]`.
 - Dart Sass 1.79 or later is required to compile the stylesheet.
 - Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
@@ -58,7 +60,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Columns without a `large` size share what the sized ones leave: `8 + auto`
   overflowed its row, five automatic columns did not fill it.
 - Multi-column rows no longer wrap on desktop in Orange webmail.
-- `valign` reaches the Outlook ghost cell.
+- `valign` reaches the Outlook ghost cell, whatever its case; `center` reads as
+  `middle`.
 - Outlook for Windows gets the `size-lg` height of a responsive `<spacer>`.
 - `<h-line>` draws its border on the cell, not on the table.
 - `<info-box>` no longer adds its border and padding to the cells nested in it.

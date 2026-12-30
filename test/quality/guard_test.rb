@@ -267,15 +267,22 @@ class GuardTest < QualityTest
 
   def test_unsupported_color_in_inline_style_is_a_violation
     ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)',
-     'color:rgba(0, 0, 0, 0.5)', 'color:rgb(0 0 0 / 0.5)'].each do |style|
+     'color:rgba(0, 0, 0, 0.5)', 'color:rgb(0 0 0 / 0.5)', 'color:rgb(0 128 0)', 'color:rgb(0, 128, 0, 0.5)', 'color:oklch(60% 0.1 200)',
+     'color:lab(50% 40 59)', 'color:hwb(194 0% 0%)', 'color:#00000080', 'color:#0008'].each do |style|
       assert_includes rules(CLEAN_DOC.sub('<img', %(<p style="#{style}">x</p><img))), :unsupported_color, style
     end
   end
 
   def test_supported_colors_pass
-    html = CLEAN_DOC.sub('<img', '<p style="color:#fff;background:rgb(1, 2, 3)">x</p><img')
+    html = CLEAN_DOC.sub('<img', '<p style="color:#fff;border-color:#a1b2c3;background:rgb(1, 2, 3)">x &#8203;#1234</p><img')
 
     refute_includes rules(html), :unsupported_color
+  end
+
+  def test_spaced_rgb_in_a_style_block_is_a_violation
+    ['rgb(0 128 0)', 'rgb(0 0 0 / 50%)', 'rgba(0 0 0 / 0.5)'].each do |color|
+      assert_includes rules(with_styles(".a { color: #{color}; }")), :unsupported_color, color
+    end
   end
 
   def test_unsupported_color_outside_a_style_attribute_passes

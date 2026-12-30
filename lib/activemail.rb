@@ -39,6 +39,9 @@ module ActiveMail
 
     RAW_REGEX = T.let(%r{< *raw *>([\s\S]*?)</ *raw *>}i, Regexp)
 
+    # Text standing for a <raw> block while the document is transformed.
+    RAW_PLACEHOLDER = T.let(/activemail-raw-\h{16}-\d+~/, Regexp)
+
     # <style>/<script> bodies are matched first so they are left alone.
     NBSP_REGEX = T.let(%r{(?<verbatim><(?<tag>style|script)\b[\s\S]*?</\k<tag>\s*>)|\u00A0}i, Regexp)
 

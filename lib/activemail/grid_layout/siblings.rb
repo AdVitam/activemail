@@ -12,6 +12,8 @@ module ActiveMail
       extend T::Sig
 
       TAG = T.let(%r{</?[a-z]}i, Regexp)
+      # Blanks a <raw> block would print: at its ends and between two template tags or comments.
+      RAW_BLANKS = T.let(/\A\s+|\s+\z|(?<=[}>])\s+(?=\{%|\{\{[#\/]|<)/, Regexp)
 
       # `raws` maps the placeholder text of every <raw> block to its content.
       sig { params(raws: T::Hash[String, String]).void }
@@ -51,7 +53,10 @@ module ActiveMail
       # A blank between two inline-block columns would render as a space and wrap the line.
       sig { params(column: Node).void }
       def drop_blanks_after(column)
-        markers(column, :next).grep(Nokogiri::XML::Text) { |text| text.content = text.content.gsub(/\s+/, '') }
+        markers(column, :next).grep(Nokogiri::XML::Text) do |text|
+          text.content = text.content.gsub(/\s+/, '')
+          text.content.scan(@raw_blocks) { |placeholder| @raws[placeholder] = @raws.fetch(placeholder).gsub(RAW_BLANKS, '') }
+        end
       end
 
       sig { params(node: Node, step: Symbol).returns(T::Array[Node]) }

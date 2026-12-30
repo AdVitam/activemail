@@ -14,6 +14,14 @@ class ScssFrameworkTest < ActiveMailTest
     ScssCompiler.compile(%(@use "activemail/activemail" with (#{config});))
   end
 
+  EVERY_COMPONENT = <<~INKY.freeze
+    <!DOCTYPE html><html><body class="body"><wrapper><container><row><columns>
+      <p>p</p><ul><li>li</li></ul><table><tr><th scope="col">th</th></tr></table>#{(1..6).map { |n| "<h#{n}>h</h#{n}>" }.join}
+      #{%w[button cta].product(['', 'secondary']).map { |tag, name| %(<#{tag} href="#" class="#{name}"><span>go</span></#{tag}>) }.join}
+      <callout>panel</callout><info-box>panel</info-box>
+    </columns></row></container></wrapper></body></html>
+  INKY
+
   def block(selector, css)
     css[/^#{Regexp.escape(selector)}\s*\{[^}]*\}/m].to_s
   end
@@ -40,6 +48,13 @@ class ScssFrameworkTest < ActiveMailTest
     refute_empty apple
     assert_equal(apple.map { |selector| "[data-ogsc] #{selector}" }, outlook)
     assert_match(/body\[data-ogsc\] \{\s*background-color: #[0-9a-f]{6} !important/, css)
+  end
+
+  def test_every_dark_rule_reaches_the_markup_of_a_component
+    doc = Nokogiri::HTML(render(EVERY_COMPONENT))
+    dark = selectors(ScssCompiler.compile[/@media \(prefers-color-scheme: dark\) \{.*?\n\}/m])
+
+    assert_empty(dark.reject { |selector| doc.at_css(selector) })
   end
 
   def test_host_adds_dark_rules_through_the_public_mixin

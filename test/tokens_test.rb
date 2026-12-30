@@ -146,7 +146,14 @@ class TokensTest < ActiveMailTest
 
     error = assert_raises(ArgumentError) { tokens.spacing_px(:sm) }
 
-    assert_equal 'spacing token sm must be in px, got "1em"', error.message
+    assert_equal 'spacing token sm must be in px and not negative, got "1em"', error.message
+  end
+
+  def test_a_negative_spacing_cannot_size_the_grid
+    tokens = ActiveMail::Tokens.new
+    tokens.spacing(:sm, '-8px')
+
+    assert_raises(ArgumentError) { tokens.spacing_px(:sm) }
   end
 
   def test_derived_colors_fall_back_until_configured

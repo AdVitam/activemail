@@ -12,7 +12,8 @@ module ActiveMail
     class Column
       extend T::Sig
 
-      VERTICAL_ALIGNMENTS = T.let(%w[top middle bottom].freeze, T::Array[String])
+      # `center` is not a valid value, but browsers read it as `middle`.
+      VERTICAL_ALIGNMENTS = T.let({ 'middle' => 'middle', 'center' => 'middle', 'bottom' => 'bottom' }.freeze, T::Hash[String, String])
 
       sig { returns(Integer) }
       attr_reader :width
@@ -39,7 +40,7 @@ module ActiveMail
       def annotate
         @node['small'] = small.to_s
         @node['width'] = width.to_s
-        @node['valign'] = 'top' unless VERTICAL_ALIGNMENTS.include?(@node['valign'])
+        @node['valign'] = valign
         gutter_classes(stacked: small == @scope.column_count).each { |name| @node.add_class(name) }
       end
 
@@ -49,6 +50,11 @@ module ActiveMail
       def small
         count = @scope.column_count
         (ActiveMail.parse_positive_integer(@node['small']) || count).clamp(1, count)
+      end
+
+      sig { returns(String) }
+      def valign
+        VERTICAL_ALIGNMENTS.fetch(@node['valign'].to_s.strip.downcase, 'top')
       end
 
       # A stacked column spans the screen: on mobile both its sides are outer ones.

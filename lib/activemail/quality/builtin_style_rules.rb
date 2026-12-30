@@ -12,8 +12,15 @@ module ActiveMail
     class BuiltinStyleRules
       extend T::Sig
 
-      # Clients drop or mangle these CSS color forms in a style attribute.
-      UNSUPPORTED_COLOR = %r{\brgb\([^)]*[%/]|\brgba\(|\bhsla?\(|\bcolor-mix\(|\bvar\(}i
+      # Clients drop or mangle these CSS color forms in a style attribute: only names, #RRGGBB
+      # and comma-separated rgb() are safe.
+      UNSUPPORTED_COLOR = %r{
+        \brgb\((?!\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*\))
+        |\b(?:rgba|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)\(
+        |(?<![\w/&])\#(?:\h{8}|\h{4})\b
+      }ix
+      # Gmail strips the whole <style> block that holds one.
+      SPACED_RGB = /\brgba?\(\s*[\d.]+%?\s+[\d.]/i
 
       sig { params(max_style_chars: Integer).void }
       def initialize(max_style_chars:)
@@ -50,11 +57,12 @@ module ActiveMail
       def unsupported_color_message(doc, html)
         return unless html.match?(UNSUPPORTED_COLOR)
 
-        offenders = doc.xpath('//@style').filter_map { |style| style.value[UNSUPPORTED_COLOR] }
+        offenders = doc.xpath('//@style').filter_map { |style| style.value[UNSUPPORTED_COLOR] } +
+                    doc.xpath('//style').filter_map { |style| style.text[SPACED_RGB] }
         return if offenders.empty?
 
-        "#{offenders.size} inline style(s) use a color clients ignore (alpha, rgb(%), hsl, color-mix, var()), " \
-          "write it in hexadecimal: #{offenders.uniq.first(3).join(', ')}"
+        "#{offenders.size} style(s) use a color syntax clients drop (alpha, spaces or % in rgb(), hsl(), oklch(), var()…), " \
+          "write it as #RRGGBB: #{offenders.uniq.first(3).join(', ')}"
       end
     end
   end

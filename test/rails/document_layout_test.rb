@@ -53,7 +53,7 @@ class DocumentLayoutTest < ActiveMailTest
     comment = document(deliver).at_xpath('//head/comment()').text
 
     assert_match(/\A\[if mso\]>.*<!\[endif\]\z/m, comment)
-    assert_includes comment, '* { font-family: "Trebuchet MS", sans-serif !important; }'
+    assert_includes comment, 'h6 { font-family: "Trebuchet MS", sans-serif !important; }'
   end
 
   def test_dark_mode_is_announced_and_delivered

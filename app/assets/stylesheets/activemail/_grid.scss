@@ -62,7 +62,7 @@
   }
 }
 
-// The inline display of the column box would otherwise lose to `display: block`.
+// `.show-for-large` alone would make the box a block, and stack the columns.
 @media only screen and (min-width: $am-breakpoint) {
   .column.show-for-large {
     display: inline-block !important;

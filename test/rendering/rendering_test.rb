@@ -23,6 +23,9 @@ class RenderingTest < ActiveMailTest
     small_thirds: "<row>#{%w[a b c].map { |id| %(<columns small="4" large="4" id="#{id}">#{id}</columns>) }.join}</row>",
     small_quote: '<row><columns small="1" large="2" id="a"></columns><columns small="10" large="8" id="b">b</columns>' \
                  '<columns small="1" large="2" id="c"></columns></row>',
+    beside_cell: '<row><td id="a">a</td><columns large="6" id="b">b</columns></row>',
+    block_grid: '<block-grid up="2"><columns id="a">a</columns><columns id="b">b</columns></block-grid>',
+    raw_blanks: "<row><columns large=\"6\" id=\"a\">a</columns><raw>\n<!-- c -->\n</raw><columns large=\"6\" id=\"b\">b</columns></row>",
     collapse: '<row class="collapse"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
     middle: '<row><columns large="6" valign="middle" id="a"><spacer size="100"></spacer></columns>' \
             '<columns large="6" valign="middle" id="b">b</columns></row>',
@@ -59,6 +62,8 @@ class RenderingTest < ActiveMailTest
     five: [CONTAINER, %w[a b c d e]],
     small_thirds: [CONTAINER, %w[a b c]],
     small_quote: [CONTAINER, %w[a b c]],
+    block_grid: [CONTAINER, %w[a b]],
+    raw_blanks: [CONTAINER, %w[a b]],
     collapse: [CONTAINER, %w[a b]],
     middle: [CONTAINER, %w[a b]],
     callout: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING), %w[a b]],
@@ -113,7 +118,7 @@ class RenderingTest < ActiveMailTest
     end
   end
 
-  %i[halves thirds remainder five collapse middle].each do |sample|
+  %i[halves thirds remainder five block_grid raw_blanks collapse middle].each do |sample|
     define_method("test_#{sample}_stacks_at_full_width_on_mobile") do
       assert_stacked columns(sample, DESKTOP_LINES.fetch(sample).last, width: MOBILE), MOBILE
     end
@@ -172,6 +177,15 @@ class RenderingTest < ActiveMailTest
     CLIENTS.each_key do |client|
       assert_in_delta CONTAINER - (2 * GUTTER), element(:button, 'a', client: client).cell.width, ROUNDING, client
       assert_in_delta MOBILE - (2 * GUTTER), element(:button, 'a', client: client, width: MOBILE).cell.width, ROUNDING, client
+    end
+  end
+
+  def test_a_column_stands_beside_an_authored_cell
+    CLIENTS.each_key do |client|
+      cell, column = %w[a b].map { |id| element(:beside_cell, id, client: client).cell }
+
+      assert_operator cell.right, :<=, column.left + ROUNDING, client
+      assert_operator cell.top, :<, column.top + column.height, client
     end
   end
 

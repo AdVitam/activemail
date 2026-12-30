@@ -187,8 +187,13 @@ class BlockGridTest < ActiveMailTest
   def test_basic_block_grid
     assert_renders(
       '<block-grid up="4"></block-grid>',
-      '<table class="block-grid up-4" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr></tr></tbody></table>'
+      '<table class="block-grid up-4" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td></td></tr></tbody></table>'
     )
+  end
+
+  def test_encloses_columns_but_not_authored_cells
+    assert_includes render('<block-grid up="2"><columns>a</columns><columns>b</columns></block-grid>'), '<tbody><tr><td><!--[if mso]><table'
+    assert_includes render('<block-grid up="2"><td>a</td><td>b</td></block-grid>'), '<tbody><tr><td>a</td><td>b</td></tr></tbody>'
   end
 
   def test_copies_classes
