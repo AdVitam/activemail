@@ -134,8 +134,9 @@ drop its copy of the document:
   longer reaches the text. Use `config.tokens.color :text`. A layout that does not
   wrap `layouts/activemail/_document` needs the class on an element below `<body>`.
 - Images with a `width` attribute have `height: auto`, so a `height` attribute no
-  longer distorts them on a phone. To force a height, set it in the `style` of the
-  image or with `img.logo`: `.logo` alone is less specific than `img[width]`.
+  longer distorts them on a phone. Yahoo and AOL may still do so, as they turn `height`
+  into `min-height`: give an image a `width` alone. To force a height, set it in the
+  `style` of the image or with `img.logo`: `.logo` alone is less specific than `img[width]`.
 
 ## Inliner
 

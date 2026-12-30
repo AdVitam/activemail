@@ -23,7 +23,7 @@ module ActiveMail
       # https://developers.google.com/workspace/gmail/design/css
       # `!IMPORTANT`: https://github.com/hteumeuleu/email-bugs/issues/13
       # `unicode-range`: https://github.com/hteumeuleu/email-bugs/issues/167
-      # The inliner splits `:not(.a, .b)` at the comma: the last alternative finds the orphan parenthesis.
+      # The last alternative finds a closing parenthesis that nothing opens.
       GMAIL_SYNTAX_ERROR = /
         (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
         |(?<![\w-])(?:rgb|hsl)a?\(\s*[^\s,()]+\s+[^\s,)]

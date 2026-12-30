@@ -272,6 +272,16 @@ class ScssFrameworkTest < ActiveMailTest
     end
   end
 
+  def test_dark_colors_reach_every_element_that_holds_text
+    css = host('$am-dark-text: #060606, $am-dark-bg: #090909')
+    doc = Nokogiri::HTML('<body><div class="body"></div></body>')
+
+    %w[body .body].each { |root| assert_equal(%w[#060606 #090909], %w[color background].map { |property| dark(doc, root, property, css) }) }
+    %w[p li td th h1 h2 h3 h4 h5 h6].each do |tag|
+      assert_equal '#060606', dark(Nokogiri::HTML("<body>#{Nokogiri::XML::Node.new(tag, doc).to_html}</body>"), tag, 'color', css), tag
+    end
+  end
+
   # https://www.w3.org/TR/WCAG22/#contrast-minimum
   def test_the_default_dark_text_is_legible_on_every_dark_background
     css = ScssCompiler.compile

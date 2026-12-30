@@ -37,7 +37,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   padding of the inner cell. The grid no longer depends on `box-sizing`, which
   Orange webmail removes, and no longer emits layout `<th>` cells.
 - Column sizes and gutters are resolved in one pass over the document. The HTML is
-  lighter: by 28% on our 12-row reference email, less when text makes up more of it.
+  lighter.
 - `<button>` and `<cta>` share one class. Author `background`, `border` and
   `box-shadow` go to the painted cell, the rest to the text.
 - Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
@@ -82,7 +82,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Orange webmail shows the phone version of `hide-for-large` rows and spacers
   instead of nothing.
 - The default dark colours compile to hexadecimal.
-- An image with `width` and `height` attributes keeps its ratio on phones.
+- An image with `width` and `height` attributes keeps its ratio on phones. Yahoo and
+  AOL may still distort it: leave `height` out.
 - The text colour reaches the clients that drop `<body>` (La Poste, SFR, the Yahoo
   and AOL apps).
 - The first rule of a compressed stylesheet that holds a non-ASCII character is no
@@ -94,8 +95,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Rules for `@media print`, `speech` or `not screen` stay in the `<style>`: Premailer
   inlined them, and a `.no-print { display: none }` hid its content on every screen. The
   same goes for the `media` attribute of a `<style>`; a block that also holds an
-  `@media` is delivered as written, unless it is for the screen. Rules that follow an
-  `@media` nested in another one are still inlined.
+  `@media` is delivered as written, unless its `media` is just `screen` or `all`. Rules
+  that follow an `@media` nested in another one are still inlined.
 - `p:not(.a, .b, .c)` no longer styles `.b`: the selector was split at its commas.
 - An email with an XHTML doctype keeps the `>` of its `<style>` blocks instead of
   `&gt;`, a syntax error that makes Gmail drop the block. It is serialized as HTML.

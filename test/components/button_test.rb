@@ -44,6 +44,13 @@ class ButtonTest < ActiveMailTest
     refute_match(/#111|font-size/, cell)
   end
 
+  def test_an_unquoted_data_uri_stays_whole
+    fragment = Nokogiri::HTML.fragment(render('<button href="#" style="background:url(data:image/png;base64,AA);color:#111">Go</button>'))
+
+    assert_includes fragment.at_css('table table td')['style'], 'background:url(data:image/png;base64,AA);'
+    refute_includes fragment.at_css('a')['style'], 'base64'
+  end
+
   def test_author_background_none_removes_the_fill
     cell = inlined_cell('background: none')
 

@@ -128,12 +128,21 @@ class GridTest < ActiveMailTest
   def test_the_outlook_table_stays_within_one_the_author_wrote
     opening = '<!--[if mso]><table><tr><td><![endif]-->'
     closing = '<!--[if mso]></td></tr></table><![endif]-->'
-    [[opening, closing], ["<raw>#{opening}</raw>", "<raw>#{closing}</raw>"]].each do |before, after|
+    next_cell = '<!--[if mso]></td><td><![endif]-->'
+    [[opening, closing], ["<raw>#{opening}</raw>", "<raw>#{closing}</raw>"], ["#{opening}#{next_cell}", "#{next_cell}#{closing}"]].each do |before, after|
       output = render("<container>#{before}<columns>A</columns>#{after}</container>")
 
-      assert_includes output, "#{opening}<!--[if mso]><table"
-      assert_includes output, "</tr></table><![endif]-->#{closing}"
+      assert_includes output, "#{before.gsub(%r{</?raw>}, '')}<!--[if mso]><table"
+      assert_includes output, "</tr></table><![endif]-->#{after.gsub(%r{</?raw>}, '')}"
     end
+  end
+
+  def test_content_for_outlook_beside_a_column_stays_out_of_its_table
+    note = '<!--[if mso]><p>a</p><![endif]-->'
+    output = render("<row>#{note}<columns>A</columns>#{note}</row>")
+
+    assert_includes output, "#{note}<!--[if mso]><table"
+    assert_includes output, "</tr></table><![endif]-->#{note}"
   end
 
   def test_an_authored_conditional_around_a_column_stays_inside_the_outlook_table
@@ -177,6 +186,16 @@ class GridTest < ActiveMailTest
     output = render('<row><raw>{% if a %}</raw><td>a</td><raw>{% endif %}</raw><!-- b --><columns>b</columns></row>')
 
     assert_includes output, '<tr>{% if a %}<td>a</td>{% endif %}<td><!-- b --><!--[if mso]>'
+  end
+
+  def test_a_comment_between_two_authored_cells_gets_no_cell
+    assert_includes render('<row><td>a</td><!-- c --><td>b</td></row>'), '<tr><td>a</td><!-- c --><td>b</td></tr>'
+  end
+
+  def test_a_condition_on_an_authored_cell_keeps_the_comments_it_holds
+    output = render('<row><columns>a</columns><raw>{% if b %}</raw><!-- b --><td>b</td><raw>{% endif %}</raw></row>')
+
+    assert_includes output, '</td>{% if b %}<!-- b --><td>b</td>{% endif %}</tr>'
   end
 
   def test_a_raw_block_may_print_the_cells_of_a_row
@@ -285,6 +304,10 @@ class GridTest < ActiveMailTest
     assert_equal [600, 268, 268], halved['<container><row><columns><callout>', '</callout></columns></row></container>']
   end
 
+  def test_a_panel_without_a_container_narrows_the_grid
+    assert_equal [284, 284], widths("<callout>#{halves}</callout>")
+  end
+
   def test_a_panel_around_a_component_derived_from_container_does_not_narrow_the_grid
     core = ActiveMail::Core.new(components: { 'page' => Class.new(ActiveMail::Components::Container) })
 
@@ -297,6 +320,13 @@ class GridTest < ActiveMailTest
 
     assert_equal [280, 280], ghost_widths(core.transpile("<page>#{halves}</page>"))
     assert_equal [280, 280], ghost_widths(core.transpile("<callout><page>#{halves}</page></callout>"))
+  end
+
+  def test_a_row_replaced_by_the_host_still_collapses
+    replacement = Class.new(ActiveMail::Components::Base) { define_method(:transform) { |_node, inner| "<section>#{inner}</section>" } }
+    output = ActiveMail::Core.new(components: { 'row' => replacement }).transpile(halves.sub('<row', '<row class="collapse"'))
+
+    assert_equal(['flush-left flush-right columns'] * 2, cells(output).map { |cell| cell['class'] })
   end
 
   def test_a_component_derived_from_row_collapses_too

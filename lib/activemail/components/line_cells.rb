@@ -36,10 +36,13 @@ module ActiveMail
           enclosed.each { |child| cell.add_child(child) }
         end
 
-        # A condition at either end may belong to the neighbouring cell.
+        # A condition at either end may belong to the neighbouring cell, with the comments it holds.
         sig { params(run: T::Array[Node]).returns(T::Array[Node]) }
         def trim(run)
-          2.times.reduce(run) { |nodes, _end| nodes.drop_while { |node| filler?(node) }.reverse }
+          2.times.reduce(run) do |nodes, _end|
+            condition = nodes.take_while { |node| !content?(node) }.rindex { |node| raw?(node) }
+            nodes.drop(condition ? condition + 1 : 0).drop_while { |node| filler?(node) }.reverse
+          end
         end
 
         sig { params(node: Node).returns(T::Boolean) }
@@ -55,7 +58,12 @@ module ActiveMail
         # A <raw> block alone may well print the cells.
         sig { params(nodes: T::Array[Node]).returns(T::Boolean) }
         def raw_only?(nodes)
-          nodes.none? { |node| content?(node) } && nodes.any? { |node| node.text? && node.content.match?(Core::RAW_PLACEHOLDER) }
+          nodes.none? { |node| content?(node) } && nodes.any? { |node| raw?(node) }
+        end
+
+        sig { params(node: Node).returns(T::Boolean) }
+        def raw?(node)
+          node.is_a?(Nokogiri::XML::Text) && node.content.match?(Core::RAW_PLACEHOLDER)
         end
 
         # Blanks and <raw> blocks.

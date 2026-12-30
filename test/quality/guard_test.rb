@@ -305,12 +305,11 @@ class GuardTest < QualityTest
     end
   end
 
-  # The inliner splits the selector list of a `:not()` or `:is()`: the rule must recognise the halves.
-  def test_a_selector_list_is_still_a_violation_after_inlining
+  def test_a_syntax_gmail_cannot_parse_is_still_a_violation_after_inlining
     ['p:not(.a, .b):hover { color: red; }', '@media (max-width: 500px) { p:not(.a, .b) { color: red; } }',
      '@media (max-width: 500px) { p:not(.a, .b):hover, .c { color: red; } }', '@media (max-width: 500px) { :is(.a, .b) { color: red; } }',
      '@media (max-width: 500px) { p:not([class="a"], [href^="b"]) { color: red; } }',
-     '@media (max-width: 500px) { p:not(.a, :nth-child(2)) { color: red; } }',
+     '@media (max-width: 500px) { p:not(.a, :nth-child(2)) { color: red; } }', '@media (max-width: 500px)) { .a { color: red; } }',
      '@media(max-width: 500px){[href$=".pdf"i]{color:red}}'].each do |css|
       assert_includes rules(ActiveMail::Inliner::Premailer.new.inline(with_styles(css))), :gmail_syntax, css
     end

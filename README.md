@@ -279,9 +279,9 @@ cell with `mso-padding-alt` for Outlook), the fill and radius sit on the cell
 only, and a variant border sits on the cell as well. `class="secondary"` selects the secondary variant;
 `expand` makes it full width; without `href` the label renders as a `<span>`. The
 padding comes from the `button_y` and `button_x` spacing tokens. In an author
-`style`, `background`, `border` and `box-shadow` go to the cell, the rest to the
-link. In dark mode the stylesheet repaints the fill and the label: override them by
-class in `am-dark`.
+`style`, `background`, `border`, `border-radius` and `box-shadow` go to the cell, the
+rest to the link, and `padding` to both. In dark mode the stylesheet repaints the fill
+and the label: override them by class in `am-dark`.
 
 ```html
 <button href="#" class="secondary">Go</button>
@@ -521,6 +521,7 @@ files.
 | Outlook.com, Outlook apps | Drops CSS after `}}`, recolours in dark mode; Outlook.com breaks chained classes (`.a.b`) | `adjacent_braces` rule, `[data-ogsc]` rules, single-class selectors in media queries |
 | Gmail | Drops the `<style>` block that passes 16,384 characters in total and every one after it, any block with a syntax it cannot parse, and all of them in a phone browser or for non-Google accounts; clips near 102 KB | Inlined styles, `head_style_size`, `gmail_syntax` and `max_bytes` rules |
 | Apple Mail | Restyles detected dates and phone numbers | Reset rule, `color-scheme` |
+| Yahoo, AOL | [Turn `height` into `min-height`](https://www.caniemail.com/features/css-height/) (tested in 2019) | Give an `<img>` a `width` without a `height`: with both, it is distorted on a phone |
 | Orange | Removes `box-sizing`, `border-radius` and `role`, ignores `!important` | Widths that need none of them; columns stack at their desktop width on a phone |
 | La Poste, SFR | Drop `<style>` | Inlined styles: columns stack at their desktop width on a phone |
 

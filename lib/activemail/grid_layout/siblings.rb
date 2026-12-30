@@ -12,6 +12,9 @@ module ActiveMail
       extend T::Sig
 
       TAG = T.let(%r{</?[a-z]}i, Regexp)
+      COMMENT = T.let(/<!--.*?-->/m, Regexp)
+      # Tags of a comment that Outlook reads, without those that enclose nothing.
+      ENCLOSING_TAG = T.let(%r{<(/?)(?!(?:br|hr|img)\b)[a-z][^>]*(?<!/)>}i, Regexp)
       # Blanks a <raw> block would print: at its ends and between two template tags or comments.
       RAW_BLANKS = T.let(/\A\s+|\s+\z|(?<=[}>])\s+(?=\{%|\{\{~?(?:[#\/^!]|\s*else[\s~}])|<)/, Regexp)
 
@@ -39,15 +42,39 @@ module ActiveMail
         after = markers(last, :next)
         return [first, last] if (before.last || first).previous || (after.last || last).next
 
-        [outside_markup(before).last || first, outside_markup(after).last || last]
+        [outermost(before) || first, outermost(after) || last]
       end
 
       private
 
-      # Ours must stay within a ghost table of the author's, written in a comment or a <raw> block.
-      sig { params(markers: T::Array[Node]).returns(T::Array[Node]) }
-      def outside_markup(markers)
-        markers.take_while { |marker| !marker.content.gsub(@raw_blocks, @raws).match?(TAG) }
+      # Ours must stay within a ghost table of the author's, written in a comment or a <raw> block,
+      # and need not reach the content that the author shows to Outlook.
+      sig { params(markers: T::Array[Node]).returns(T.nilable(Node)) }
+      def outermost(markers)
+        markers.take_while { |marker| !markup?(marker) }.reverse.find { |marker| !outlook_content?(marker) }
+      end
+
+      sig { params(marker: Node).returns(T::Boolean) }
+      def outlook_content?(marker)
+        marker.is_a?(Nokogiri::XML::Comment) && marker.content.match?(/\A\[if.*\[endif\]\z/m)
+      end
+
+      sig { params(marker: Node).returns(T::Boolean) }
+      def markup?(marker)
+        marker.to_html.gsub(@raw_blocks, @raws).gsub(COMMENT) { |comment| encloses?(comment) ? comment : '' }.match?(TAG)
+      end
+
+      # Whether Outlook reads in this comment a tag that opens or closes around the columns.
+      sig { params(comment: String).returns(T::Boolean) }
+      def encloses?(comment)
+        return false unless comment.start_with?('<!--[if')
+
+        depth = 0
+        comment.scan(ENCLOSING_TAG) do |(slash)|
+          depth += slash == '/' ? -1 : 1
+          return true if depth.negative?
+        end
+        depth.positive?
       end
 
       # A blank between two inline-block columns would render as a space and wrap the line.
