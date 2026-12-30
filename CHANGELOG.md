@@ -7,11 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-30
+
+Breaking changes: see [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- `layouts/activemail/_document`: the whole email document (`<head>`, body
+  reset, preheader) as a layout partial, with `title` and `stylesheets` locals.
+  `_document_head` takes the same locals and renders `content_for(:head)`.
+- `activemail_preheader(text)`: hidden inbox preview text.
+- `<style>` for Outlook for Windows built from the new `font.outlook` token
+  (default `Arial, sans-serif`): Word can fall back to Times when the first font
+  of a stack is missing.
+- `:root { color-scheme }`, `text-size-adjust`, and a rule that keeps Apple Mail
+  from restyling the dates, addresses and phone numbers it detects.
+- SCSS mixin `am-dark` for the host's own dark rules, and `$am-dark-enabled`.
+- `button_y` and `button_x` spacing tokens.
+- Quality rules `head_style_size`, `adjacent_braces` and `img_width`;
+  `Guard.new(max_style_chars:)`.
+- The rendered grid is measured in headless Chrome on CI.
+
 ### Changed
 
+- Columns are inline-block `<div>` boxes holding a table; the gutters are the
+  padding of the inner cell. The grid no longer depends on `box-sizing`, which
+  Orange webmail removes, and no longer emits layout `<th>` cells.
+- Column sizes and gutters are resolved in one pass over the document. The HTML
+  of a 12-row email is 29% lighter, and transpiling and inlining it 12% faster.
+- `<button>` and `<cta>` share one class. Author `background`, `border` and
+  `box-shadow` go to the painted cell, the rest to the text.
+- Author `class` and `style` of `<callout>` and `<h-line>` go to their cell.
+- `<info-box>` is styled by the stylesheet only, on `.info-box-inner`.
+- `font-family` is inlined on the containers, columns and headings instead of
+  every table, cell, paragraph and link.
+- The output is serialized without added line breaks: they rendered as a space
+  between inline-block columns.
+- `unsupported_color` also refuses `rgba()`, which Outlook for Windows ignores.
+- `table_role` accepts a data table that has its own `th[scope]`.
+- Dart Sass 1.79 or later is required to compile the stylesheet.
 - Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
   and Premailer releases no longer support it.
 - Ruby 4.1 is part of the test matrix.
+
+### Fixed
+
+- Stacked columns fill the screen on phones instead of keeping their desktop
+  width, and `small="N"` is applied.
+- Columns without a `large` size share what the sized ones leave: `8 + auto`
+  overflowed its row, five automatic columns did not fill it.
+- Multi-column rows no longer wrap on desktop in Orange webmail.
+- `valign` reaches the Outlook ghost cell.
+- Outlook for Windows gets the `size-lg` height of a responsive `<spacer>`.
+- `<h-line>` draws its border on the cell, not on the table.
+- `<info-box>` no longer adds its border and padding to the cells nested in it.
+- `<callout>` text is no longer bold and centred by a layout `<th>`.
+- `.show-for-large` content is legible again on desktop.
+- The default dark colours compile to hexadecimal.
+
+### Removed
+
+- The Roadie inliner. It skipped the Outlook `bgcolor` conversion and kept
+  `!important` in `style` attributes.
+- `large-N`, `first` and `last` column classes, `.expander`, `$am-gutter`,
+  `$am-container-gutter`, `Components::ButtonRenderer`.
 
 ## [2.1.4] - 2026-12-28
 

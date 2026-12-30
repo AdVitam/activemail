@@ -1,3 +1,92 @@
+# Upgrading to ActiveMail 3.0
+
+## Gemfile
+
+```ruby
+gem 'activemail', '~> 3.0'
+```
+
+Compiling the stylesheet needs Dart Sass 1.79 or later. Run
+`rake activemail:tokens:export` again under Propshaft.
+
+## Grid
+
+`<columns>` renders a `<div class="column small-N">` box around a table whose
+cell carries `columns` and your own `class`, `style` and attributes.
+
+| 2.x | 3.0 |
+|---|---|
+| `th.columns` in CSS or tests | `.columns` |
+| `.large-N`, `.first`, `.last` | none: use your own class |
+| `!important` to change a column padding | a single class is enough |
+| `$am-gutter`, `$am-container-gutter` | `config.tokens.spacing :sm` and `:container_gutter` |
+
+- `<columns>` renders a block: keep it inside a `<row>`, never directly under
+  your own `<tr>`.
+- On phones, stacked columns are full width. `small="N"` now applies: remove it
+  where the columns must stack.
+- Columns without `large` share the rest of the row.
+- An inliner of your own must not reformat the HTML: a line break between two
+  columns renders as a space and wraps the row.
+
+## Components
+
+| 2.x | 3.0 |
+|---|---|
+| `.info-box td` | `.info-box-inner` |
+| `.h-line` on the table | `.h-line` on the cell |
+| `style` of a `<button>` on the link | `background`, `border`, `box-shadow` on the cell, the rest on the link |
+| `style` of a `<callout>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
+| `Components::ButtonRenderer` | `Components::Button` |
+
+`<info-box>` needs the framework stylesheet: it has no inline colours of its own,
+so tokens given to a dedicated `Core` do not reach it.
+
+## Layouts
+
+Regenerate ejected copies of `layouts/activemail/*`. A layout of your own can
+drop its copy of the document:
+
+```erb
+<%= render layout: "layouts/activemail/document", locals: { stylesheets: ["emails/emails"] } do %>
+  <container><%= yield %></container>
+<% end %>
+```
+
+`<body>` carries the `body` class.
+
+## Styles
+
+- Fonts are inlined on `body`, `.body`, `.container`, `.columns` and headings:
+  text outside those needs its own `font-family`.
+- Copies of the dark mixin and of the `[data-ogsc]` media query can be replaced:
+
+  ```scss
+  @use "activemail/activemail" as am;
+
+  @include am.am-dark {
+    .panel { background-color: am.$am-dark-panel !important; }
+  }
+  ```
+
+- Ejected SCSS partials (`activemail:styles`) must be re-ejected.
+
+## Inliner
+
+`config.inliner = :roadie` raises an `ArgumentError`: use `:premailer`, or your
+own `ActiveMail::Inliner::Base` subclass.
+
+## Quality
+
+New rules can fail emails that passed: `head_style_size` (Gmail drops styles past
+16,384 characters), `adjacent_braces` (Outlook.com drops everything after a
+`}}`), `img_width` (Outlook for Windows needs a numeric `width` attribute), and
+`rgba()` in `unsupported_color`. Disable any with `Guard.new(disable: [...])` or
+exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
+to `BuiltinStyleRules`.
+
+---
+
 # Upgrading to ActiveMail 2.1
 
 ## Gemfile
