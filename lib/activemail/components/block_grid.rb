@@ -1,6 +1,7 @@
 # typed: strict
 # frozen_string_literal: true
 
+require_relative 'line_cells'
 require_relative 'table_component'
 
 module ActiveMail
@@ -12,7 +13,8 @@ module ActiveMail
       def transform(node, inner)
         up = positive_int(node.attr('up'))
         classes = ['block-grid', up && "up-#{up}"].compact.join(' ')
-        %(<table#{root_attributes(node, classes: classes, layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr>#{inner}</tr></tbody></table>)
+        line = LineCells.fill(node, inner)
+        %(<table#{root_attributes(node, classes: classes, layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr>#{line}</tr></tbody></table>)
       end
 
       private

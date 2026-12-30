@@ -51,6 +51,23 @@ module ActiveMail
       fetch!(:spacing, name)
     end
 
+    PIXELS = /\A(?:0|\d*\.?\d+px)\z/
+    # Any of the lengths, but not a factor inside `calc()`.
+    UNITLESS = %r{\A[^(]*(?<![^\s/])[+-]?(?=[\d.]*[1-9])\d*\.?\d+(?![^\s/])}
+    DETACHED_UNIT = /\d\s+(?:%|(?:px|pt|pc|r?em|ex|ch|v[wh]|in|cm|mm)\b)/i
+    INVALID_LENGTH = T.let(Regexp.union(UNITLESS, DETACHED_UNIT), Regexp)
+    LENGTH_GROUPS = T.let(%i[spacing radius].freeze, T::Array[Symbol])
+    private_constant :PIXELS, :UNITLESS, :DETACHED_UNIT, :INVALID_LENGTH, :LENGTH_GROUPS
+
+    # The grid computes in pixels: a spacing in another unit, or a negative one, raises.
+    sig { params(name: T.any(String, Symbol)).returns(Rational) }
+    def spacing_px(name)
+      value = spacing!(name)
+      raise ArgumentError, "spacing token #{name} must be in px and not negative, got #{value.inspect}" unless value.match?(PIXELS)
+
+      value.delete_suffix('px').to_r
+    end
+
     sig { params(name: T.any(String, Symbol)).returns(String) }
     def radius!(name)
       fetch!(:radius, name)
@@ -113,6 +130,10 @@ module ActiveMail
       return store.fetch(key) { derived(group, key) } if value.nil?
       # Emitted verbatim into SCSS — reject blanks that would yield broken CSS.
       raise ArgumentError, "token #{key} value must not be blank" if value.strip.empty?
+      # Clients drop a whole declaration that holds such a length.
+      if LENGTH_GROUPS.include?(group) && value.match?(INVALID_LENGTH)
+        raise ArgumentError, "#{group} token #{key} needs a unit right after its number, got #{value.inspect}"
+      end
 
       store[key] = value
     end

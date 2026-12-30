@@ -8,7 +8,6 @@ require 'sorbet-runtime'
 require_relative 'activemail/version'
 require_relative 'activemail/errors'
 require_relative 'activemail/components/base'
-require_relative 'activemail/components/button_renderer'
 require_relative 'activemail/components/button'
 require_relative 'activemail/components/row'
 require_relative 'activemail/components/columns'
@@ -24,6 +23,7 @@ require_relative 'activemail/components/wrapper'
 require_relative 'activemail/components/cta'
 require_relative 'activemail/components/info_box'
 require_relative 'activemail/configuration'
+require_relative 'activemail/grid_layout'
 require_relative 'activemail/pipeline'
 require_relative 'activemail/parse_error_reporter'
 require_relative 'activemail/unknown_tag_collector'
@@ -32,10 +32,6 @@ module ActiveMail
   class Core
     extend T::Sig
 
-    # Nokogiri cannot parse a bare <th> outside a <tr>; components that emit
-    # <th> use this placeholder, swapped back at the end.
-    INTERIM_TH_TAG = 'activemail-interim-th'
-
     # Comment placeholder handed to components as `inner`; the transformed children
     # are moved there without being re-serialized.
     SLOT_TEXT = 'activemail-slot'
@@ -43,11 +39,11 @@ module ActiveMail
 
     RAW_REGEX = T.let(%r{< *raw *>([\s\S]*?)</ *raw *>}i, Regexp)
 
-    # One pass over the serialized output; <style>/<script> bodies are matched first so they are left alone.
-    POSTPROCESS_REGEX = T.let(
-      %r{(?<verbatim><(?<tag>style|script)\b[\s\S]*?</\k<tag>\s*>)|(?<=<|</)#{Regexp.escape(INTERIM_TH_TAG)}(?![\w-])|\u00A0}i,
-      Regexp
-    )
+    # Text standing for a <raw> block while the document is transformed.
+    RAW_PLACEHOLDER = T.let(/activemail-raw-\h{16}-\d+~/, Regexp)
+
+    # <style>/<script> bodies are matched first so they are left alone.
+    NBSP_REGEX = T.let(%r{(?<verbatim><(?<tag>style|script)\b[\s\S]*?</\k<tag>\s*>)|\u00A0}i, Regexp)
 
     DEFAULT_COMPONENTS = T.let(
       {
@@ -89,6 +85,7 @@ module ActiveMail
       @column_count = T.let(ActiveMail.positive_integer!(:column_count, column_count || config.column_count), Integer)
       @container_width = T.let(ActiveMail.positive_integer!(:container_width, container_width || config.container_width), Integer)
       @error_reporter = T.let(ParseErrorReporter.new(config), ParseErrorReporter)
+      @grid_layout = T.let(GridLayout.for(self, @component_instances), T.nilable(GridLayout))
     end
 
     # Object, not String: ActionView::OutputBuffer is no longer a String since Rails 7.1.
@@ -99,17 +96,18 @@ module ActiveMail
       raws = {}
       str = extract_raws(normalize_input(html_string), marker, raws)
       html = Nokogiri::HTML.public_send(::ActiveMail.full_document?(str) ? :parse : :fragment, str)
-      transform_and_report(html)
-      re_inject_raws(postprocess(html.to_html), marker, raws)
+      transform_and_report(html, raws)
+      re_inject_raws(encode_nbsp(html.to_html(save_with: Libxml::COMPACT_HTML)), marker, raws)
     end
 
     private
 
     # Errors are read first: parsing component markup later resets the document's error list.
-    sig { params(html: T.any(Nokogiri::XML::Document, Nokogiri::XML::DocumentFragment)).void }
-    def transform_and_report(html)
+    sig { params(html: T.any(Nokogiri::XML::Document, Nokogiri::XML::DocumentFragment), raws: T::Hash[String, String]).void }
+    def transform_and_report(html, raws)
       errors = html.errors.dup
       collector = UnknownTagCollector.new(@component_instances.keys)
+      @grid_layout&.call(html, raws: raws)
       transform_doc(html, collector)
       @error_reporter.call(errors, collector.names)
     end
@@ -155,12 +153,8 @@ module ActiveMail
 
     # U+00A0 is what Nokogiri decodes the nbsp entity to; re-encoded for email clients that mishandle raw NBSP bytes.
     sig { params(string: String).returns(String) }
-    def postprocess(string)
-      string.gsub(POSTPROCESS_REGEX) do |match|
-        next match if Regexp.last_match(:verbatim)
-
-        match == "\u00A0" ? '&nbsp;' : 'th'
-      end
+    def encode_nbsp(string)
+      string.gsub(NBSP_REGEX) { Regexp.last_match(:verbatim) || '&nbsp;' }
     end
 
     sig { params(string: String, marker: String, raws: T::Hash[String, String]).returns(String) }

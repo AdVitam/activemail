@@ -10,7 +10,7 @@ ActiveMail.configure do |config|
   # config.column_count = 12
   # config.container_width = 600
 
-  # CSS inliner: :premailer (default), :roadie, :null, or a custom
+  # CSS inliner: :premailer (default), :null, or a custom
   # ActiveMail::Inliner::Base subclass/instance.
   # config.inliner = :premailer
 
@@ -29,7 +29,7 @@ ActiveMail.configure do |config|
   # own text + border instead of just a fill.
   # config.tokens.color :secondary, "#ffffff"
   # config.tokens.color :secondary_text, "#0f4447"
-  # config.tokens.color :secondary_border, "rgba(15, 68, 71, 0.6)"
+  # config.tokens.color :secondary_border, "#6f8f91"
   #
   # Box-scoped colors (fall back to :background/:border/:text when unset).
   # config.tokens.color :info_box_background, "#fff7ef"
@@ -39,8 +39,10 @@ ActiveMail.configure do |config|
   #   color: { primary: "#2a9d8f", secondary_text: "#0f4447" },
   #   radius: { button: "6px", box: "8px" }
   # )
-
-  # Register components (built-ins like ActiveMail::Components::Cta, or your own
-  # Components::* from `rails g activemail:component`).
-  # config.register_component "cta", ActiveMail::Components::Cta
 end
+
+# Register your own components (`rails g activemail:component PromoBox`). Rails reloads them:
+# an initializer can only refer to them inside `to_prepare`.
+# Rails.application.config.to_prepare do
+#   ActiveMail.configuration.register_component "promo-box", Components::PromoBox
+# end

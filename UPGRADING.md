@@ -1,3 +1,194 @@
+# Upgrading to ActiveMail 3.0
+
+## Gemfile
+
+```ruby
+gem 'activemail', '~> 3.0'
+```
+
+Ruby 3.3 or later and Premailer 1.36 or later are required. Compiling the stylesheet
+needs Dart Sass 1.79 or later. Under Propshaft, run
+`rake activemail:tokens:export` again: it now writes
+`app/assets/stylesheets/_activemail_tokens.scss`. Under Propshaft and Sprockets alike,
+delete `app/assets/stylesheets/activemail/_activemail_tokens.scss`, written by earlier
+versions: ejected partials would keep reading it.
+
+The generators are now called `activemail:install`, `activemail:views`,
+`activemail:styles` and `activemail:component`, no longer `active_mail:*`.
+
+## Grid
+
+`<columns>` renders a `<div class="column small-N">` box around a table whose
+cell carries `columns` and your own `class`, `style` and attributes.
+
+| 2.x | 3.0 |
+|---|---|
+| `th.columns`, `th.menu-item`, `th.callout-inner` in CSS or tests | `.columns`, `.menu-item`, `.callout-inner` (all `<td>`) |
+| `.large-N`, `.first`, `.last` | none: use your own class |
+| `.columns.small-N` | `.small-N`: it is on the `.column` box, no longer on the cell |
+| `.row > tbody > tr > .columns` | `.row .columns`: the cell is in a table of its own |
+| `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important`. Around a nested grid, change the spacing token: a wider padding of your own makes its columns stack |
+| `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
+| `margin`, `width` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
+| `width` or `max-width` with `!important` in a class of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
+| `min-height` in the `style` of a `<columns>` | no effect: use `height`, which a cell treats as a minimum |
+| `text-center` or `font-weight` on a `<columns>`: reset by its inner cell | applied to its text |
+| `width` attribute of a `<columns>` | ignored: use `large="N"` |
+| `.show-for-large` in CSS, to target a column | `.column-for-large` |
+| `$am-gutter`, `$am-container-gutter` | `config.tokens.spacing :sm` and `:container_gutter` |
+
+- `<columns>` renders a block: keep it inside a `<row>`, never directly under
+  your own `<tr>`. Beside it, write your own `<td>` outside `<raw>`: inside one, the
+  column drops below it.
+- A template tag between two `<columns>` (`{% if %}`, `{{#if}}`) must be in a `<raw>`:
+  bare, it ends the line and the columns stack. So does anything visible between them:
+  text, a `<br>`, a `<spacer>`. Put it inside a column.
+- A `<raw>` condition around a `<columns>` needs a parent that holds only columns,
+  such as a `<row>`. For two alternative columns, put the condition inside a single
+  `<columns>`: every column written counts towards the line.
+- Put a table for Outlook only (`<!--[if mso]>`) that is under a condition outside the
+  `<row>`: inside, it can crush the columns there.
+- On phones, stacked columns are full width, and `small="N"` now applies. Where
+  the columns must stack, replace it with `large="N"`: without either, the column
+  shares the rest of its line. Narrow columns used to share a line there, three
+  `large="2"` or two `large="3"`: add `small="4"` or `small="6"` to keep that.
+- Remove your own mobile rules that stacked `.columns` (`display: block; width: 100%`):
+  they now apply to the padded cell and make the email scroll sideways.
+- A `<columns>` hidden by its `style` or by a class of your own keeps its box: a hole on desktop, a blank
+  line on a phone. Use `show-for-large` or `hide-for-large`, which also hide the box.
+- `hide-for-large` on a `<div>` or a `<p>` now sets `display: block` on phones, over the
+  `display` of a class of your own: set yours on an element inside it.
+- Columns without `large` or `small` share the rest of their line.
+- The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
+  `'16'`), and not negative. The other spacings and the radii take any unit, but
+  setting one without a unit, or with a space before it (`'24 px'`), raises.
+- An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
+  must not reformat the HTML: a line break between two columns renders as a space
+  and wraps the row.
+
+## Components
+
+| 2.x | 3.0 |
+|---|---|
+| `.info-box td` | `.info-box-inner` |
+| `.h-line` on the table | `.h-line` on the cell |
+| `.spacer.show-for-large` | `.spacer`, inside a `.show-for-large` box |
+| `style` of a `<button>` on the link | `background`, `border`, `border-radius`, `box-shadow` on the cell, the `padding` shorthand on both, the rest on the link, `padding-left` and the like included: Outlook for Windows ignores them there |
+| `class` and `style` of an `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
+| `style` of a `<callout>` on the table, its `class` on the cell | both on the cell: `margin` and `width` no longer act on the table |
+| `.menu { width: auto !important }` | gone: a `table { width: 100% }` of your own now applies to a `<menu>` |
+| `Components::ButtonRenderer` | `Components::Button` |
+
+The text of a `<menu>` or a `<callout>` is no longer bold, nor centred in a
+`<callout>`: that came from the `<th>`. Add `font-weight: bold` to `.menu-item` or
+`.callout-inner`, and `text-align: center` to the latter, to keep it.
+
+A `<spacer>` with `size-sm` or `size-lg` now holds Outlook comments, which cannot be
+nested: inside your own `<!--[if !mso]><!-->` block, use `size`.
+
+`<info-box>` needs the framework stylesheet: it has no inline colours of its own,
+so tokens given to a dedicated `Core` do not reach it.
+
+The default dark rules repaint the button cell, so a `background` set in the
+`style` of a `<button>` no longer shows in dark mode. Give the button a class and
+restore its fill with `am-dark`:
+
+```scss
+@include am.am-dark {
+  .danger table td { background: #cc0000 !important; }
+}
+```
+
+Do not chain classes there: Outlook.com only renames the first one. For the same
+reason, the dark rules of the secondary style now use `.button-secondary` instead of
+`.button.secondary` and `.cta.secondary`.
+
+`$am-button-radius`, `$am-button-primary-border` and `$am-button-secondary-border`
+had no effect and are gone: use `config.tokens` (`radius :button`,
+`color :primary_border`, `color :secondary_border`).
+
+## Layouts
+
+Regenerate ejected copies of `layouts/activemail/*`, except `_head` and `_footer`,
+which did not change: keep yours. A layout of your own can
+drop its copy of the document:
+
+```erb
+<%= render layout: "layouts/activemail/document", locals: { stylesheets: ["emails/emails"] } do %>
+  <container><%= yield %></container>
+<% end %>
+```
+
+`<body>` carries the `body` class.
+
+## Styles
+
+- Fonts are inlined on `body`, `.body`, `.container`, `.columns` and headings:
+  text outside those needs its own `font-family`. A font you set on `table, td` no
+  longer reaches the text of a column: use `config.tokens.font :body`, or `.columns`.
+- Outlook for Windows uses a single font for all the text, headings included:
+  `config.tokens.font :outlook`, `Arial, sans-serif` by default. Set it if you
+  customised `body` or `heading`.
+- The `am-dark-rules` mixin is gone: include `am-dark`, which also replaces your copies
+  of the dark mixin and of the `[data-ogsc]` media query:
+
+  ```scss
+  @use "activemail/activemail" as am;
+
+  @include am.am-dark {
+    .panel { background-color: am.$am-dark-panel !important; }
+  }
+  ```
+
+- Ejected SCSS partials (`activemail:styles`) must be re-ejected. The token bridge
+  `_activemail_tokens.scss.erb` now comes with them, so Sprockets compiles them
+  without another step.
+- The text color is on `.body`, a class the document also sets on the `<div>` below
+  `<body>`, for the clients that drop `<body>`: a color you set on `body` alone no
+  longer reaches the text. Use `config.tokens.color :text`. A layout that does not
+  wrap `layouts/activemail/_document` needs the class on an element below `<body>`.
+- Images with a `width` attribute have `height: auto`, so a `height` attribute no
+  longer distorts them on a phone. Yahoo and AOL may still do so, as they turn `height`
+  into `min-height`: give an image a `width` alone. To force a height, set it in the
+  `style` of the image or with `img.logo`: `.logo` alone is less specific than `img[width]`.
+
+## Inliner
+
+`config.inliner = :roadie` raises an `ArgumentError`: use `:premailer`, or your
+own `ActiveMail::Inliner::Base` subclass.
+
+`ActiveMail::Core::INTERIM_TH_TAG` is gone: a component of your own can write its
+`<td>` directly.
+
+## Quality
+
+New rules can fail emails that passed: `head_style_size` (past 16,384 characters in
+total, Gmail drops the `<style>` block that passes the limit and every one after it), `adjacent_braces` (Outlook.com and the Outlook apps drop
+everything after a `}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
+attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
+`oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
+`:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in
+capitals, the `unicode-range` notations of minifiers, such as `u+??`, and unbalanced
+braces. In `style` attributes,
+`unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
+`lab()`, `hwb()` and `cross-fade()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
+exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
+to `BuiltinStyleRules`. A rule of your own that has the name of a new one raises an
+`ArgumentError`: rename it, or disable ours.
+
+The guard reads the delivered email, after Premailer has rewritten the `border` and
+`background` shorthands. Colors written without commas can be lost there, without a
+violation: `border: 1px solid rgb(0 128 0)`, `border: 1px solid color(display-p3 0 1 0)`
+and `background: oklch(60% 0.1 200)` lose their color, and `color-mix(in srgb, red, blue)`
+is delivered as red. Use `border-color` and `background-color`, which the guard sees.
+Also lost are the rules outside a media query whose selector it cannot match, such as
+`p:not(.a, .b)` or `[href$=".pdf" i]`.
+
+A `background-color` in `rgb()` stays in the `style` attribute instead of becoming a
+`bgcolor`: write it in hexadecimal to keep the attribute.
+
+---
+
 # Upgrading to ActiveMail 2.1
 
 ## Gemfile

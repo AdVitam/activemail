@@ -5,7 +5,6 @@ require 'sorbet-runtime'
 
 require_relative 'inliner/base'
 require_relative 'inliner/premailer'
-require_relative 'inliner/roadie'
 require_relative 'inliner/null'
 
 module ActiveMail
@@ -13,7 +12,7 @@ module ActiveMail
     extend T::Sig
 
     ADAPTERS = T.let(
-      { premailer: Premailer, roadie: Roadie, null: Null }.freeze,
+      { premailer: Premailer, null: Null }.freeze,
       T::Hash[Symbol, T.class_of(Base)]
     )
 

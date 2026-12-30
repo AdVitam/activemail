@@ -10,7 +10,10 @@ module ActiveMail
 
       sig { override.params(node: Nokogiri::XML::Node, _inner: String).returns(String) }
       def transform(node, _inner)
-        %(<table#{root_attributes(node, classes: 'h-line', layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr><th>&nbsp;</th></tr></tbody></table>)
+        [
+          %(<table#{passthrough_attributes(node)} style="width:100%;" #{TABLE_RESET}><tbody><tr>),
+          %(<td#{class_attribute(node, 'h-line')}#{style_attribute(node)}>&nbsp;</td></tr></tbody></table>)
+        ].join
       end
     end
   end

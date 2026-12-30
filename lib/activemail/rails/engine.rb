@@ -25,11 +25,8 @@ module ActiveMail
           prepend ActiveMail::Rails::Rendering::MailerExtension
 
           helper ActiveMail::StylesHelper
+          helper ActiveMail::PreheaderHelper
         end
-      end
-
-      rake_tasks do
-        load File.expand_path('../../tasks/activemail.rake', __dir__)
       end
     end
   end

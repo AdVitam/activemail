@@ -8,20 +8,29 @@ module ActiveMail
     class Spacer < TableComponent
       extend T::Sig
 
+      NOT_MSO = '<!--[if !mso]><!-->'
+      END_NOT_MSO = '<!--<![endif]-->'
+
       sig { override.params(node: Nokogiri::XML::Node, _inner: String).returns(String) }
       def transform(node, _inner)
-        size_sm = node.attr('size-sm')
-        size_lg = node.attr('size-lg')
+        size, size_sm, size_lg = %w[size size-sm size-lg].map { |name| node.attr(name) }
+        return build_table(node, 'spacer', size_for(size), skip: []) unless size_sm || size_lg
 
-        return build_table(node, 'spacer', size_for(node.attr('size')), skip: []) unless size_sm || size_lg
-
-        tables = []
-        tables << ['spacer hide-for-large', size_for(size_sm)] if size_sm
-        tables << ['spacer show-for-large', size_for(size_lg)] if size_lg
-        tables.each_with_index.map { |(classes, size), index| build_table(node, classes, size, skip: index.zero? ? [] : %w[id]) }.join
+        responsive_tables(node, size_sm || size, size_lg || size)
       end
 
       private
+
+      # Outlook Word reads no media query: it gets the large spacer alone, without the box that hides it.
+      # The table itself stays out of the comments, where the inliner would not style its classes.
+      sig { params(node: Nokogiri::XML::Node, size_sm: T.nilable(String), size_lg: T.nilable(String)).returns(String) }
+      def responsive_tables(node, size_sm, size_lg)
+        small = build_table(node, 'spacer hide-for-large', size_for(size_sm), skip: []) if size_sm
+        return "#{NOT_MSO}#{small}#{END_NOT_MSO}" unless size_lg
+
+        large = build_table(node, 'spacer', size_for(size_lg), skip: size_sm ? %w[id] : [])
+        %(#{NOT_MSO}#{small}<div class="show-for-large">#{END_NOT_MSO}#{large}#{NOT_MSO}</div>#{END_NOT_MSO})
+      end
 
       sig { override.returns(T::Array[String]) }
       def consumed_attributes

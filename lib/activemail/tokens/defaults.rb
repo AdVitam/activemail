@@ -25,7 +25,9 @@ module ActiveMail
     DEFAULT_FONTS = T.let(
       {
         body: SYSTEM_FONT_STACK,
-        heading: SYSTEM_FONT_STACK
+        heading: SYSTEM_FONT_STACK,
+        # Outlook Word falls back to Times when a stack starts with a font it cannot resolve.
+        outlook: 'Arial, sans-serif'
       }.freeze,
       TokenMap
     )
@@ -37,7 +39,9 @@ module ActiveMail
         md: '16px',
         lg: '24px',
         xl: '40px',
-        container_gutter: '16px'
+        container_gutter: '16px',
+        button_y: '12px',
+        button_x: '24px'
       }.freeze,
       TokenMap
     )

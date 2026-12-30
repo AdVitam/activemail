@@ -110,13 +110,6 @@ class CoreTest < ActiveMailTest
     refute_includes output, '<a' # no href → no broken anchor
   end
 
-  def test_interim_th_literal_in_author_content_is_untouched
-    literal = ActiveMail::Core::INTERIM_TH_TAG
-    output = render("<p>#{literal}</p>")
-
-    assert_includes output, "<p>#{literal}</p>"
-  end
-
   def test_newlines_in_content_are_preserved
     output = render("<container><row><columns><p>line1\nline2</p></columns></row></container>")
 
@@ -291,16 +284,8 @@ class DedicatedConfigTest < ActiveMailTest
 
     output = core.transpile('<button href="#" target="_blank">Go</button>')
 
-    assert_includes output, 'background:#123456'
+    assert_includes output, 'background-color:#123456'
     assert_includes output, 'rel="noreferrer"'
     refute_includes render('<button href="#">Go</button>'), '#123456'
-  end
-
-  def test_info_box_reads_the_core_config_tokens
-    dedicated = ActiveMail::Configuration.new
-    dedicated.tokens.color(:border, '#abcdef')
-    output = ActiveMail::Core.new(config: dedicated).transpile('<info-box>n</info-box>')
-
-    assert_includes output, 'border-left:5px solid #abcdef'
   end
 end

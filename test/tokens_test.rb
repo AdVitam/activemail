@@ -13,6 +13,10 @@ class TokensTest < ActiveMailTest
     refute_empty tokens.spacing(:md).to_s
   end
 
+  def test_outlook_font_is_a_stack_word_can_resolve
+    assert_equal 'Arial, sans-serif', ActiveMail::Tokens.new.font!(:outlook)
+  end
+
   def test_setter_overrides_value
     tokens = ActiveMail::Tokens.new
     tokens.color(:primary, '#123456')
@@ -114,6 +118,7 @@ class TokensTest < ActiveMailTest
     assert_equal '#2a9d8f', style.background
     assert_equal '#ffffff', style.color
     assert_equal '4px', style.radius
+    assert_equal '12px 24px', style.padding
     assert_nil style.border
   end
 
@@ -133,6 +138,54 @@ class TokensTest < ActiveMailTest
     assert_equal '#ffffff', style.background
     assert_equal '#0f4447', style.color
     assert_equal 'rgba(15, 68, 71, 0.6)', style.border
+  end
+
+  def test_a_length_without_a_unit_is_refused_and_names_its_token
+    [%i[spacing md], %i[spacing button_x], %i[radius button], %i[radius box]].each do |group, name|
+      ['12', '-12', '.5', '1.50', ' 12 ', '24 px', '4px 8 px', '50 %', '12 24px', '12px 24', '8 8 0 0', '0 8', '8px/4', '8 calc(1px * 2)'].each do |value|
+        tokens = ActiveMail::Tokens.new
+        setters = [-> { tokens.public_send(group, name, value) }, -> { tokens.load(group => { name => value }) }]
+
+        setters.each do |setter|
+          assert_equal "#{group} token #{name} needs a unit right after its number, got #{value.inspect}", assert_raises(ArgumentError, &setter).message
+        end
+        assert_equal ActiveMail::Tokens.new.to_h, tokens.to_h
+      end
+    end
+  end
+
+  def test_a_button_length_may_be_zero_or_in_any_unit
+    ['0', '0.0', '12px', '.5em', '50%', '4px 8px', '0 4px', '0 0 8px 8px', '8px / 0', 'calc(1px + 2px)', 'calc(8px * 2 + 1px)', 'calc(2 * (1px + 2px)) 4px'].each do |value|
+      tokens = ActiveMail::Tokens.new
+      tokens.load(spacing: { button_y: value, button_x: '10px' }, radius: { button: value })
+      style = tokens.button_style(:primary)
+
+      assert_equal ["#{value} 10px", value], [style.padding, style.radius]
+    end
+  end
+
+  def test_a_spacing_the_grid_cannot_compute_names_its_token
+    tokens = ActiveMail::Tokens.new
+    tokens.spacing(:sm, '1em')
+
+    error = assert_raises(ArgumentError) { tokens.spacing_px(:sm) }
+
+    assert_equal 'spacing token sm must be in px and not negative, got "1em"', error.message
+  end
+
+  def test_only_a_positive_pixel_length_sizes_the_grid
+    tokens = ActiveMail::Tokens.new
+
+    ['-8px', '1e1px', '1_0px', '1px/2px', "8px\n"].each do |value|
+      tokens.spacing(:sm, value)
+
+      assert_raises(ArgumentError, value) { tokens.spacing_px(:sm) }
+    end
+    { '0' => 0, '0px' => 0, '8.5px' => 8.5, '16px' => 16 }.each do |value, pixels|
+      tokens.spacing(:sm, value)
+
+      assert_equal pixels, tokens.spacing_px(:sm)
+    end
   end
 
   def test_derived_colors_fall_back_until_configured

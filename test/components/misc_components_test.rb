@@ -8,8 +8,7 @@ class CalloutTest < ActiveMailTest
       '<callout>Callout</callout>',
       <<~HTML
         <table class="callout" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr>
-          <th class="callout-inner">Callout</th>
-          <th class="expander"></th>
+          <td class="callout-inner">Callout</td>
         </tr></tbody></table>
       HTML
     )
@@ -33,7 +32,19 @@ class CalloutTest < ActiveMailTest
     doc = Nokogiri::HTML.fragment(render('<callout class="primary">C</callout>'))
 
     assert_equal 'callout', doc.at_css('table')['class']
-    assert_equal 'primary callout-inner', doc.at_css('th')['class']
+    assert_equal 'primary callout-inner', doc.at_css('td')['class']
+  end
+end
+
+class NoHeaderCellTest < ActiveMailTest
+  # Webmails restyle <th> (SFR paints the links in them) and screen readers announce them as headers.
+  def test_no_component_emits_a_header_cell
+    output = render(<<~INKY)
+      <container><row><columns><callout>C</callout><h-line></h-line><spacer></spacer><info-box>I</info-box>
+      <button href="#">B</button><menu><item href="#">M</item></menu></columns></row></container><wrapper>W</wrapper>
+    INKY
+
+    refute_includes output, '<th'
   end
 end
 
@@ -72,7 +83,7 @@ class SpacerTest < ActiveMailTest
   def test_large_only
     output = render('<spacer size-lg="20"></spacer>')
 
-    assert_includes output, 'spacer show-for-large'
+    assert_equal(%w[20], Nokogiri::HTML.fragment(output).css('div.show-for-large td').map { |cell| cell['height'] })
     refute_includes output, 'hide-for-large'
   end
 
@@ -81,7 +92,33 @@ class SpacerTest < ActiveMailTest
 
     assert_includes output, 'hide-for-large'
     assert_includes output, 'show-for-large'
-    assert_equal 2, output.scan('<table').size
+    assert_equal 2, Nokogiri::HTML.fragment(output).css('table').size
+  end
+
+  def test_outlook_word_gets_the_large_spacer_only
+    ['size-sm="10" size-lg="20"', 'size-lg="20"'].each do |sizes|
+      word = word_view(render("<spacer #{sizes}></spacer>"))
+
+      assert_equal(%w[20], word.css('td').map { |cell| cell['height'] }, sizes)
+      assert_equal 'spacer', word.at_css('table')['class'], sizes
+    end
+  end
+
+  # Premailer does not read the comments: a copy for Outlook alone would lose the styles of a class.
+  def test_every_client_gets_the_class_styles_of_a_responsive_spacer
+    source = '<spacer class="line" size-sm="10" size-lg="20"></spacer>'
+    html = ActiveMail::Pipeline.call("<html><head><style>.line { background-color: #ff0000; }</style></head><body>#{source}</body></html>")
+
+    assert_equal(%w[#ff0000 #ff0000], Nokogiri::HTML(html).css('table').map { |table| table['bgcolor'] })
+    assert_equal(%w[#ff0000], word_view(html).css('table').map { |table| table['bgcolor'] })
+  end
+
+  def test_outlook_word_gets_nothing_from_a_mobile_only_spacer
+    assert_empty word_view(render('<spacer size-sm="10"></spacer>')).css('table')
+  end
+
+  def test_a_plain_spacer_has_no_conditional_comment
+    refute_includes render('<spacer size="10"></spacer>'), '<!--'
   end
 
   def test_mso_line_height_rule_present
@@ -105,10 +142,26 @@ class SpacerTest < ActiveMailTest
     assert_equal(%w[true true], tables.map { |table| table['aria-hidden'] })
   end
 
+  def test_size_applies_where_no_other_size_does
+    { 'size="30" size-sm="10"' => %w[10 30], 'size="30" size-lg="50"' => %w[30 50], 'size="30" size-sm="10" size-lg="50"' => %w[10 50] }.each do |sizes, heights|
+      output = render("<spacer #{sizes}></spacer>")
+
+      assert_equal heights, Nokogiri::HTML.fragment(output).css('td').map { |cell| cell['height'] }, sizes
+      assert_equal heights.last(1), word_view(output).css('td').map { |cell| cell['height'] }, sizes
+    end
+  end
+
   def test_sizing_attributes_do_not_leak
     table = Nokogiri::HTML.fragment(render('<spacer size="10" size-sm="4"></spacer>')).at_css('table')
 
     %w[size size-sm size-lg].each { |name| assert_nil table[name] }
+  end
+
+  private
+
+  # What Outlook Word parses: `[if !mso]` sections dropped, `[if mso]` ones revealed.
+  def word_view(html)
+    Nokogiri::HTML.fragment(html.gsub(/<!--\[if !mso\]><!-->.*?<!--<!\[endif\]-->/m, '').gsub(/<!--\[if mso\]>|<!\[endif\]-->/, ''))
   end
 end
 
@@ -116,7 +169,7 @@ class HLineTest < ActiveMailTest
   def test_basic_h_line
     assert_renders(
       '<h-line></h-line>',
-      '<table class="h-line" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><th>&nbsp;</th></tr></tbody></table>'
+      '<table style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td class="h-line">&nbsp;</td></tr></tbody></table>'
     )
   end
 
@@ -154,8 +207,13 @@ class BlockGridTest < ActiveMailTest
   def test_basic_block_grid
     assert_renders(
       '<block-grid up="4"></block-grid>',
-      '<table class="block-grid up-4" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr></tr></tbody></table>'
+      '<table class="block-grid up-4" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td></td></tr></tbody></table>'
     )
+  end
+
+  def test_encloses_columns_but_not_authored_cells
+    assert_includes render('<block-grid up="2"><columns>a</columns><columns>b</columns></block-grid>'), '<tbody><tr><td><!--[if mso]><table'
+    assert_includes render('<block-grid up="2"><td>a</td><td>b</td></block-grid>'), '<tbody><tr><td>a</td><td>b</td></tr></tbody>'
   end
 
   def test_copies_classes

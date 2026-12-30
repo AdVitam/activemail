@@ -1,6 +1,5 @@
+@use "sass:math";
 @use "settings" as *;
-
-// Gutters are plain padding, inlined: Gmail mobile strips media queries.
 
 .container {
   width: 100%;
@@ -16,60 +15,63 @@
   width: 100%;
 }
 
-// border-box keeps each gutter inside the inline max-width, else the row overflows and wraps;
-// the container takes no padding for the same reason.
+// GridLayout subtracts these paddings from the width of nested columns. Single-class
+// selectors: a host class on the column overrides them without !important.
 .columns {
-  box-sizing: border-box;
-  padding-left: $am-gutter;
-  padding-right: $am-gutter;
+  padding-left: $am-spacing-sm;
+  padding-right: $am-spacing-sm;
+  text-align: left;
 }
 
-.columns.first {
-  padding-left: $am-container-gutter;
+.edge-left {
+  padding-left: $am-spacing-container-gutter;
 }
 
-.columns.last {
-  padding-right: $am-container-gutter;
+.edge-right {
+  padding-right: $am-spacing-container-gutter;
 }
 
-// A nested row already sits inside its parent column's padding.
-.columns .columns.first {
+.flush-left {
   padding-left: 0;
 }
 
-.columns .columns.last {
+.flush-right {
   padding-right: 0;
 }
 
-// Descendant selector: columns render as <th> under tbody > tr, not as children of .row.
-.row.collapse .columns {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-// Below the container width every full row stacks, so each top-level column edge is an outer one.
-// Nested columns may still sit side by side and keep the regular gutters. Gmail strips this query.
+// Clients that strip this query keep the inline-block stacking, at the desktop column width.
 @media only screen and (max-width: $am-breakpoint - 1px) {
-  .columns {
-    padding-left: $am-container-gutter !important;
-    padding-right: $am-container-gutter !important;
+  .column {
+    max-width: 100% !important;
   }
 
-  .columns .columns {
-    padding-left: $am-gutter !important;
-    padding-right: $am-gutter !important;
+  @for $n from 1 to $am-column-count {
+    .small-#{$n} {
+      width: math.div(100%, $am-column-count) * $n !important;
+    }
   }
 
-  .columns .columns.first {
-    padding-left: 0 !important;
-  }
+  @each $side in left, right {
+    .small-edge-#{$side} {
+      padding-#{$side}: $am-spacing-container-gutter !important;
+    }
 
-  .columns .columns.last {
-    padding-right: 0 !important;
-  }
+    .small-gutter-#{$side} {
+      padding-#{$side}: $am-spacing-sm !important;
+    }
 
-  .row.collapse .columns {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    .small-flush-#{$side} {
+      padding-#{$side}: 0 !important;
+    }
+  }
+}
+
+.column-for-large {
+  display: none;
+}
+
+@media only screen and (min-width: $am-breakpoint) {
+  .column-for-large {
+    display: inline-block !important;
   }
 }

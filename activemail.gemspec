@@ -31,6 +31,7 @@ Gem::Specification.new do |s|
   # The markup engine works without Rails; the engine/generators/mailer hooks load
   # only when Rails is present, so railties is intentionally not a hard dependency.
   s.add_dependency 'nokogiri', '>= 1.16', '< 2'
-  s.add_dependency 'premailer', '>= 1.21', '< 2'
+  # Before 1.36, an rgb() background moves to bgcolor, where browsers read it as an unrelated color.
+  s.add_dependency 'premailer', '>= 1.36', '< 2'
   s.add_dependency 'sorbet-runtime', '>= 0.5.10600', '< 0.7'
 end

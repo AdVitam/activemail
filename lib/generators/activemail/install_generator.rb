@@ -5,6 +5,8 @@ require 'rails/generators'
 module ActiveMail
   module Generators
     class InstallGenerator < ::Rails::Generators::Base
+      # Rails would derive `active_mail` from the module.
+      namespace 'activemail:install'
       desc 'Install ActiveMail: initializer and a mailer layout'
       source_root File.join(File.dirname(__FILE__), 'templates')
       argument :layout_name, type: :string, default: 'mailer', banner: 'layout_name'

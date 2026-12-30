@@ -10,12 +10,15 @@ module ActiveMail
 
       sig { override.params(node: Nokogiri::XML::Node, inner: String).returns(String) }
       def transform(node, inner)
-        classes = combine_classes(node, 'callout-inner')
         [
-          %(<table class="callout"#{passthrough_attributes(node)}#{style_attribute(node, 'width:100%;')} #{TABLE_RESET}><tbody><tr>),
-          %(<th class="#{escape_attr(classes)}">#{inner}</th><th class="expander"></th>),
-          '</tr></tbody></table>'
+          %(<table class="callout"#{passthrough_attributes(node)} style="width:100%;" #{TABLE_RESET}><tbody><tr>),
+          %(<td#{class_attribute(node, 'callout-inner')}#{style_attribute(node)}>#{inner}</td></tr></tbody></table>)
         ].join
+      end
+
+      sig { override.returns(Rational) }
+      def horizontal_inset
+        2 * core.config.tokens.spacing_px(:md)
       end
     end
   end

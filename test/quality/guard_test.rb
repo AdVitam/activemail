@@ -11,7 +11,7 @@ class GuardTest < QualityTest
       <head><meta charset="utf-8"><title>Welcome</title></head>
       <body>
         <table role="presentation"><tr><td>#{'padding ' * 200}</td></tr></table>
-        <img src="logo.png" alt="Logo">
+        <img src="logo.png" alt="Logo" width="120">
       </body>
     </html>
   HTML
@@ -24,6 +24,7 @@ class GuardTest < QualityTest
   def test_rejects_non_positive_thresholds
     assert_raises(ArgumentError) { ActiveMail::Quality::Guard.new(max_bytes: 0) }
     assert_raises(ArgumentError) { ActiveMail::Quality::Guard.new(min_full_doc_bytes: -1) }
+    assert_raises(ArgumentError) { ActiveMail::Quality::Guard.new(max_style_chars: 0) }
   end
 
   def test_rejects_unknown_disable_rule
@@ -265,15 +266,134 @@ class GuardTest < QualityTest
   end
 
   def test_unsupported_color_in_inline_style_is_a_violation
-    ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)'].each do |style|
+    ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)',
+     'color:rgba(0, 0, 0, 0.5)', 'color:rgb(0 0 0 / 0.5)', 'color:rgb(0 128 0)', 'color:rgb(0, 128, 0, 0.5)', 'color:oklch(60% 0.1 200)',
+     'color:lab(50% 40 59)', 'color:hwb(194 0% 0%)', 'color:#00000080', 'color:#0008',
+     'color:hsla(10, 20%, 30%, 0.5)', 'color:lch(50% 40 59)', 'color:oklab(40% 0.1 0.1)', 'color:color(display-p3 1 0 0)',
+     'color:light-dark(red, blue)', 'background-image:cross-fade(red, blue, 50%)'].each do |style|
       assert_includes rules(CLEAN_DOC.sub('<img', %(<p style="#{style}">x</p><img))), :unsupported_color, style
     end
   end
 
   def test_supported_colors_pass
-    html = CLEAN_DOC.sub('<img', '<p style="color:#fff;background:rgb(1, 2, 3);border-color:rgba(0,0,0,0.5)">x</p><img')
+    html = CLEAN_DOC.sub('<img', '<p style="color:#fff;border-color:#a1b2c3;background:rgb(1, 2, 3)">x &#8203;#1234</p><img')
 
     refute_includes rules(html), :unsupported_color
+  end
+
+  def test_a_syntax_gmail_cannot_parse_in_a_style_block_is_a_violation
+    colors = ['rgb(0 128 0)', 'rgb(0 0 0 / 50%)', 'rgba(0 0 0 / 0.5)', 'hsl(210 40% 98%)', 'oklch(60% 0.1 200)', 'oklab(40% 0.1 0.1)',
+              'lab(50% 40 59)', 'lch(50% 40 59)', 'hwb(194 0% 0%)', 'color(display-p3 1 0 0)', 'color-mix(in srgb, red, blue)',
+              'cross-fade(red, blue, 50%)']
+    selectors = [':is(.a, .b)', ':where(.a)', 'p:not(.a, .b)', 'p:not(:nth-child(2), .b)', 'p:not(:lang(fr, en))', '[class~="a" i]']
+    blocks = colors.map { |color| ".a { color: #{color}; }" } + selectors.map { |selector| "#{selector} { color: red; }" } +
+             ['@media (width >= 500px) { .a { color: red; } }', '@media screen and (400px<width<700px) { .a { color: red; } }',
+              '.a { color: red !IMPORTANT; }', '.a { color: red! iMportant }']
+
+    blocks.each { |css| assert_equal [:gmail_syntax], rules(with_styles(css)), css }
+  end
+
+  # Every notation is valid CSS: https://github.com/hteumeuleu/email-bugs/issues/167
+  def test_the_unicode_ranges_gmail_cannot_parse_are_violations
+    { %w[u+a640-a69f u+1f?? u+?? U+?? U+0-FF,u+??] => [:gmail_syntax],
+      %w[U+0-FF U+A640-A69F U+a640-a69f U+1F?? U+0?? u+0a640-0a69f u+0-ff] => [] }.each do |ranges, violations|
+      ranges.each do |range|
+        css = "@font-face { font-family: X; unicode-range: #{range}; src: url(https://example.com/x.woff2) } u+a { color: red; }"
+
+        assert_equal violations, rules(with_styles(css)), range
+      end
+    end
+  end
+
+  def test_a_syntax_gmail_cannot_parse_is_still_a_violation_after_inlining
+    ['p:not(.a, .b):hover { color: red; }', '@media (max-width: 500px) { p:not(.a, .b) { color: red; } }',
+     '@media (max-width: 500px) { p:not(.a, .b):hover, .c { color: red; } }', '@media (max-width: 500px) { :is(.a, .b) { color: red; } }',
+     '@media (max-width: 500px) { p:not([class="a"], [href^="b"]) { color: red; } }',
+     '@media (max-width: 500px) { p:not(.a, :nth-child(2)) { color: red; } }', '@media (max-width: 500px)) { .a { color: red; } }',
+     '@media(max-width: 500px){[href$=".pdf"i]{color:red}}'].each do |css|
+      assert_includes rules(ActiveMail::Inliner::Premailer.new.inline(with_styles(css))), :gmail_syntax, css
+    end
+  end
+
+  def test_unbalanced_braces_in_a_style_block_are_a_violation
+    ['.a { color: red', '.a { color: red } }', '@media (max-width: 500px) { .a { color: red }', '.a { content: "}"; '].each do |css|
+      assert_equal [:gmail_syntax], rules(with_styles(css)), css
+    end
+  end
+
+  def test_a_syntax_gmail_parses_passes
+    ['.a { color: red ! important; margin: 0!important }', '.a { color: rgb( 0 , 128 , 0 ); background: rgba(0, 0, 0, 0.5); border-color: hsl(210, 40%, 98%); }',
+     '.a:not(.b), .c, [class~="d"] { color: red; }', '.a:not(:nth-child(2)), .b { color: rgb(1, 2, 3); }', '@media only screen and (min-width: 500px) { .a > .b { color: red; } }',
+     '/* oklch(60% 0.1 200) :is(.a) */ .my-color { color: red; }', '.a::after { content: ":)"; } .b:nth-child(2) { color: red; }',
+     '.a::before { content: "\\""; } .b::before { content: ")"; }', ".a { content: '{'; } /* don't { */ .b { content: '\\''; }",
+     '.a::before { content: "/*"; } .b { color: red; } .c::before { content: "*/ :is(.a) oklch(1 2 3)"; }', 'p:not([title="a, b"]) { color: red; }',
+     '[class="s"], [title="a)"] { background: url("a.png"); content: ")"; }'].each do |css|
+      assert_empty rules(with_styles(css)), css
+    end
+  end
+
+  def test_unsupported_color_outside_a_style_attribute_passes
+    html = with_styles('.a { color: rgba(0, 0, 0, 0.5); }').sub('<img', '<p>rgba(0, 0, 0, 0.5)</p><img')
+
+    refute_includes rules(html), :unsupported_color
+  end
+
+  def test_data_table_with_its_own_scoped_headers_needs_no_role
+    table = '<table><thead><tr><th scope="col">A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>'
+
+    refute_includes rules(table), :table_role
+    refute_includes rules(table.gsub(%r{</?t(?:head|body)>}, '')), :table_role
+    assert_includes rules(table.sub(' scope="col"', '')), :table_role
+  end
+
+  def test_scoped_headers_of_a_nested_table_do_not_exempt_the_outer_one
+    nested = '<table><tr><td><table><tr><th scope="row">A</th></tr></table></td></tr></table>'
+
+    assert_equal ['1 <table> missing role="presentation" (layout) or th[scope] (data)'], messages(nested, :table_role)
+  end
+
+  def test_layout_table_nested_in_a_data_table_still_needs_its_role
+    nested = '<table><tr><th scope="row"><table><tr><td>A</td></tr></table></th></tr></table>'
+
+    assert_equal 1, messages(nested, :table_role).size
+  end
+
+  def test_img_without_a_width_in_pixels_violates
+    ['', 'width=""', 'width="100%"', 'width="auto"', 'width="120px"'].each do |width|
+      html = CLEAN_DOC.sub('width="120"', width)
+
+      assert_match(/\A1 <img> .*logo\.png\z/, messages(html, :img_width).first, width)
+    end
+  end
+
+  def test_img_with_a_width_in_pixels_passes
+    refute_includes rules(CLEAN_DOC), :img_width
+  end
+
+  def test_style_blocks_are_measured_together
+    half = 'a' * (16_384 / 2)
+
+    refute_includes rules(with_styles(half, half)), :head_style_size
+    assert_includes rules(with_styles(half, half, 'a')), :head_style_size
+  end
+
+  def test_style_size_threshold_is_configurable_and_counts_characters
+    guard = ActiveMail::Quality::Guard.new(max_style_chars: 4)
+
+    assert guard.valid?(with_styles('éééé'))
+    assert_equal [:head_style_size], guard.violations(with_styles('ééééé')).map(&:rule)
+  end
+
+  def test_adjacent_braces_in_any_style_block_violate
+    html = with_styles('a { b: c }', '@media print{a{b:c}}')
+
+    assert_equal [:adjacent_braces], rules(html)
+    assert_match(/\A1 <style>/, messages(html, :adjacent_braces).first)
+  end
+
+  def test_separated_braces_and_placeholders_are_not_adjacent_braces
+    refute_includes rules(with_styles("@media print { a { b: c } }\n@media print {a{b:c}\n}")), :adjacent_braces
+    refute_includes rules(CLEAN_DOC.sub('<img', '{{name}}<img')), :adjacent_braces
   end
 
   def test_html_entities_in_the_text_part_are_a_violation
@@ -419,6 +539,14 @@ class GuardTest < QualityTest
   end
 
   private
+
+  def with_styles(*blocks)
+    CLEAN_DOC.sub('</head>') { "#{blocks.map { |css| "<style>#{css}</style>" }.join}</head>" }
+  end
+
+  def messages(html, rule)
+    @guard.violations(html).select { |violation| violation.rule == rule }.map(&:message)
+  end
 
   def message_rules(mail)
     @guard.violations(mail).map(&:rule)

@@ -32,8 +32,8 @@ renders consistently from Apple Mail to Outlook (Word engine) to Gmail mobile.
 - **Design tokens** as the single Ruby source of truth, bridged to SCSS.
 - **Themeable SCSS framework** with built-in **dark mode** (`prefers-color-scheme`
   + Outlook `[data-ogsc]`).
-- **Automatic CSS inlining** via a pluggable adapter (premailer by default, roadie
-  optional, or your own).
+- **Automatic CSS inlining** via a pluggable adapter (premailer by default, or
+  your own).
 - **Generators** to install, eject views/styles, and scaffold components.
 - **Opt-in quality layer**: a Guard (size, `role`, `alt`, `lang`, `title`, links, placeholders), preview
   renderer, Minitest assertions + RSpec matcher, and a `render_all` rake task.
@@ -42,7 +42,7 @@ renders consistently from Apple Mail to Outlook (Word engine) to Gmail mobile.
 
 ```ruby
 # Gemfile
-gem 'activemail', '~> 2.1'
+gem 'activemail', '~> 3.0'
 ```
 
 ```bash
@@ -68,15 +68,18 @@ ActiveMail.configure do |config|
   config.container_width  = 600    # px width of <container> + MSO ghost table (default 600)
   config.on_parse_error   = :warn  # :ignore, :warn or :raise (default :warn)
 
-  # CSS inliner: :premailer (default), :roadie, :null, or a custom
+  # CSS inliner: :premailer (default), :null, or a custom
   # ActiveMail::Inliner::Base subclass/instance.
   config.inliner = :premailer
 
   # Design tokens (see below).
   config.tokens.color :primary, '#2a9d8f'
+end
 
-  # Custom components (see "Custom components").
-  config.register_component 'divider', Divider
+# Custom components (see "Custom components"). Rails reloads them: an initializer
+# can only refer to them inside `to_prepare`.
+Rails.application.config.to_prepare do
+  ActiveMail.configuration.register_component 'divider', Divider
 end
 ```
 
@@ -98,6 +101,7 @@ bridges them to SCSS automatically (`$am-color-primary`, `$am-font-body`,
 config.tokens.color   :primary,   '#2a9d8f'
 config.tokens.color   :secondary, '#264653'
 config.tokens.font    :heading,   'Georgia, serif'
+config.tokens.font    :outlook,   'Georgia, serif' # Outlook for Windows: one font for all the text
 config.tokens.spacing :lg,        '32px'
 
 ActiveMail.tokens.color(:primary) # => "#2a9d8f"
@@ -108,9 +112,9 @@ Defaults are neutral (a calm teal `primary`, near-black `text`, white
 token: `primary_text`/`secondary_text` → `button_text`, `primary_border`/
 `secondary_border` → none, `info_box_background`/`_border`/`_text` →
 `background`/`border`/`text`. Ruby components and the stylesheet read the same
-resolved values. Under Sprockets the SCSS bridge is a
-preprocessed partial; under Propshaft run `rake activemail:tokens:export` to
-materialize a static `_activemail_tokens.scss`.
+resolved values. Under Sprockets the SCSS bridge is a preprocessed partial,
+ejected with the others; under Propshaft run `rake activemail:tokens:export` to
+materialize a static `app/assets/stylesheets/_activemail_tokens.scss`.
 
 ## Styling
 
@@ -126,32 +130,89 @@ Override at three levels, cheapest first:
    ```scss
    // app/assets/stylesheets/emails/emails.scss
    @use "activemail/activemail" with (
-     $am-button-secondary-color: #264653,
+     $am-dark-link: #8ecae6,
      $am-breakpoint: 640px
    );
    ```
+
+   What ActiveMail writes in the HTML before Sass runs is the exception, set it in
+   Ruby: `config.container_width`, `config.column_count`, the spacings, the
+   `outlook` font, and the `body` font, colours, borders and radius of the buttons
+   (in Sass, `$am-button-*` only changes their dark mode).
 
 2. **`bin/rails g activemail:styles`** — eject the SCSS partials into your app to
    edit them; your copies shadow the gem's.
 3. **`bin/rails g activemail:views`** — eject the default layout + partials
    (`app/views/layouts/activemail/*`); a same-named file in your app wins by
    Rails path precedence. Put your logo/header/footer here — those are the app's
-   identity, not the gem's. The `<head>` lives in `_document_head` (metas,
-   `<title>` set to the message subject, Outlook settings, inlined styles) and
-   is shared by the default layout and the generated one.
+   identity, not the gem's.
 
-Dark mode ships on: a `<style>` block keys off `prefers-color-scheme: dark` (Apple
-Mail/iOS) and Outlook's `[data-ogsc]`, with surfaces derived from your tokens.
+### Dark mode
+
+On by default: a `<style>` block keys off `prefers-color-scheme: dark` (Apple
+Mail) and Outlook's `[data-ogsc]`, with surfaces derived from your tokens. Wrap
+your own rules in the `am-dark` mixin to cover both, or set
+`$am-dark-enabled: false` for a light-only email: it then declares
+`color-scheme: light only`, which keeps the Gmail apps from recolouring it.
+
+```scss
+@use "activemail/activemail" as am;
+
+@include am.am-dark {
+  .panel { background-color: am.$am-dark-panel !important; }
+}
+```
+
+The mixin can also be included inside one of your rules.
+
+Write the dark rules of a single view in `content_for(:head)`: Gmail ignores a
+`<style>` in the body, and the email declares dark support only from its stylesheets
+and `content_for(:head)`.
+
+### Text and background
+
+Several clients (Outlook for macOS, La Poste, SFR, the Yahoo and AOL apps) drop
+`<body>` and its style. The document repeats the text color on a `<div class="body">`
+just below; the page background is not repeated: set it on a `<wrapper>` if the email
+needs it.
+
+## Layouts
+
+`layouts/activemail/_document` is the whole document around your content: metas,
+`<title>` (the message subject unless `title` is given), styles, Outlook font and
+settings, preheader. The default and generated layouts wrap it, and so can yours:
+
+```erb
+<%# app/views/layouts/mailer.html.inky-erb %>
+<%= render layout: "layouts/activemail/document", locals: { stylesheets: ["emails/emails"] } do %>
+  <container><%= yield %></container>
+<% end %>
+```
+
+`content_for(:preheader)` sets the inbox preview text and `content_for(:head)`
+adds to the `<head>`. A layout that writes its own document can render
+`layouts/activemail/document_head` and call `activemail_preheader(text)` first in
+its `<body>`.
 
 ## CSS inlining
 
-Email clients (Gmail mobile, Orange.fr) strip `<style>`, so critical CSS must be
-inlined. When a mailer renders an inky HTML template, ActiveMail transpiles the
+Some email clients (La Poste, SFR, Gmail in a phone browser or with a non-Google
+account) strip `<style>`, so critical CSS must be inlined. When a mailer renders an inky HTML template, ActiveMail transpiles the
 whole body (view + layout) and runs the configured inliner once. Text parts,
 attachments and non-ActiveMail emails are never touched; your `<style>`
 enhancement block (media queries, dark mode) is preserved. With Premailer the
 parsed framework CSS is cached per stylesheet, so it is parsed once, not once per
 email.
+
+Premailer does not keep every at-rule of a `<style>`: it empties `@keyframes`,
+`@supports`, `@layer` and `@container`, drops `@import`, and applies to every screen
+the rules that follow an `@media` nested in another one. Put the first five in a
+`<style data-premailer="ignore">`, which is delivered as written, and do not nest
+`@media`: Outlook.com ignores it anyway.
+
+Premailer removes every `<script>`, JSON-LD included: write
+[Gmail markup](https://developers.google.com/workspace/gmail/markup/getting-started)
+as Microdata, which is delivered as written.
 
 The layout embeds the compiled stylesheets with `activemail_inline_styles`
 (Sprockets or Propshaft); pass your own on top of the framework's:
@@ -167,8 +228,7 @@ never sent unstyled. An inliner failure raises `ActiveMail::Inliner::Error`
 
 ```ruby
 config.inliner = :premailer   # default, hard dependency
-config.inliner = :roadie      # add `gem 'roadie'` yourself
-config.inliner = :null        # opt out (e.g. you run premailer-rails)
+config.inliner = :null        # opt out: nothing is inlined
 config.inliner = MyInliner.new # any ActiveMail::Inliner::Base
 ```
 
@@ -195,27 +255,35 @@ Fluid-hybrid wrapper, capped at `container_width`, wrapped in an MSO ghost table
 
 ### `<row>` / `<columns>`
 
-Columns use `display:inline-block` + pixel `max-width` (natural stacking on
-mobile) with MSO ghost cells restoring the grid in Outlook. `small`/`large`
-attributes and `first`/`last`/`small-*`/`large-*` classes are preserved for
-media-query enhancement.
+Each column is an inline-block `<div>` capped in pixels, so it stacks on a phone
+even without media queries; ghost cells restore the grid in Outlook. Your
+`class`, `style` and attributes go to the content cell.
 
 ```html
-<row><columns large="6">Hi</columns></row>
+<row>
+  <columns large="8" valign="middle">Text</columns>
+  <columns small="4">Side</columns>
+</row>
 ```
 
-Column widths are computed as `container_width × large / column_count`, capped
-at `container_width`. A nested `<columns>` is sized against its enclosing column
-(a `large="6"` inside a `large="6"` is 150px in a 600px container). Keep the
-`large` sizes of a row summing to at most `column_count`, otherwise the ghost
-cells will wrap in Outlook.
+- `large="N"`: width out of `column_count`. Columns without `large` or
+  `small` share the rest of their line; past `column_count`, columns wrap to a new line.
+- `small="N"`: width on phones, full width by default. Without `large`, it is the
+  width on desktop too.
+- `valign`: `top` (default), `middle` or `bottom`, applied in Outlook too.
+- A `<row>` also takes your own `<td>` cells; `<columns>` beside them share one cell.
+  Write those `<td>` outside `<raw>`: inside one, the columns drop below.
+- `<row class="collapse">`: no gutters.
 
-Gutters are border-box padding inlined on the columns: `gutter` (8px) on each
-side between two columns, and `container_gutter` (16px) on the outer edge of the
-first and last column, so content never touches the screen edge. A nested row
-adds no outer gutter. Both are spacing tokens
-(`config.tokens.spacing :container_gutter, '0px'` restores edge-to-edge columns)
-and SCSS variables (`$am-gutter`, `$am-container-gutter`).
+A nested grid is sized against the room left by its column, `<callout>` or
+`<info-box>`. The gutters come from the spacing tokens: `sm` on each side of a
+column, `container_gutter` on the outer edges of the row
+(`config.tokens.spacing :container_gutter, '0px'` for edge-to-edge columns). They
+are inlined from single-class selectors, so a class of yours overrides them; on
+phones, the gutters of stacked columns need `!important`. These two tokens, and
+`md`, must be in `px`, and not negative. The room is computed from the tokens alone:
+if a class or a `style` of yours gives the element around a nested grid a wider
+horizontal padding, the nested columns stack on desktop. Change the token instead.
 
 ### `<button>`
 
@@ -223,17 +291,22 @@ Bulletproof button styled inline from the tokens (`Tokens#button_style`): the
 padding lives on the `<a>` so the whole control is clickable (mirrored on the
 cell with `mso-padding-alt` for Outlook), the fill and radius sit on the cell
 only, and a variant border sits on the cell as well. `class="secondary"` selects the secondary variant;
-`expand` makes it full width; without `href` the label renders as a `<span>`.
+`expand` makes it full width; without `href` the label renders as a `<span>`. The
+padding comes from the `button_y` and `button_x` spacing tokens. In an author
+`style`, `background`, `border`, `border-radius` and `box-shadow` go to the cell, the
+rest to the link, and the `padding` shorthand to both. Outlook for Windows ignores
+`padding-left` and the like, which only reach the link: write all sides in `padding`. In dark mode the stylesheet repaints the fill
+and the label: override them by class in `am-dark`.
 
 ```html
 <button href="#" class="secondary">Go</button>
 ```
 
 ```html
-<table class="secondary button"><tbody><tr><td>
+<table class="secondary button button-secondary"><tbody><tr><td>
   <table><tbody><tr>
-    <td style="background:#264653;border-radius:4px;mso-padding-alt:12px 24px;">
-      <a href="#" style="display:inline-block;text-decoration:none;padding:12px 24px;font-family:Arial, sans-serif;line-height:1.25;color:#ffffff;font-weight:bold;">Go</a>
+    <td style="background-color:#264653;border-radius:4px;mso-padding-alt:12px 24px;">
+      <a href="#" style="display:inline-block;text-decoration:none;padding:12px 24px;font-family:-apple-system, …, sans-serif;line-height:1.25;color:#ffffff;font-weight:bold;">Go</a>
     </td>
   </tr></tbody></table>
 </td></tr></tbody></table>
@@ -251,10 +324,16 @@ only, and a variant border sits on the cell as well. `class="secondary"` selects
 <callout class="primary">Note</callout>
 ```
 
+A padded panel; `class` and `style` go to its cell (`.callout-inner`).
+
 ### `<spacer>`
 
 `mso-line-height-rule:exactly` keeps Outlook from inflating the gap. Supports
-`size`, `size-sm`, `size-lg` (responsive via `.hide-for-large`/`.show-for-large`).
+`size`, and `size-sm` or `size-lg` to change it on phones or desktop: without `size`, the
+other one shows no gap. Outlook for Windows gets the desktop one.
+
+Do not put a `size-sm` or `size-lg` spacer inside your own `<!--[if !mso]><!-->` block: its
+markup holds such comments too, and they cannot be nested. Use `size` there.
 
 ```html
 <spacer size="16"></spacer>
@@ -263,23 +342,37 @@ only, and a variant border sits on the cell as well. `class="secondary"` selects
 ### `<block-grid>`
 
 ```html
-<block-grid up="4"></block-grid>
+<block-grid up="2"><td>One</td><td>Two</td></block-grid>
 ```
+
+One line of `up` cells of equal width: write the `<td>` yourself. `<columns>` keep
+their own widths there; use a `<row>` for them.
 
 ### `<wrapper>`, `<h-line>`, `<center>`
 
 - `<wrapper class="header">` → `<table class="header wrapper" align="center" style="width:100%;">` with a `.wrapper-inner` cell.
 - `<h-line>` → a full-width single-cell table drawn as a 1px rule in the `border` color.
-- `<center>` renders a `<center align="center" class="float-center">` and adds `align="center"` and `.float-center` to its direct children and nested menu items.
+- `<center>` renders a `<center align="center" class="float-center">` and adds `align="center"` and `.float-center` to its direct children, and `.float-center` alone to nested menu items.
 
 ### `<raw>`
 
 Anything between `<raw>` and `</raw>` is passed through untouched (multi-line
-supported), including through the layout. Raw blocks cannot be nested.
+supported), including through the layout; only the blanks that would part two
+`<columns>` are removed. Raw blocks cannot be nested.
 
 ```html
 <raw><% liquid_or_mso_conditional %></raw>
 ```
+
+A template tag between two `<columns>` (`{% if %}`, `{{#if}}`) must be in a `<raw>`:
+bare, it is text that ends the line, and the columns stack.
+
+Outlook gets one table per line of columns, sized before a condition is evaluated:
+around a `<columns>`, keep the condition in a `<row>` that holds only columns; to
+choose between two contents, put it inside a single `<columns>`. A loop around a
+`<columns>` works the same way, as long as the columns it prints fit on one line. A
+table for Outlook only (`<!--[if mso]>`) that is under a condition goes outside the
+`<row>`.
 
 ### Token-driven built-ins: `<cta>` and `<info-box>`
 
@@ -291,11 +384,12 @@ Brand-neutral, token-styled components, registered by default.
 ```
 
 `<cta>` renders exactly like `<button>` with a `cta` class; it raises if `href`
-is missing. `<info-box>` is a callout styled from the `info_box_*` tokens.
+is missing. `<info-box>` is a callout with a left border, styled by the stylesheet
+from the `info_box_*` tokens; `class` and `style` go to its cell (`.info-box-inner`).
 
 Every component keeps the author's `class` and `style` (merged, never
 duplicated) and passes `id`, `aria-*`, `data-*` and other attributes through to
-its root element.
+its root element, or to the content cell of `<columns>` and the link of a button.
 
 ## Custom components
 
@@ -320,9 +414,10 @@ class Divider < ActiveMail::Components::TableComponent
     %(<table#{root_attributes(node, classes: 'divider', layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr><td>#{inner}</td></tr></tbody></table>)
   end
 end
-
-ActiveMail.configuration.register_component('divider', Divider)
 ```
+
+Register it in `config/initializers/activemail.rb`, inside a `to_prepare` block (see
+"Configuration").
 
 `root_attributes` emits the merged `class`, the merged `style` and every
 pass-through attribute; override `consumed_attributes` to list the attributes
@@ -330,6 +425,10 @@ your component reads itself (they are not passed through). `TableComponent`
 already consumes the `TABLE_RESET` attributes (`role`, `border`, …) of a layout
 table root; inherit from `Base` for any other root element. Other helpers:
 `class?`, `escape_attr`, `column_count`, `container_width`.
+
+A component that pads its children overrides `horizontal_inset` with the pixels it
+takes (a `Rational`, left and right together), so that a grid nested in it still
+fits.
 
 Per-instance overrides (including replacing a built-in tag) are also possible:
 
@@ -377,11 +476,20 @@ require 'activemail/quality/rspec'
 expect(rendered_html).to be_a_valid_email
 ```
 
-The Guard checks byte size (Gmail clips ~102 KB), parse errors,
-`role="presentation"` on every table, `alt` on every image, `lang` on full
+The Guard checks byte size (Gmail clips ~102 KB), the size of the `<style>` blocks
+(past 16,384 characters in total, Gmail drops the block that passes the limit and
+every one after it, `max_style_chars`), a `}}` in them
+(Outlook.com and the Outlook apps drop what follows), parse errors, `role="presentation"` on every
+table except data tables with a `th[scope]`, `alt` and a numeric `width` on every
+image, `lang` on full
 documents, a single `<html>`/`<body>`, missing translations, a non-blank
-`<title>`, an `href` on every link, unresolved `{{placeholders}}`, CSS colors
-clients ignore (`rgb(… %)`, `hsl()`, `color-mix()`, `var()`), and — given a
+`<title>`, an `href` on every link, unresolved `{{placeholders}}`, colors
+that clients drop from a `style` attribute (`unsupported_color`: `rgba()`,
+`#RRGGBBAA`, `rgb()` with spaces or `%`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`,
+`oklch()`, `color()`, `color-mix()`, `light-dark()`, `var()`, and `cross-fade()`), CSS in a `<style>` block
+that Gmail cannot parse and drops with the whole block (`gmail_syntax`: modern
+color notations, `:is()`, `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in capitals,
+unbalanced braces), and — given a
 message — a plain text part free of HTML entities. A mailer that declines to
 send (`NullMail`) is a violation unless it is listed in `allow_declined`
 (`assert_email_quality(mail, allow_declined: true)` or
@@ -426,16 +534,32 @@ files.
 
 ## Email-client compatibility policy
 
-Targets the real-world client landscape as of 2026:
+| Client | What it does | What ActiveMail relies on |
+|---|---|---|
+| Outlook for Windows (Word) | No media queries, `max-width` or `border-radius` | Ghost tables, `mso-*`, `bgcolor`; square corners |
+| Outlook.com, Outlook apps | Drops CSS after `}}`, recolours in dark mode; Outlook.com breaks chained classes (`.a.b`) | `adjacent_braces` rule, `[data-ogsc]` rules, single-class selectors in media queries |
+| Gmail | Drops the `<style>` block that passes 16,384 characters in total and every one after it, any block with a syntax it cannot parse, and all of them in a phone browser or for non-Google accounts; clips near 102 KB | Inlined styles, `head_style_size`, `gmail_syntax` and `max_bytes` rules |
+| Apple Mail | Restyles detected dates and phone numbers | Reset rule, `color-scheme` |
+| Yahoo, AOL | [Turn `height` into `min-height`](https://www.caniemail.com/features/css-height/) (tested in 2019) | Give an `<img>` a `width` without a `height`: with both, it is distorted on a phone |
+| Orange | Removes `box-sizing`, `border-radius` and `role`, ignores `!important` | Widths that need none of them; columns stack at their desktop width on a phone |
+| La Poste, SFR | Drop `<style>` | Inlined styles: columns stack at their desktop width on a phone |
 
-- **Outlook for Windows (Word engine)** — MSO ghost tables/cells and `mso-*`
-  properties keep layouts intact.
-- **Orange.fr (major FR webmail)** — degraded but functional: the markup never
-  *depends* on `!important`, `border-radius`, `background-image`, flex, or grid.
-- **Gmail mobile** — strips most `<style>`; critical layout is inlined, with
-  enhancement CSS left in a `<style>` block.
-- **Accessibility** — `role="presentation"` on every layout table; provide `alt`
-  text and sufficient contrast.
+When writing an email:
+
+- Keep essential content out of `show-for-large` and `hide-for-large`. Clients
+  without media queries, and Orange, show the phone version. In Orange, `hide-for-large`
+  only works on what renders as a `<table>`, `<tr>`, `<td>`, `<th>`, `<div>` or `<p>`:
+  anything else, such as a heading or a `<center>`, disappears. Outlook for Windows may show both
+  versions: it does not hide the tables nested in a hidden element, nor an `<img>` that
+  carries the class itself.
+- In a media query or a dark rule, never chain classes: write `.danger table td`,
+  not `.button.danger table td`.
+- Give images a `width` attribute and an `alt`; use hexadecimal colours.
+- Mark up real data tables with `<th scope="col">`.
+
+The grid is measured in headless Chrome, including without `<style>`, with
+Orange's removals and with Outlook.com's class renaming. Outlook for Windows has
+no automated test.
 
 ## Programmatic use
 
@@ -449,9 +573,10 @@ ActiveMail::Core.new(column_count: 24, container_width: 480).transpile(source)
 
 ```bash
 bundle install
-bundle exec rake test     # minitest
+bundle exec rake test            # minitest
+bundle exec rake test:rendering  # needs Chrome or Chromium (or CHROME_BIN)
 bundle exec rubocop
-bundle exec srb tc        # Sorbet
+bundle exec srb tc               # Sorbet
 ```
 
 ## License

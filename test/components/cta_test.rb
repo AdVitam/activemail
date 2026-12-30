@@ -3,12 +3,6 @@
 require 'test_helper'
 
 class CtaTest < ActiveMailTest
-  def setup
-    super
-    ActiveMail.configuration.register_component('cta', ActiveMail::Components::Cta)
-    ActiveMail.configuration.register_component('info-box', ActiveMail::Components::InfoBox)
-  end
-
   def test_cta_requires_href
     assert_raises(ArgumentError) { render('<cta>Go</cta>') }
   end
@@ -55,7 +49,7 @@ class CtaTest < ActiveMailTest
     )
     output = render('<cta class="secondary" href="#">Go</cta>')
 
-    assert_includes output, 'background:#ffffff'
+    assert_includes output, 'background-color:#ffffff'
     assert_includes output, 'color:#0f4447'
     assert_includes output, 'border:1px solid rgba(15, 68, 71, 0.6)'
     # Border on the cell only — never doubled on the nested anchor.
@@ -114,23 +108,5 @@ class CtaTest < ActiveMailTest
     assert_equal 1, output.scan('href="').size
     assert_equal 1, output.scan('target="').size
     assert_equal 1, output.scan('rel="').size
-  end
-
-  def test_info_box_keeps_user_style_and_passthrough
-    output = render('<info-box style="margin:0" id="note" data-x="1">note</info-box>')
-    table = Nokogiri::HTML.fragment(output).at_css('table.info-box')
-
-    assert_includes table['style'], 'width:100%'
-    assert_includes table['style'], 'margin:0'
-    assert_equal 'note', table['id']
-    assert_equal '1', table['data-x']
-  end
-
-  def test_info_box_reads_border_token
-    ActiveMail.tokens.color(:border, '#445566')
-    output = render('<info-box>note</info-box>')
-
-    assert_includes output, 'border-left:5px solid #445566'
-    assert_includes output, 'class="info-box"'
   end
 end

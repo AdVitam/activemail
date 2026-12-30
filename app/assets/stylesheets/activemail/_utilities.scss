@@ -24,23 +24,48 @@
   text-align: center;
 }
 
-// Shown only on large screens. Hidden by default (mobile-first); the media
-// query below reveals it as an enhancement.
+// Hidden by default: a client without media queries is most often a phone.
 .show-for-large {
   display: none;
-  font-size: 0;
-  max-height: 0;
-  line-height: 0;
-  overflow: hidden;
+}
+
+// Inlined, it beats the desktop rule below where `!important` is ignored (Orange),
+// which would otherwise hide both alternatives.
+table.hide-for-large {
+  display: table;
+}
+
+tr.hide-for-large {
+  display: table-row;
+}
+
+td.hide-for-large,
+th.hide-for-large {
+  display: table-cell;
+}
+
+div.hide-for-large,
+p.hide-for-large {
+  display: block;
 }
 
 @media only screen and (min-width: $am-breakpoint) {
   .show-for-large {
     display: block !important;
-    font-size: inherit;
-    max-height: none;
-    line-height: inherit;
-    overflow: visible;
+  }
+
+  // As a block, a table, a row or a cell would shrink to its content.
+  table.show-for-large {
+    display: table !important;
+  }
+
+  tr.show-for-large {
+    display: table-row !important;
+  }
+
+  td.show-for-large,
+  th.show-for-large {
+    display: table-cell !important;
   }
 
   .hide-for-large {

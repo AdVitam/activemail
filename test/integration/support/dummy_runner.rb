@@ -24,7 +24,8 @@ end
 
 # Behaviours every pipeline must exhibit, whatever serves the stylesheets.
 module DummyAppAssertions
-  WELCOME_MARKER = %r{<p class="am-host-marker" style='[^']*font-family[^']*color: #123456;?'>host</p>}
+  HOST_MARKER = %r{<p class="am-host-marker" style="color: #123456;?">host</p>}
+  PREHEADER = /<body class="body"[^>]*>\s*<div style="[^"]*display:\s*none[^"]*">Inbox preview/
 
   def assert_inlined_single_pass_mail(result)
     assert result['booted']
@@ -32,13 +33,25 @@ module DummyAppAssertions
 
     refute welcome.key?('error'), welcome.inspect
 
-    assert_match WELCOME_MARKER, welcome['html'], 'framework and host CSS must be inlined'
+    assert_match(/class="container"[^>]*max-width: 600px/, welcome['html'], 'framework CSS must be inlined')
+    assert_match HOST_MARKER, welcome['html'], 'host CSS must be inlined'
+    assert_match PREHEADER, welcome['html']
     assert_includes welcome['html'], '<table class="button"'
     assert_equal 1, welcome['html'].scan('<button').size, 'only the <raw> button must stay a literal <button>'
     assert_includes welcome['html'], '<button href="#">x</button>'
     assert_equal 1, welcome['transpile_calls']
     assert_equal "Hello text\n", welcome['text']
     assert_equal '<style>.a{color:red}</style><p class="a">x</p>', welcome['attachment']
+  end
+
+  def assert_rake_tasks_loaded_once(result)
+    assert_equal 1, result['export_task_actions']
+  end
+
+  def assert_generators_found_by_their_documented_name(result)
+    names = %w[component install styles views].to_h { |name| [name, "ActiveMail::Generators::#{name.capitalize}Generator"] }
+
+    assert_equal names, result['generators'].sort.to_h
   end
 
   def assert_every_preview_listed(result)

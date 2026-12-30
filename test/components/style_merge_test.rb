@@ -5,16 +5,6 @@ require 'test_helper'
 # A duplicated style attribute makes HTML parsers drop one of the two: either
 # the author styling or the critical fluid-hybrid layout CSS.
 class StyleMergeTest < ActiveMailTest
-  def test_columns_merge_user_style_after_layout_style
-    output = render('<columns style="background:#fff">x</columns>')
-    style = Nokogiri::HTML.fragment(output).at_css('th.columns')['style']
-
-    assert_includes style, 'display:inline-block'
-    assert_includes style, 'max-width:600px'
-    assert_includes style, 'background:#fff'
-    assert_operator style.index('display:inline-block'), :<, style.index('background:#fff')
-  end
-
   def test_container_merges_user_style
     output = render('<container style="background:#eee"></container>')
     style = Nokogiri::HTML.fragment(output).at_css('table.container')['style']
@@ -47,8 +37,8 @@ class StyleMergeTest < ActiveMailTest
   end
 
   def test_user_style_can_override_a_critical_layout_property
-    output = render('<columns style="max-width:300px">x</columns>')
-    style = Nokogiri::HTML.fragment(output).at_css('th.columns')['style']
+    output = render('<container style="max-width:300px">x</container>')
+    style = Nokogiri::HTML.fragment(output).at_css('table.container')['style']
 
     # Author's max-width is emitted after the layout's, so it wins per CSS cascade.
     assert_operator style.index('max-width:600px'), :<, style.index('max-width:300px')
@@ -63,16 +53,14 @@ class StyleMergeTest < ActiveMailTest
 
   def test_menu_item_preserves_user_style
     output = render('<menu><item href="#" style="color:red">I</item></menu>')
-    style = Nokogiri::HTML.fragment(output).at_css('th.menu-item')['style']
+    style = Nokogiri::HTML.fragment(output).at_css('td.menu-item')['style']
 
     assert_includes style, 'color:red'
   end
 
-  def test_wrapper_callout_h_line_spacer_block_grid_merge_user_style
+  def test_wrapper_spacer_block_grid_merge_user_style
     {
       '<wrapper style="background:#eee"></wrapper>' => 'table.wrapper',
-      '<callout style="background:#eee">C</callout>' => 'table.callout',
-      '<h-line style="background:#eee"></h-line>' => 'table.h-line',
       '<spacer size="10" style="background:#eee"></spacer>' => 'table.spacer',
       '<block-grid up="2" style="background:#eee"></block-grid>' => 'table.block-grid'
     }.each do |input, selector|
@@ -80,6 +68,18 @@ class StyleMergeTest < ActiveMailTest
 
       assert_includes style, 'width:100%', "layout style missing for #{selector}"
       assert_includes style, 'background:#eee', "user style lost for #{selector}"
+    end
+  end
+
+  def test_callout_and_h_line_put_the_user_style_on_the_painted_cell
+    {
+      '<callout style="background:#eee">C</callout>' => 'td.callout-inner',
+      '<h-line style="background:#eee"></h-line>' => 'td.h-line'
+    }.each do |input, selector|
+      cell = Nokogiri::HTML.fragment(render(input)).at_css(selector)
+
+      assert_equal 'background:#eee;', cell['style']
+      assert_equal 'width:100%;', cell.ancestors('table').first['style']
     end
   end
 

@@ -7,11 +7,127 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-30
+
+Breaking changes: see [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- `layouts/activemail/_document`: the whole email document (`<head>`, body
+  reset, preheader) as a layout partial, with `title` and `stylesheets` locals.
+  `_document_head` takes the same locals and renders `content_for(:head)`.
+- `activemail_preheader(text)`: hidden inbox preview text.
+- `<style>` for Outlook for Windows built from the new `font.outlook` token
+  (default `Arial, sans-serif`): Word can fall back to Times when the first font
+  of a stack is missing.
+- `:root { color-scheme }`, `text-size-adjust`, and a rule that keeps Apple Mail
+  from restyling the dates, addresses and phone numbers it detects.
+- SCSS mixin `am-dark` for the host's own dark rules, at the root or inside a rule,
+  and `$am-dark-enabled`.
+- `button_y` and `button_x` spacing tokens.
+- Quality rules `head_style_size`, `adjacent_braces`, `img_width` and
+  `gmail_syntax` (modern colours, selectors and media queries that make Gmail drop
+  a whole `<style>` block);
+  `Guard.new(max_style_chars:)`.
+- The rendered grid is measured in headless Chrome on CI.
+
 ### Changed
 
+- Columns are inline-block `<div>` boxes holding a table; the gutters are the
+  padding of the inner cell. The grid no longer depends on `box-sizing`, which
+  Orange webmail removes, and no longer emits layout `<th>` cells.
+- Column sizes and gutters are resolved in one pass over the document. The HTML is
+  lighter.
+- `<button>` and `<cta>` share one class. Author `background`, `border`,
+  `border-radius` and `box-shadow` go to the painted cell, the `padding` shorthand to
+  both the cell and the link, the rest to the link.
+- Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
+  their cell.
+- `<info-box>` is styled by the stylesheet only, on `.info-box-inner`.
+- `font-family` is inlined on the containers, columns and headings instead of
+  every table, cell, paragraph and link.
+- The output is serialized without added line breaks: they rendered as a space
+  between inline-block columns.
+- `unsupported_color` also refuses the alpha channel in any notation, which Outlook
+  for Windows ignores, `oklch()`, `lab()` and the like, and `rgb()` with spaces,
+  which makes Gmail drop the whole `style` attribute, as `cross-fade()` does.
+- An email without dark rules declares `color-scheme: light only`: the Gmail apps
+  no longer recolour it.
+- The text of a `<menu>` is no longer bold: the weight came from its layout `<th>`.
+- `activemail:styles` ejects the token bridge too: Sprockets could not compile the
+  ejected partials without it.
+- `table_role` accepts a data table that has its own `th[scope]`.
+- Dart Sass 1.79 or later is required to compile the stylesheet.
 - Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
   and Premailer releases no longer support it.
+- Premailer 1.36 or later is required: earlier releases move an `rgb()` background to
+  `bgcolor`, where browsers read it as an unrelated colour.
 - Ruby 4.1 is part of the test matrix.
+
+### Fixed
+
+- Stacked columns fill the screen on phones instead of keeping their desktop
+  width, and `small="N"` is applied.
+- Columns without a `large` size share what the sized ones leave: `8 + auto`
+  overflowed its row, five automatic columns did not fill it.
+- Multi-column rows no longer wrap on desktop in Orange webmail.
+- `valign` reaches the Outlook ghost cell, whatever its case; `center` reads as
+  `middle`.
+- Outlook for Windows gets the `size-lg` height of a responsive `<spacer>`.
+- `size` applies where a `<spacer>` with only `size-sm` or `size-lg` left no gap.
+- The generators answer to `activemail:install` and so on, as documented, and no longer
+  to `active_mail:`.
+- The component generator and the README register a component inside `to_prepare`: the
+  documented line stopped the application from booting.
+- `<h-line>` draws its border on the cell, not on the table.
+- `<info-box>` no longer adds its border and padding to the cells nested in it.
+- Columns nested in a `<callout>` or an `<info-box>` fit inside its padding, and stay side
+  by side.
+- `<callout>` text is no longer bold and centred by a layout `<th>`.
+- `.show-for-large` content is legible again on desktop.
+- Columns shown on desktop only stay side by side in Outlook.com, and secondary
+  buttons keep their dark colours there.
+- Orange webmail shows the phone version of `hide-for-large` rows and spacers
+  instead of nothing.
+- The default dark colours compile to hexadecimal.
+- An image with `width` and `height` attributes keeps its ratio on phones. Yahoo and
+  AOL may still distort it: leave `height` out.
+- The text colour reaches the clients that drop `<body>` (Outlook for macOS, La Poste,
+  SFR, the Yahoo and AOL apps).
+- The first rule of a compressed stylesheet that holds a non-ASCII character is no
+  longer lost to its byte order mark or its `@charset`.
+- `show-for-large` on a `<tr>` or a `<th>` keeps the width of the line, and Orange
+  webmail shows those with `hide-for-large`.
+- Setting a spacing or radius token without a unit, or with a space before it, raises,
+  instead of writing a declaration that the clients drop.
+- Rules for `@media print`, `speech` or `not screen` stay in the `<style>`: Premailer
+  inlined them, and a `.no-print { display: none }` hid its content on every screen. The
+  same goes for the `media` attribute of a `<style>`; a block that also holds an
+  `@media` is delivered as written, unless its `media` includes every screen
+  (`screen`, `all`, `only screen`, `print, screen`). Rules that follow an `@media` nested in
+  another one are still inlined.
+- `p:not(.a, .b, .c)` no longer styles `.b`, and `[style*="Roboto, Arial"]` no longer
+  leaves an open quote in the `<style>`, which makes Gmail drop the block: the selectors
+  were split at their commas.
+- An email with an XHTML doctype keeps the `>` of its `<style>` blocks instead of
+  `&gt;`, a syntax error that makes Gmail drop the block. It is serialized as HTML.
+- A `hide-for-large` column no longer shifts the gutters of its neighbours on desktop.
+- A translucent `background-color` such as `rgb(0 0 0 / 10%)` is no longer delivered
+  as an opaque `bgcolor`: `unsupported_color` now reports it.
+- Three-digit colours are expanded in `bgcolor` attributes, even from a compressed
+  stylesheet.
+- `activemail:tokens:export` writes where Sass finds the partial from the gem's
+  stylesheet, and no longer runs twice.
+
+### Removed
+
+- The Roadie inliner. It skipped the Outlook `bgcolor` conversion and kept
+  `!important` in `style` attributes.
+- `large-N`, `first` and `last` column classes, `.expander`, `$am-gutter`,
+  `$am-container-gutter`, `Components::ButtonRenderer`, `Core::INTERIM_TH_TAG`.
+- `$am-button-radius`, `$am-button-primary-border` and
+  `$am-button-secondary-border`: nothing read them.
+- The `am-dark-rules` mixin, replaced by `am-dark`, and `width: auto` on `.menu`.
 
 ## [2.1.4] - 2026-12-28
 

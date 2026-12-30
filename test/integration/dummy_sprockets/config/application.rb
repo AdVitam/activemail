@@ -24,5 +24,6 @@ class DummySprockets < Rails::Application
   config.action_mailer.delivery_method = :test
   config.assets.compile = ENV['ACTIVEMAIL_PRECOMPILED'] != '1'
   config.assets.cache_store = :memory_store
+  config.paths['app/assets'] << ENV['ACTIVEMAIL_EJECTED_DIR'] if ENV['ACTIVEMAIL_EJECTED_DIR']
   config.paths['public'] = ENV.fetch('ACTIVEMAIL_ASSETS_DIR')
 end

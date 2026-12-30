@@ -97,7 +97,7 @@ class ConfigurationTest < ActiveMailTest
   def test_columns_render_with_valid_constructor_dimensions
     output = render('<columns>x</columns>', column_count: 10, container_width: 500)
 
-    assert_includes output, 'small-10 large-10'
+    assert_includes output, 'column small-10'
     assert_includes output, 'max-width:500px'
   end
 
