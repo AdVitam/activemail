@@ -288,12 +288,4 @@ class DedicatedConfigTest < ActiveMailTest
     assert_includes output, 'rel="noreferrer"'
     refute_includes render('<button href="#">Go</button>'), '#123456'
   end
-
-  def test_info_box_reads_the_core_config_tokens
-    dedicated = ActiveMail::Configuration.new
-    dedicated.tokens.color(:border, '#abcdef')
-    output = ActiveMail::Core.new(config: dedicated).transpile('<info-box>n</info-box>')
-
-    assert_includes output, 'border-left:5px solid #abcdef'
-  end
 end

@@ -1,13 +1,7 @@
 @use "sass:math";
 @use "settings" as *;
 
-.expander {
-  padding: 0 !important;
-  visibility: hidden;
-  width: 0;
-}
-
-.info-box td {
+.info-box-inner {
   background-color: $am-info-box-background;
   border-left: 5px solid $am-info-box-border;
   border-radius: $am-box-radius;
@@ -21,18 +15,10 @@
   padding: $am-spacing-md;
 }
 
-.h-line,
-.h-line th {
-  font-size: 1px;
-  line-height: 1px;
-}
-
 .h-line {
   border-top: 1px solid $am-border;
-}
-
-.menu {
-  width: auto !important;
+  font-size: 1px;
+  line-height: 1px;
 }
 
 .menu-item {
@@ -48,9 +34,4 @@
   .block-grid.up-#{$n} > tbody > tr > td {
     width: math.div(100%, $n);
   }
-}
-
-// Height is set inline per instance; this rule is just a styling anchor.
-.spacer {
-  width: 100%;
 }

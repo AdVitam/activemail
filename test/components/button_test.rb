@@ -31,6 +31,34 @@ class ButtonTest < ActiveMailTest
     assert_match(/background:#2a9d8f;border-radius:4px;/, fragment.at_css('td[style*="background"]')['style'])
   end
 
+  def test_author_paint_goes_to_the_cell_and_text_styles_to_the_link
+    fragment = Nokogiri::HTML.fragment(
+      render('<button href="#" style="background: url(\'data:image/png;base64,AA\'); border-radius:9px;color:#111;font-size:18px">Go</button>')
+    )
+    cell = fragment.at_css('table table td')['style']
+    link = fragment.at_css('a')['style']
+
+    assert_includes cell, "background: url('data:image/png;base64,AA');border-radius:9px;"
+    assert_includes link, 'color:#111;font-size:18px;'
+    refute_match(/background|border-radius/, link)
+    refute_match(/#111|font-size/, cell)
+  end
+
+  def test_author_padding_reaches_the_link_and_outlook
+    fragment = Nokogiri::HTML.fragment(render('<button href="#" style="padding:4px 8px">Go</button>'))
+
+    assert_operator fragment.at_css('a')['style'], :end_with?, 'padding:4px 8px;'
+    assert_operator fragment.at_css('table table td')['style'], :end_with?, 'mso-padding-alt:4px 8px;'
+  end
+
+  def test_padding_comes_from_tokens
+    ActiveMail.tokens.load(spacing: { button_y: '10px', button_x: '30px' })
+    output = render('<button href="#">Go</button>')
+
+    assert_includes output, 'mso-padding-alt:10px 30px;'
+    assert_includes output, ';padding:10px 30px;'
+  end
+
   def test_anchor_carries_the_body_font_and_line_height
     ActiveMail.tokens.font(:body, 'Georgia, serif')
     style = Nokogiri::HTML.fragment(render('<button href="#">Go</button>')).at_css('a')['style']

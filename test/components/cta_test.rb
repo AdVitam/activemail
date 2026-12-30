@@ -3,12 +3,6 @@
 require 'test_helper'
 
 class CtaTest < ActiveMailTest
-  def setup
-    super
-    ActiveMail.configuration.register_component('cta', ActiveMail::Components::Cta)
-    ActiveMail.configuration.register_component('info-box', ActiveMail::Components::InfoBox)
-  end
-
   def test_cta_requires_href
     assert_raises(ArgumentError) { render('<cta>Go</cta>') }
   end
@@ -124,13 +118,5 @@ class CtaTest < ActiveMailTest
     assert_includes table['style'], 'margin:0'
     assert_equal 'note', table['id']
     assert_equal '1', table['data-x']
-  end
-
-  def test_info_box_reads_border_token
-    ActiveMail.tokens.color(:border, '#445566')
-    output = render('<info-box>note</info-box>')
-
-    assert_includes output, 'border-left:5px solid #445566'
-    assert_includes output, 'class="info-box"'
   end
 end

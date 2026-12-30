@@ -58,11 +58,9 @@ class StyleMergeTest < ActiveMailTest
     assert_includes style, 'color:red'
   end
 
-  def test_wrapper_callout_h_line_spacer_block_grid_merge_user_style
+  def test_wrapper_spacer_block_grid_merge_user_style
     {
       '<wrapper style="background:#eee"></wrapper>' => 'table.wrapper',
-      '<callout style="background:#eee">C</callout>' => 'table.callout',
-      '<h-line style="background:#eee"></h-line>' => 'table.h-line',
       '<spacer size="10" style="background:#eee"></spacer>' => 'table.spacer',
       '<block-grid up="2" style="background:#eee"></block-grid>' => 'table.block-grid'
     }.each do |input, selector|
@@ -70,6 +68,18 @@ class StyleMergeTest < ActiveMailTest
 
       assert_includes style, 'width:100%', "layout style missing for #{selector}"
       assert_includes style, 'background:#eee', "user style lost for #{selector}"
+    end
+  end
+
+  def test_callout_and_h_line_put_the_user_style_on_the_painted_cell
+    {
+      '<callout style="background:#eee">C</callout>' => 'td.callout-inner',
+      '<h-line style="background:#eee"></h-line>' => 'td.h-line'
+    }.each do |input, selector|
+      cell = Nokogiri::HTML.fragment(render(input)).at_css(selector)
+
+      assert_equal 'background:#eee;', cell['style']
+      assert_equal 'width:100%;', cell.ancestors('table').first['style']
     end
   end
 

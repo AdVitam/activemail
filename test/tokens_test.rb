@@ -13,6 +13,10 @@ class TokensTest < ActiveMailTest
     refute_empty tokens.spacing(:md).to_s
   end
 
+  def test_outlook_font_is_a_stack_word_can_resolve
+    assert_equal 'Arial, sans-serif', ActiveMail::Tokens.new.font!(:outlook)
+  end
+
   def test_setter_overrides_value
     tokens = ActiveMail::Tokens.new
     tokens.color(:primary, '#123456')
@@ -114,6 +118,7 @@ class TokensTest < ActiveMailTest
     assert_equal '#2a9d8f', style.background
     assert_equal '#ffffff', style.color
     assert_equal '4px', style.radius
+    assert_equal '12px 24px', style.padding
     assert_nil style.border
   end
 

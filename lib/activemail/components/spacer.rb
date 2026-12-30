@@ -15,13 +15,22 @@ module ActiveMail
 
         return build_table(node, 'spacer', size_for(node.attr('size')), skip: []) unless size_sm || size_lg
 
-        tables = []
-        tables << ['spacer hide-for-large', size_for(size_sm)] if size_sm
-        tables << ['spacer show-for-large', size_for(size_lg)] if size_lg
-        tables.each_with_index.map { |(classes, size), index| build_table(node, classes, size, skip: index.zero? ? [] : %w[id]) }.join
+        responsive_tables(node, size_sm, size_lg)
       end
 
       private
+
+      # Outlook Word reads no media query: it gets the large spacer alone, without the class that hides it.
+      sig { params(node: Nokogiri::XML::Node, size_sm: T.nilable(String), size_lg: T.nilable(String)).returns(String) }
+      def responsive_tables(node, size_sm, size_lg)
+        [
+          '<!--[if !mso]><!-->',
+          (build_table(node, 'spacer hide-for-large', size_for(size_sm), skip: []) if size_sm),
+          (build_table(node, 'spacer show-for-large', size_for(size_lg), skip: size_sm ? %w[id] : []) if size_lg),
+          '<!--<![endif]-->',
+          ("<!--[if mso]>#{build_table(node, 'spacer', size_for(size_lg), skip: %w[id])}<![endif]-->" if size_lg)
+        ].join
+      end
 
       sig { override.returns(T::Array[String]) }
       def consumed_attributes
