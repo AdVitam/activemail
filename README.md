@@ -144,7 +144,8 @@ Override at three levels, cheapest first:
 On by default: a `<style>` block keys off `prefers-color-scheme: dark` (Apple
 Mail) and Outlook's `[data-ogsc]`, with surfaces derived from your tokens. Wrap
 your own rules in the `am-dark` mixin to cover both, or set
-`$am-dark-enabled: false` for a light-only email:
+`$am-dark-enabled: false` for a light-only email: it then declares
+`color-scheme: light only`, which keeps the Gmail apps from recolouring it.
 
 ```scss
 @use "activemail/activemail" as am;
@@ -266,10 +267,10 @@ class in `am-dark`.
 ```
 
 ```html
-<table class="secondary button"><tbody><tr><td>
+<table class="secondary button button-secondary"><tbody><tr><td>
   <table><tbody><tr>
-    <td style="background:#264653;border-radius:4px;mso-padding-alt:12px 24px;">
-      <a href="#" style="display:inline-block;text-decoration:none;padding:12px 24px;font-family:Arial, sans-serif;line-height:1.25;color:#ffffff;font-weight:bold;">Go</a>
+    <td style="background-color:#264653;border-radius:4px;mso-padding-alt:12px 24px;">
+      <a href="#" style="display:inline-block;text-decoration:none;padding:12px 24px;font-family:-apple-system, …, sans-serif;line-height:1.25;color:#ffffff;font-weight:bold;">Go</a>
     </td>
   </tr></tbody></table>
 </td></tr></tbody></table>
@@ -485,7 +486,7 @@ files.
 |---|---|---|
 | Outlook for Windows (Word) | No media queries, `max-width` or `border-radius` | Ghost tables, `mso-*`, `bgcolor`; square corners |
 | Outlook.com, Outlook apps | Drops CSS after `}}`, recolours in dark mode; Outlook.com breaks chained classes (`.a.b`) | `adjacent_braces` rule, `[data-ogsc]` rules, single-class selectors in media queries |
-| Gmail | Drops `<style>` past 16,384 characters, and entirely for non-Google accounts; clips near 102 KB | Inlined styles, `head_style_size` and `max_bytes` rules |
+| Gmail | Drops `<style>` past 16,384 characters, entirely for non-Google accounts, and any block with a syntax it cannot parse; clips near 102 KB | Inlined styles, `head_style_size`, `gmail_syntax` and `max_bytes` rules |
 | Apple Mail | Restyles detected dates and phone numbers | Reset rule, `color-scheme` |
 | Orange | Removes `box-sizing`, `border-radius` and `role`, ignores `!important` | Widths that need none of them; columns stack at their desktop width on a phone |
 | La Poste, SFR | Drop `<style>` | Inlined styles: columns stack at their desktop width on a phone |
@@ -493,8 +494,9 @@ files.
 When writing an email:
 
 - Keep essential content out of `show-for-large` and `hide-for-large`. Clients
-  without media queries, and Orange, show the phone version, as long as the classes are
-  on a `<row>`, a `<columns>` or a block element. Outlook for Windows may show both
+  without media queries, and Orange, show the phone version. In Orange, `hide-for-large`
+  only works on what renders as a `<table>`, `<td>`, `<div>` or `<p>`: anything else, such
+  as a heading or a `<center>`, disappears. Outlook for Windows may show both
   versions: it does not hide the tables nested in a hidden element.
 - In a media query or a dark rule, never chain classes: write `.danger table td`,
   not `.button.danger table td`.

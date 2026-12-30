@@ -15,6 +15,7 @@ module ActiveMail
       # A `;` inside quotes or parentheses (data URI) does not end a declaration.
       DECLARATION = T.let(/(?:[^;"'(]|"[^"]*"|'[^']*'|\([^)]*\))+/, Regexp)
       PAINT = T.let(/\A(?:background|border|box-shadow)/i, Regexp)
+      NO_BACKGROUND = T.let(/\Abackground\s*:\s*none\b/i, Regexp)
       PADDING = T.let(/\Apadding(?=\s*:)/i, Regexp)
 
       sig { override.params(node: Nokogiri::XML::Node, inner: String).returns(String) }
@@ -25,7 +26,7 @@ module ActiveMail
         width = expand ? ' style="width:100%;"' : ''
         [
           %(<table#{class_attribute(node, root_classes(node))} #{TABLE_RESET}#{width}><tbody><tr><td>),
-          %(<table #{TABLE_RESET}#{width}><tbody><tr><td#{css_attribute(cell_style(style, expand) + paint)}>),
+          %(<table #{TABLE_RESET}#{width}><tbody><tr><td#{css_attribute(cell_style(style, expand, paint))}>),
           control(node, inner, css_attribute(control_style(style, expand) + text)),
           '</td></tr></tbody></table></td></tr></tbody></table>'
         ].join
@@ -72,15 +73,17 @@ module ActiveMail
       end
 
       # Repeating the fill on the control would square off the rounded corners of the cell.
-      sig { params(style: ActiveMail::Tokens::ButtonStyle, expand: T::Boolean).returns(T::Array[String]) }
-      def cell_style(style, expand)
+      sig { params(style: ActiveMail::Tokens::ButtonStyle, expand: T::Boolean, paint: T::Array[String]).returns(T::Array[String]) }
+      def cell_style(style, expand, paint)
         [
-          # Longhand: the inliner keeps a `background` next to an author's `background-color`.
-          "background-color:#{style.background}",
+          # Longhand: the inliner keeps a `background` next to an author's `background-color`,
+          # but does not let `background:none` reset it.
+          ("background-color:#{style.background}" if paint.grep(NO_BACKGROUND).empty?),
           "border-radius:#{style.radius}",
           ("border:1px solid #{style.border}" if style.border),
           "mso-padding-alt:#{style.padding}",
-          ('text-align:center' if expand)
+          ('text-align:center' if expand),
+          *paint
         ].compact
       end
 

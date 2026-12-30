@@ -6,7 +6,8 @@ module ActiveMail
     HIDDEN_STYLE = 'display:none;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;' \
                    'max-height:0;max-width:0;opacity:0;overflow:hidden;'
     # Invisible padding: clients would otherwise complete a short preview with the body copy.
-    FILLER = '&#847;&zwnj;&nbsp;'
+    # Apple Mail for iPhone ignores it without the last two characters.
+    FILLER = '&#847;&zwnj;&nbsp;&#8199;&shy;'
     PREVIEW_LENGTH = 100
 
     # Inbox preview text; render it first in <body>.

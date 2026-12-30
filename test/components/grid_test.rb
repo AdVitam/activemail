@@ -317,6 +317,12 @@ class GridTest < ActiveMailTest
     assert_nil cell['width']
   end
 
+  def test_grid_attributes_stay_out_of_the_markup
+    cell = cells(render('<columns small="6" large="6" valign="middle">x</columns>')).first
+
+    assert_empty(%w[small large width valign].select { |name| cell.key?(name) })
+  end
+
   def test_visibility_classes_apply_to_the_whole_box
     hidden = Nokogiri::HTML.fragment(render('<columns class="hide-for-large note">x</columns>'))
     shown = render('<columns class="show-for-large note">x</columns>')

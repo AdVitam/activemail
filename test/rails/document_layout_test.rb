@@ -67,8 +67,8 @@ class DocumentLayoutTest < ActiveMailTest
   def test_disabled_dark_mode_leaves_no_trace
     html = deliver(css: ScssCompiler.compile(LIGHT_ONLY))
 
-    assert_equal %w[light light], color_scheme_metas(html)
-    assert_match(/:root \{ color-scheme: light;/, html)
+    assert_equal ['light only'] * 2, color_scheme_metas(html)
+    assert_match(/:root \{ color-scheme: light only;/, html)
     refute_match(/dark|data-ogsc/, html)
   end
 
@@ -101,7 +101,7 @@ class DocumentLayoutTest < ActiveMailTest
     html = deliver(view: "<% content_for(:preheader, 'Tom & Léa <3') %>#{VIEW}")
     preheader = document(html).at_css('body').first_element_child
 
-    assert_match(/\ATom & Léa <3\u034F\u200C\u00A0/, preheader.text)
+    assert_match(/\ATom & Léa <3\u034F\u200C\u00A0\u2007\u00AD/, preheader.text)
     assert_match(/display:\s*none/, preheader['style'])
     assert_match(/mso-hide:\s*all/, preheader['style'])
   end

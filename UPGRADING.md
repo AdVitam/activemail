@@ -22,6 +22,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `.large-N`, `.first`, `.last` | none: use your own class |
 | `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important` |
 | `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
+| `margin` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
+| `text-center` or `font-weight` on a `<columns>`: reset by its inner cell | applied to its text |
 | `width` attribute of a `<columns>` | ignored: use `large="N"` |
 | `.show-for-large` in CSS, to target a column | `.column-for-large` |
 | `$am-gutter`, `$am-container-gutter` | `config.tokens.spacing :sm` and `:container_gutter` |
@@ -115,7 +117,10 @@ own `ActiveMail::Inliner::Base` subclass.
 
 New rules can fail emails that passed: `head_style_size` (Gmail drops styles past
 16,384 characters), `adjacent_braces` (Outlook.com drops everything after a
-`}}`) and `img_width` (Outlook for Windows needs a numeric `width` attribute).
+`}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
+attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
+`oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
+`:where()`, `:not(.a, .b)` and `@media (width >= 500px)`. In `style` attributes,
 `unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
 `lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved

@@ -1,7 +1,8 @@
 <%# locals: (title: message.subject, stylesheets: []) -%>
 <% styles = activemail_inline_styles(*stylesheets) -%>
-<%# Announcing dark support without dark rules would leave light-only colours on the client's dark canvas. -%>
-<% color_scheme = [styles, content_for(:head)].join.match?(/prefers-color-scheme:\s*dark/) ? "light dark" : "light" -%>
+<%# Announcing dark support without dark rules would leave light-only colours on the client's dark canvas.
+    Without them, the Gmail apps recolour the email unless it says `light only`. -%>
+<% color_scheme = [styles, content_for(:head)].join.match?(/prefers-color-scheme:\s*dark/) ? "light dark" : "light only" -%>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

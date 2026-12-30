@@ -19,7 +19,8 @@ module ActiveMail
         %i[
           max_bytes parse_error table_role img_alt img_width lang min_full_doc_bytes translation_missing single_root
           translation_missing_text html_part_present text_part_present text_part_plain
-          title anchor_href placeholder text_entities head_style_size adjacent_braces unsupported_color
+          title anchor_href placeholder text_entities head_style_size adjacent_braces gmail_syntax
+          unsupported_color
         ].freeze,
         T::Array[Symbol]
       )

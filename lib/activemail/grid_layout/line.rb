@@ -18,7 +18,8 @@ module ActiveMail
 
         sig { params(run: T::Array[Node], column_count: Integer).returns(T::Array[Line]) }
         def split(run, column_count)
-          phone_lines = wrap(run, column_count) { |node| Column.small(node, column_count) }
+          on_phone = run.reject { |node| node.classes.include?('show-for-large') }
+          phone_lines = wrap(on_phone, column_count) { |node| Column.small(node, column_count) }
           wrap(run, column_count) { |node| size(node, column_count) || 1 }.map { |nodes| new(nodes, column_count, phone_lines) }
         end
 
@@ -55,7 +56,7 @@ module ActiveMail
       sig { params(scope: Scope).returns(T::Array[Column]) }
       def columns(scope)
         @nodes.zip(shares).map do |node, share|
-          phone_line = T.must(@phone_lines.find { |line| line.include?(node) })
+          phone_line = @phone_lines.find { |line| line.include?(node) } || @nodes
           Column.new(node, T.must(share), scope, gutters: scope.gutters(node, @nodes), phone_gutters: scope.gutters(node, phone_line))
         end
       end

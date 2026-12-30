@@ -279,9 +279,21 @@ class GuardTest < QualityTest
     refute_includes rules(html), :unsupported_color
   end
 
-  def test_spaced_rgb_in_a_style_block_is_a_violation
-    ['rgb(0 128 0)', 'rgb(0 0 0 / 50%)', 'rgba(0 0 0 / 0.5)'].each do |color|
-      assert_includes rules(with_styles(".a { color: #{color}; }")), :unsupported_color, color
+  def test_a_syntax_gmail_cannot_parse_in_a_style_block_is_a_violation
+    colors = ['rgb(0 128 0)', 'rgb(0 0 0 / 50%)', 'rgba(0 0 0 / 0.5)', 'hsl(210 40% 98%)', 'oklch(60% 0.1 200)', 'oklab(40% 0.1 0.1)',
+              'lab(50% 40 59)', 'lch(50% 40 59)', 'hwb(194 0% 0%)', 'color(display-p3 1 0 0)', 'color-mix(in srgb, red, blue)']
+    selectors = [':is(.a, .b)', ':where(.a)', 'p:not(.a, .b)', '[class~="a" i]']
+    blocks = colors.map { |color| ".a { color: #{color}; }" } + selectors.map { |selector| "#{selector} { color: red; }" } +
+             ['@media (width >= 500px) { .a { color: red; } }', '@media screen and (400px<width<700px) { .a { color: red; } }']
+
+    blocks.each { |css| assert_equal [:gmail_syntax], rules(with_styles(css)), css }
+  end
+
+  def test_a_syntax_gmail_parses_passes
+    ['.a { color: rgb( 0 , 128 , 0 ); background: rgba(0, 0, 0, 0.5); border-color: hsl(210, 40%, 98%); }',
+     '.a:not(.b), .c, [class~="d"] { color: red; }', '@media only screen and (min-width: 500px) { .a > .b { color: red; } }',
+     '/* oklch(60% 0.1 200) :is(.a) */ .my-color { color: red; }'].each do |css|
+      assert_empty rules(with_styles(css)), css
     end
   end
 

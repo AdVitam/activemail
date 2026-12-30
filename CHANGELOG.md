@@ -24,7 +24,9 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   from restyling the dates, addresses and phone numbers it detects.
 - SCSS mixin `am-dark` for the host's own dark rules, and `$am-dark-enabled`.
 - `button_y` and `button_x` spacing tokens.
-- Quality rules `head_style_size`, `adjacent_braces` and `img_width`;
+- Quality rules `head_style_size`, `adjacent_braces`, `img_width` and
+  `gmail_syntax` (modern colours, selectors and media queries that make Gmail drop
+  a whole `<style>` block);
   `Guard.new(max_style_chars:)`.
 - The rendered grid is measured in headless Chrome on CI.
 
@@ -46,7 +48,9 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   between inline-block columns.
 - `unsupported_color` also refuses the alpha channel in any notation, which Outlook
   for Windows ignores, `oklch()`, `lab()` and the like, and `rgb()` with spaces,
-  which makes Gmail drop the whole `style` attribute or `<style>` block.
+  which makes Gmail drop the whole `style` attribute.
+- An email without dark rules declares `color-scheme: light only`: the Gmail apps
+  no longer recolour it.
 - `table_role` accepts a data table that has its own `th[scope]`.
 - Dart Sass 1.79 or later is required to compile the stylesheet.
 - Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
@@ -72,7 +76,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Orange webmail shows the phone version of `hide-for-large` rows and spacers
   instead of nothing.
 - The default dark colours compile to hexadecimal.
-- `bgcolor` attributes always carry six-digit colours, even from a compressed
+- Three-digit colours are expanded in `bgcolor` attributes, even from a compressed
   stylesheet.
 - `activemail:tokens:export` writes where Sass finds the partial from the gem's
   stylesheet, and no longer runs twice.

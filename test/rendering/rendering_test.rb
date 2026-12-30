@@ -37,6 +37,9 @@ class RenderingTest < ActiveMailTest
                      '<columns large="6" class="show-for-large" id="b">b</columns></row>',
     swapped_rows: '<row class="show-for-large"><columns id="a">a</columns></row><row class="hide-for-large"><columns id="b">b</columns></row>',
     pairs: "<row>#{%w[a b c d].map { |id| %(<columns small="6" large="3"><p id="#{id}">#{id}</p></columns>) }.join}</row>",
+    visible_text: '<row><columns><p class="show-for-large" id="a">a</p><p id="b">b</p></columns></row>',
+    pair_around_hidden: '<row><columns small="6" large="4"><p id="a">a</p></columns><columns large="4" class="show-for-large"><p id="b">b</p></columns>' \
+                        '<columns small="6" large="4"><p id="c">c</p></columns></row>',
     visible_panel: '<row><columns id="outer"><info-box class="show-for-large"><row><columns large="6" id="a">a</columns>' \
                    '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     callout: '<row><columns id="outer"><callout><row><columns large="6" id="a">a</columns>' \
@@ -164,7 +167,26 @@ class RenderingTest < ActiveMailTest
     assert_in_delta b.right, d.right, ROUNDING
   end
 
+  def test_a_column_hidden_on_phones_takes_no_gutter
+    a, c = %w[a c].map { |id| element(:pair_around_hidden, id, width: MOBILE).cell }
+
+    assert_in_delta GUTTER, a.left, ROUNDING
+    assert_in_delta GUTTER, c.left - a.right, ROUNDING
+    assert_in_delta MOBILE - GUTTER, c.right, ROUNDING
+    assert_in_delta a.top, c.top, ROUNDING
+    assert_one_line columns(:pair_around_hidden, %w[a b c]), CONTAINER
+  end
+
   WITH_MEDIA_QUERIES.each do |client|
+    define_method("test_text_shown_on_desktop_is_legible_#{client}") do
+      { visible_text: %w[a b], visibility: %w[a c] }.each do |sample, ids|
+        shown, plain = ids.map { |id| element(sample, id, client: client).cell.height }
+
+        assert_operator plain, :>, 10
+        assert_in_delta plain, shown, ROUNDING, sample
+      end
+    end
+
     define_method("test_visibility_classes_swap_columns_at_the_breakpoint_#{client}") do
       assert_equal [true, false, true], shown(:visibility, %w[a b c], client: client)
       assert_equal [false, true, true], shown(:visibility, %w[a b c], client: client, width: MOBILE)

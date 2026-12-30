@@ -203,7 +203,48 @@ class ScssFrameworkTest < ActiveMailTest
     end
   end
 
-  def test_buttons_carry_no_css_only_color_rules
-    refute_match(/^\.button table td,\n\.button a \{[^}]*border-radius/m, ScssCompiler.compile)
+  def test_buttons_are_painted_inline_only
+    assert_empty selectors(ScssCompiler.compile.gsub(/^@media.*?\n\}/m, '')).grep(/\.(?:button|cta)\b/)
+  end
+
+  def test_dark_colors_that_win_on_each_component
+    ActiveMail.tokens.load(color: { primary: '#010101', button_text: '#020202', secondary: '#030303', secondary_text: '#040404' })
+    css = host('$am-dark-panel: #050505, $am-dark-text: #060606')
+
+    %w[button cta].each do |tag|
+      { '' => %w[#010101 #020202], 'secondary' => %w[#030303 #040404] }.each do |name, (fill, text)|
+        doc = Nokogiri::HTML.fragment(render(%(<#{tag} class="#{name}" href="#"><span>go</span></#{tag}>)))
+
+        assert_equal [fill, text, text], [dark(doc, 'table table td', 'background', css), dark(doc, 'a', 'color', css), dark(doc, 'span', 'color', css)]
+      end
+    end
+    %w[callout info-box].each do |tag|
+      doc = Nokogiri::HTML.fragment(render("<#{tag}>x</#{tag}>"))
+
+      assert_equal(%w[#050505 #060606], %w[background color].map { |property| dark(doc, "td.#{tag}-inner", property, css) })
+    end
+  end
+
+  def test_headings_follow_their_font_token
+    ActiveMail.tokens.font(:heading, 'Georgia, serif')
+
+    assert_match(/^h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6\s*\{\s*font-family: Georgia, serif/, ScssCompiler.compile)
+  end
+
+  private
+
+  # Every dark declaration is `!important`: the most specific selector wins, then the last one.
+  def dark(doc, target, property, css)
+    node = doc.at_css(target)
+    matching = dark_declarations(css, property).select { |selector, _| doc.css(selector).include?(node) }
+    matching.each_with_index.max_by { |(selector, _), index| [selector.count('.'), selector.split.size, index] }&.first&.last
+  end
+
+  def dark_declarations(css, property)
+    rules = css[/@media \(prefers-color-scheme: dark\) \{.*?\n\}/m].scan(/^\s*([^@{}]+?)\s*\{([^{}]*)\}/)
+    rules.flat_map do |list, body|
+      color = body[/(?<![\w-])#{property}(?:-color)?: (\S+) !important/, 1]
+      color ? list.split(/,\s*/).product([color]) : []
+    end
   end
 end

@@ -33,15 +33,23 @@ class ButtonTest < ActiveMailTest
 
   def test_author_paint_goes_to_the_cell_and_text_styles_to_the_link
     fragment = Nokogiri::HTML.fragment(
-      render('<button href="#" style="background: url(\'data:image/png;base64,AA\'); border-radius:9px;color:#111;font-size:18px">Go</button>')
+      render('<button href="#" style="background: url(\'data:image/png;base64,AA\'); border-radius:9px;box-shadow:0 1px 2px #000;color:#111;font-size:18px">Go</button>')
     )
     cell = fragment.at_css('table table td')['style']
     link = fragment.at_css('a')['style']
 
-    assert_includes cell, "background: url('data:image/png;base64,AA');border-radius:9px;"
+    assert_includes cell, "background: url('data:image/png;base64,AA');border-radius:9px;box-shadow:0 1px 2px #000;"
     assert_includes link, 'color:#111;font-size:18px;'
-    refute_match(/background|border-radius/, link)
+    refute_match(/background|border-radius|box-shadow/, link)
     refute_match(/#111|font-size/, cell)
+  end
+
+  def test_author_background_none_removes_the_fill
+    cell = inlined_cell('background: none')
+
+    assert_nil cell['bgcolor']
+    refute_match(/background-color/, cell['style'])
+    assert_equal '#2a9d8f', inlined_cell("background-image: url('https://example.com/a.png')")['bgcolor']
   end
 
   def test_author_padding_reaches_the_link_and_outlook
@@ -193,5 +201,12 @@ class ButtonTest < ActiveMailTest
     anchor = Nokogiri::HTML.fragment(output).at_css('a')
 
     assert_equal 'https://x.test/?q="a"', anchor['href']
+  end
+
+  private
+
+  def inlined_cell(style)
+    html = ActiveMail::Inliner::Premailer.new.inline("<html><body>#{render(%(<button href="#" style="#{style}">Go</button>))}</body></html>")
+    Nokogiri::HTML(html).at_css('table table td')
   end
 end

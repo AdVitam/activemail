@@ -19,8 +19,17 @@ module ActiveMail
         |\b(?:rgba|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)\(
         |(?<![\w/&])\#(?:\h{8}|\h{4})\b
       }ix
-      # Gmail strips the whole <style> block that holds one.
-      SPACED_RGB = /\brgba?\(\s*[\d.]+%?\s+[\d.]/i
+      # Valid CSS that Gmail cannot parse: it then drops the whole <style> block.
+      # https://developers.google.com/workspace/gmail/design/css
+      GMAIL_SYNTAX_ERROR = /
+        (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
+        |(?<![\w-])(?:rgb|hsl)a?\(\s*[^\s,()]+\s+[^\s,)]
+        |:(?:is|where)\(
+        |:not\([^)]*,
+        |\[[^\]]*["'\w]\s+[is]\s*\]
+        |@media[^{;]*[<>=]
+      /ix
+      CSS_COMMENT = %r{/\*.*?\*/}m
 
       sig { params(max_style_chars: Integer).void }
       def initialize(max_style_chars:)
@@ -32,6 +41,7 @@ module ActiveMail
         [
           Rule.html(:head_style_size) { |doc, _html| head_style_size_message(doc) },
           Rule.html(:adjacent_braces) { |doc, html| adjacent_braces_message(doc, html) },
+          Rule.html(:gmail_syntax) { |doc, _html| gmail_syntax_message(doc) },
           Rule.html(:unsupported_color) { |doc, html| unsupported_color_message(doc, html) }
         ]
       end
@@ -53,12 +63,19 @@ module ActiveMail
         "#{offenders} <style> block(s) contain `}}`: Outlook.com drops everything after it, separate the braces" unless offenders.zero?
       end
 
+      sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
+      def gmail_syntax_message(doc)
+        offenders = doc.xpath('//style').filter_map { |style| style.text.gsub(CSS_COMMENT, '')[GMAIL_SYNTAX_ERROR] }
+        return if offenders.empty?
+
+        "#{offenders.size} <style> block(s) use a syntax for which Gmail drops the whole block: #{offenders.uniq.first(3).join(', ')}"
+      end
+
       sig { params(doc: Nokogiri::XML::Document, html: String).returns(T.nilable(String)) }
       def unsupported_color_message(doc, html)
         return unless html.match?(UNSUPPORTED_COLOR)
 
-        offenders = doc.xpath('//@style').filter_map { |style| style.value[UNSUPPORTED_COLOR] } +
-                    doc.xpath('//style').filter_map { |style| style.text[SPACED_RGB] }
+        offenders = doc.xpath('//@style').filter_map { |style| style.value[UNSUPPORTED_COLOR] }
         return if offenders.empty?
 
         "#{offenders.size} style(s) use a color syntax clients drop (alpha, spaces or % in rgb(), hsl(), oklch(), var()…), " \
