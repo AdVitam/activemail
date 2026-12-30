@@ -62,6 +62,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_generated 'app/views/layouts/mailer.html.inky-haml'
     assert_includes file_content('app/views/layouts/mailer.html.inky-haml'), 'layouts/activemail/document'
+    assert_match(/^    = yield$/, file_content('app/views/layouts/mailer.html.inky-haml'))
   end
 
   def test_slim_option_generates_slim_layout
@@ -69,6 +70,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_generated 'app/views/layouts/mailer.html.inky-slim'
     assert_includes file_content('app/views/layouts/mailer.html.inky-slim'), 'layouts/activemail/document'
+    assert_match(/^    = yield$/, file_content('app/views/layouts/mailer.html.inky-slim'))
   end
 
   def test_preserves_an_existing_plain_mailer_layout

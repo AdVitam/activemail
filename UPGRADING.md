@@ -42,7 +42,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
   shares the rest of its line.
 - Remove your own mobile rules that stacked `.columns` (`display: block; width: 100%`):
   they now apply to the padded cell and make the email scroll sideways.
-- A `<columns>` hidden by a class of your own keeps its box: a hole on desktop, a blank
+- A `<columns>` hidden by its `style` or by a class of your own keeps its box: a hole on desktop, a blank
   line on a phone. Use `show-for-large` or `hide-for-large`, which also hide the box.
 - Columns without `large` or `small` share the rest of their line.
 - The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
@@ -58,6 +58,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 |---|---|
 | `.info-box td` | `.info-box-inner` |
 | `.h-line` on the table | `.h-line` on the cell |
+| `.spacer.show-for-large` | `.spacer`, inside a `.show-for-large` box |
 | `style` of a `<button>` on the link | `background`, `border`, `box-shadow` on the cell, the rest on the link |
 | `class` and `style` of an `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
 | `style` of a `<callout>` on the table, its `class` on the cell | both on the cell: `margin` and `width` no longer act on the table |
@@ -145,7 +146,8 @@ total, Gmail drops the `<style>` block that passes the limit and every one after
 everything after a `}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
 attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
 `oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
-`:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)` and `!IMPORTANT` in capitals. In `style` attributes,
+`:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in
+capitals, and the `unicode-range` notations of minifiers, such as `u+??`. In `style` attributes,
 `unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
 `lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
@@ -153,7 +155,7 @@ to `BuiltinStyleRules`.
 
 The guard reads the delivered email. Premailer drops some colors before that, and
 they are lost or altered without a violation: `rgb(0 0 0 / 10%)` in a `border` or a
-`background`, `oklch()` in a `border` or in a `background` that has other values, and
+`background`, `oklch()`, `lab()`, `lch()` or `hwb()` in a `border` or a `background`, and
 `background: color-mix(in srgb, red, blue)`, delivered as red. Set a background with
 `background-color`, which the guard sees. Also lost are the rules outside a media query
 whose selector it cannot match, such as `p:not(.a, .b)` or `[href$=".pdf" i]`.

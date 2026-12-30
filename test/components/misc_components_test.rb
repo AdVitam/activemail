@@ -83,7 +83,7 @@ class SpacerTest < ActiveMailTest
   def test_large_only
     output = render('<spacer size-lg="20"></spacer>')
 
-    assert_includes output, 'spacer show-for-large'
+    assert_equal(%w[20], Nokogiri::HTML.fragment(output).css('div.show-for-large td').map { |cell| cell['height'] })
     refute_includes output, 'hide-for-large'
   end
 
@@ -102,6 +102,15 @@ class SpacerTest < ActiveMailTest
       assert_equal(%w[20], word.css('td').map { |cell| cell['height'] }, sizes)
       assert_equal 'spacer', word.at_css('table')['class'], sizes
     end
+  end
+
+  # Premailer does not read the comments: a copy for Outlook alone would lose the styles of a class.
+  def test_every_client_gets_the_class_styles_of_a_responsive_spacer
+    source = '<spacer class="line" size-sm="10" size-lg="20"></spacer>'
+    html = ActiveMail::Pipeline.call("<html><head><style>.line { background-color: #ff0000; }</style></head><body>#{source}</body></html>")
+
+    assert_equal(%w[#ff0000 #ff0000], Nokogiri::HTML(html).css('table').map { |table| table['bgcolor'] })
+    assert_equal(%w[#ff0000], word_view(html).css('table').map { |table| table['bgcolor'] })
   end
 
   def test_outlook_word_gets_nothing_from_a_mobile_only_spacer

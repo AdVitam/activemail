@@ -35,6 +35,14 @@ class DocumentLayoutTest < ActiveMailTest
     assert_equal 'width=device-width, initial-scale=1', document(html).at_css('meta[name=viewport]')&.[]('content')
   end
 
+  def test_the_document_is_in_the_locale_of_the_email
+    I18n.stub(:locale, :fr) do
+      doc = document(deliver)
+
+      assert_equal %w[fr fr], [doc.at_css('html')['lang'], doc.at_css('div.body')['lang']]
+    end
+  end
+
   def test_document_is_titled_with_the_subject
     assert_equal MessageStub::SUBJECT, document(deliver).title
   end

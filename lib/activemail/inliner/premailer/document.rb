@@ -138,8 +138,19 @@ module ActiveMail
         sig { void }
         def load_css_from_html!
           processed_doc.extend(CompactOutput)
+          move_media_into_css
           T.unsafe(self).instance_variable_set(:@css_parser, CachedParser.new(PARSER_OPTIONS))
           super
+        end
+
+        private
+
+        # Premailer ignores the attribute: it would inline the rules for every screen.
+        sig { void }
+        def move_media_into_css
+          processed_doc.css('style[media]:not([data-premailer="ignore"])').each do |style|
+            style.content = "@media #{style['media']} {#{style.content}}"
+          end
         end
       end
     end

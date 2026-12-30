@@ -92,7 +92,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Setting a spacing or radius token without a unit raises, instead of writing a
   declaration that the clients drop.
 - Rules for `@media print` or `speech` stay in the `<style>`: Premailer inlined them,
-  and a `.no-print { display: none }` hid its content on every screen.
+  and a `.no-print { display: none }` hid its content on every screen. The same goes for
+  the `media` attribute of a `<style>`.
 - A translucent `background-color` such as `rgb(0 0 0 / 10%)` is no longer delivered
   as an opaque `bgcolor`: `unsupported_color` now reports it.
 - Three-digit colours are expanded in `bgcolor` attributes, even from a compressed

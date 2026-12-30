@@ -290,6 +290,18 @@ class GuardTest < QualityTest
     blocks.each { |css| assert_equal [:gmail_syntax], rules(with_styles(css)), css }
   end
 
+  # Every notation is valid CSS: https://github.com/hteumeuleu/email-bugs/issues/167
+  def test_the_unicode_ranges_gmail_cannot_parse_are_violations
+    { %w[u+a640-a69f u+1f?? u+?? U+?? U+0-FF,u+??] => [:gmail_syntax],
+      %w[U+0-FF U+A640-A69F U+a640-a69f U+1F?? U+0?? u+0a640-0a69f u+0-ff] => [] }.each do |ranges, violations|
+      ranges.each do |range|
+        css = "@font-face { font-family: X; unicode-range: #{range}; src: url(https://example.com/x.woff2) } u+a { color: red; }"
+
+        assert_equal violations, rules(with_styles(css)), range
+      end
+    end
+  end
+
   # The inliner splits the selector list of a `:not()` or `:is()`: the rule must recognise the halves.
   def test_a_selector_list_is_still_a_violation_after_inlining
     ['p:not(.a, .b):hover { color: red; }', '@media (max-width: 500px) { p:not(.a, .b) { color: red; } }',

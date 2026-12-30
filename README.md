@@ -132,9 +132,10 @@ Override at three levels, cheapest first:
    );
    ```
 
-   The container width and the spacings are the exception: columns are sized from
-   them before Sass runs, so set them in Ruby (`config.container_width`,
-   `config.tokens.spacing`).
+   What ActiveMail writes in the HTML before Sass runs is the exception, set it in
+   Ruby: `config.container_width`, `config.column_count`, the spacings, the
+   `outlook` font, and the colours, borders and radius of the buttons (in Sass,
+   `$am-button-*` only changes their dark mode).
 
 2. **`bin/rails g activemail:styles`** — eject the SCSS partials into your app to
    edit them; your copies shadow the gem's.
@@ -249,7 +250,8 @@ even without media queries; ghost cells restore the grid in Outlook. Your
 
 - `large="N"`: width out of `column_count`. Columns without `large` or
   `small` share the rest of their line; past `column_count`, columns wrap to a new line.
-- `small="N"`: width on phones. Full width by default.
+- `small="N"`: width on phones, full width by default. Without `large`, it is the
+  width on desktop too.
 - `valign`: `top` (default), `middle` or `bottom`, applied in Outlook too.
 - A `<row>` also takes your own `<td>` cells; `<columns>` beside them share one cell.
 - `<row class="collapse">`: no gutters.
@@ -517,7 +519,8 @@ When writing an email:
   without media queries, and Orange, show the phone version. In Orange, `hide-for-large`
   only works on what renders as a `<table>`, `<tr>`, `<td>`, `<th>`, `<div>` or `<p>`:
   anything else, such as a heading or a `<center>`, disappears. Outlook for Windows may show both
-  versions: it does not hide the tables nested in a hidden element.
+  versions: it does not hide the tables nested in a hidden element, nor an `<img>` that
+  carries the class itself.
 - In a media query or a dark rule, never chain classes: write `.danger table td`,
   not `.button.danger table td`.
 - Give images a `width` attribute and an `alt`; use hexadecimal colours.

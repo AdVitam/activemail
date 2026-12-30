@@ -91,6 +91,24 @@ class PremailerInlinerTest < ActiveMailTest
     end
   end
 
+  def test_the_media_attribute_of_a_style_block_limits_its_rules
+    { 'print' => 'print and (min-width: 0)', '(prefers-color-scheme: dark)' => '(prefers-color-scheme: dark)',
+      'screen and (max-width: 600px)' => 'screen and (max-width: 600px)' }.each do |media, query|
+      output = ActiveMail::Inliner::Premailer.new.inline("<html><head><style media=\"#{media}\">b > i{color:#fff}</style></head><body><b><i>x</i></b></body></html>")
+
+      assert_includes output, '<i>x</i>', media
+      assert_match(/@media #{Regexp.escape(query)} \{\s*b > i \{/, output, media)
+    end
+  end
+
+  def test_a_style_block_for_the_screen_is_inlined
+    ['screen', 'all', '', ' '].each do |media|
+      output = ActiveMail::Inliner::Premailer.new.inline("<style media=\"#{media}\">p{color:red}</style><p>x</p>")
+
+      assert_match(/<p style="color: red;?">/, output, media)
+    end
+  end
+
   def test_rules_for_the_screen_are_inlined
     ['screen', 'all', 'print, screen'].each do |media|
       output = ActiveMail::Inliner::Premailer.new.inline("<style>@media #{media}{p{color:red}}</style><p>x</p>")

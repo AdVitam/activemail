@@ -49,6 +49,10 @@ class GridTest < ActiveMailTest
     assert_equal [300, 150, 150], widths('<row><columns large="6">A</columns><columns>B</columns><columns>C</columns></row>')
   end
 
+  def test_an_unsized_column_after_a_full_line_fills_the_next_one
+    assert_equal [600, 600], widths('<row><columns large="12">A</columns><columns>B</columns></row>')
+  end
+
   def test_rounding_never_overflows_the_line
     assert_operator widths("<row>#{'<columns>x</columns>' * 7}</row>").sum, :<=, 600
   end

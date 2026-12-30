@@ -180,6 +180,12 @@ class ScssFrameworkTest < ActiveMailTest
     ['body', '.callout-inner'].each { |selector| assert_match(/background-color: #fedcba/, block(selector, css), selector) }
   end
 
+  def test_the_callout_carries_the_text_color
+    ActiveMail.tokens.color(:text, '#012345')
+
+    assert_match(/color: #012345/, block('.callout-inner', ScssCompiler.compile))
+  end
+
   def test_callout_inner_has_no_border_color
     refute_match(/border-left-color/, block('.callout-inner', ScssCompiler.compile))
   end
@@ -217,6 +223,11 @@ class ScssFrameworkTest < ActiveMailTest
     assert_match(/\.block-grid\.up-3 > tbody > tr > th[^{]*\{\s*width: 33\.33/, css)
     assert_includes css, '.block-grid.up-12'
     refute_includes host('$am-column-count: 4'), '.block-grid.up-5'
+
+    ActiveMail.configuration.column_count = 4
+
+    assert_match(/\.small-1 \{\s*width: 25% !important;/, ScssCompiler.compile)
+    refute_includes ScssCompiler.compile, '.block-grid.up-5'
   end
 
   def test_menu_item_padding_follows_the_spacing_tokens

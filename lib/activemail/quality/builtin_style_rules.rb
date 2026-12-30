@@ -22,6 +22,7 @@ module ActiveMail
       # Valid CSS that Gmail cannot parse: it then drops the whole <style> block.
       # https://developers.google.com/workspace/gmail/design/css
       # `!IMPORTANT`: https://github.com/hteumeuleu/email-bugs/issues/13
+      # `unicode-range`: https://github.com/hteumeuleu/email-bugs/issues/167
       # The inliner splits `:not(.a, .b)` at the comma: the last alternative finds the orphan parenthesis.
       GMAIL_SYNTAX_ERROR = /
         (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
@@ -30,6 +31,7 @@ module ActiveMail
         |:not\([^)]*,
         |\[[^\]]*(?:["']\s*|\w\s+)[is]\s*\]
         |@media[^{;]*[<>=]
+        |unicode-range\s*:[^;}]*(?-i:u\+(?:\h*\?|[a-fA-F])|U\+\?)
         |(?-i:!\s*(?!important\b)(?i:important\b))
         |(?<=\A|[{}])(?:[^(){}"']|"[^"]*"|'[^']*'|\([^()]*\))*\)
       /ix

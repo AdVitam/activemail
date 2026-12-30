@@ -22,7 +22,7 @@
     body, table, td, th, div, p, a, span, li, h1, h2, h3, h4, h5, h6 { font-family: <%= raw ActiveMail.tokens.font!(:outlook) %> !important; }
   </style>
   <![endif]-->
-  <%# The inliner would move these rules to style attributes, where they have no effect. -%>
+  <%# The inliner would drop these rules, or move them to style attributes where they have no effect. -%>
   <style data-premailer="ignore">
     :root { color-scheme: <%= color_scheme %>; supported-color-schemes: <%= color_scheme %>; }
     body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
