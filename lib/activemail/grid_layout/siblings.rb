@@ -29,7 +29,7 @@ module ActiveMail
       sig { params(columns: T::Array[Node]).returns(T::Array[T::Array[Node]]) }
       def runs(columns)
         columns.slice_when { |left, right| (markers(left, :next).last || left).next != right }.to_a
-               .each { |run| drop_blanks(templated?(run) ? around(run) : run[0...-1].map { |column| markers(column, :next) }) }
+               .each { |run| templated?(run) ? drop_blanks_around(run) : drop_blanks(run[0...-1].map { |column| markers(column, :next) }) }
       end
 
       # When the columns are all their parent holds, the ghost table also spans the markers around
@@ -97,6 +97,18 @@ module ActiveMail
           return true if depth.negative?
         end
         depth.positive?
+      end
+
+      # The outermost blanks are not repeated by a loop, and may part two words: `Hello <raw>{{ name }}</raw>`.
+      sig { params(run: T::Array[Node]).void }
+      def drop_blanks_around(run)
+        markers = around(run)
+        first, last = markers.values_at(0, -1).map(&:last)
+        leading = source(first)[/\A\s+/] if first
+        trailing = source(last)[/\s+\z/] if last
+        drop_blanks(markers)
+        first.content = "#{leading}#{first.content}" if leading
+        last.content = "#{last.content}#{trailing}" if trailing
       end
 
       # A blank between two inline-block columns would render as a space and wrap the line.

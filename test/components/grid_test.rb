@@ -171,7 +171,16 @@ class GridTest < ActiveMailTest
       refute_match(/<!--\[if mso\]><table[^>]* width=/, output, before)
       assert_equal [300], ghost_widths(output), before
       assert_match(/\{% for %\}<!--\[if mso\]><td /, output, before)
-      assert_includes output, '</td><![endif]-->{% endfor %}<!--[if mso]></tr>', before
+      assert_match(%r{</td><!\[endif\]-->\{% endfor %\}\s*<!--\[if mso\]></tr>}, output, before)
+    end
+  end
+
+  def test_a_value_printed_beside_a_column_keeps_its_distance_from_the_text
+    [' <raw>{{ name }}</raw> ', '<raw> {{ name }} </raw>'].each do |name|
+      output = render("<container><b>Hello</b>#{name}<columns>A</columns>#{name}<b>Bye</b></container>")
+
+      assert_match(%r{</b>\s+\{\{ name \}\}}, output, name)
+      assert_match(/\{\{ name \}\}\s+<b>/, output, name)
     end
   end
 
