@@ -48,11 +48,12 @@ module ActiveMail
 
     sig { params(name: T.any(String, Symbol)).returns(String) }
     def spacing!(name)
-      fetch!(:spacing, name)
+      length!(:spacing, name)
     end
 
     PIXELS = /\A(?:0|\d*\.?\d+px)\z/
-    private_constant :PIXELS
+    UNITLESS = /\A[+-]?(?=.*[1-9])\d*\.?\d+\z/
+    private_constant :PIXELS, :UNITLESS
 
     # The grid computes in pixels: a spacing in another unit, or a negative one, raises.
     sig { params(name: T.any(String, Symbol)).returns(Rational) }
@@ -65,7 +66,7 @@ module ActiveMail
 
     sig { params(name: T.any(String, Symbol)).returns(String) }
     def radius!(name)
-      fetch!(:radius, name)
+      length!(:radius, name)
     end
 
     # Frozen snapshot: mutating the result can't bypass the DSL setters.
@@ -108,6 +109,15 @@ module ActiveMail
     sig { params(group: Symbol, name: T.any(String, Symbol)).returns(String) }
     def fetch!(group, name)
       access(group, name, nil) || raise(KeyError, "unknown or unset #{group} token #{name.inspect}")
+    end
+
+    # Clients drop a whole declaration that holds a length without a unit.
+    sig { params(group: Symbol, name: T.any(String, Symbol)).returns(String) }
+    def length!(group, name)
+      value = fetch!(group, name)
+      raise ArgumentError, "#{group} token #{name} needs a unit, got #{value.inspect}" if value.match?(UNITLESS)
+
+      value
     end
 
     sig { params(group: Symbol, key: Symbol).returns(T.nilable(String)) }

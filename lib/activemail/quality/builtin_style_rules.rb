@@ -62,7 +62,7 @@ module ActiveMail
         return unless html.include?('}}')
 
         offenders = doc.xpath('//style').count { |style| style.text.include?('}}') }
-        "#{offenders} <style> block(s) contain `}}`: Outlook.com drops everything after it, separate the braces" unless offenders.zero?
+        "#{offenders} <style> block(s) contain `}}`: Outlook.com and the Outlook apps drop everything after it, separate the braces" unless offenders.zero?
       end
 
       sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }

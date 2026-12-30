@@ -36,8 +36,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Columns are inline-block `<div>` boxes holding a table; the gutters are the
   padding of the inner cell. The grid no longer depends on `box-sizing`, which
   Orange webmail removes, and no longer emits layout `<th>` cells.
-- Column sizes and gutters are resolved in one pass over the document. The HTML
-  of a 12-row email is 29% lighter, and transpiling and inlining it 12% faster.
+- Column sizes and gutters are resolved in one pass over the document. The HTML is
+  lighter: by 29% on our 12-row reference email, less when text makes up more of it.
 - `<button>` and `<cta>` share one class. Author `background`, `border` and
   `box-shadow` go to the painted cell, the rest to the text.
 - Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
@@ -86,7 +86,11 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - The text colour reaches the clients that drop `<body>` (La Poste, SFR, the Yahoo
   and AOL apps).
 - The first rule of a compressed stylesheet that holds a non-ASCII character is no
-  longer lost to its byte order mark.
+  longer lost to its byte order mark or its `@charset`.
+- `show-for-large` on a `<tr>` or a `<th>` keeps the width of the line, and Orange
+  webmail shows those with `hide-for-large`.
+- A `button` radius token without a unit raises instead of being dropped by the
+  clients, as do the new `button_y` and `button_x`.
 - A translucent `background-color` such as `rgb(0 0 0 / 10%)` is no longer delivered
   as an opaque `bgcolor`: `unsupported_color` now reports it.
 - Three-digit colours are expanded in `bgcolor` attributes, even from a compressed

@@ -5,7 +5,6 @@ require_relative 'table_component'
 
 module ActiveMail
   module Components
-    # The rule is a border of the cell: Outlook Word does not reliably draw one on a table.
     class HLine < TableComponent
       extend T::Sig
 

@@ -13,7 +13,7 @@ module ActiveMail
 
       TAG = T.let(%r{</?[a-z]}i, Regexp)
       # Blanks a <raw> block would print: at its ends and between two template tags or comments.
-      RAW_BLANKS = T.let(/\A\s+|\s+\z|(?<=[}>])\s+(?=\{%|\{\{[#\/]|<)/, Regexp)
+      RAW_BLANKS = T.let(/\A\s+|\s+\z|(?<=[}>])\s+(?=\{%|\{\{~?(?:[#\/^!]|\s*else[\s~}])|<)/, Regexp)
 
       # `raws` maps the placeholder text of every <raw> block to its content.
       sig { params(raws: T::Hash[String, String]).void }

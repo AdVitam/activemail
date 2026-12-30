@@ -140,6 +140,29 @@ class TokensTest < ActiveMailTest
     assert_equal 'rgba(15, 68, 71, 0.6)', style.border
   end
 
+  def test_a_button_length_without_a_unit_names_its_token
+    [%i[spacing button_y], %i[spacing button_x], %i[radius button]].each do |group, name|
+      ['12', '-12', '.5', '1.50'].each do |value|
+        tokens = ActiveMail::Tokens.new
+        tokens.public_send(group, name, value)
+
+        error = assert_raises(ArgumentError) { tokens.button_style(:primary) }
+
+        assert_equal "#{group} token #{name} needs a unit, got #{value.inspect}", error.message
+      end
+    end
+  end
+
+  def test_a_button_length_may_be_zero_or_in_any_unit
+    ['0', '0.0', '12px', '.5em', '50%', '4px 8px'].each do |value|
+      tokens = ActiveMail::Tokens.new
+      tokens.load(spacing: { button_y: value, button_x: '10px' }, radius: { button: value })
+      style = tokens.button_style(:primary)
+
+      assert_equal ["#{value} 10px", value], [style.padding, style.radius]
+    end
+  end
+
   def test_a_spacing_the_grid_cannot_compute_names_its_token
     tokens = ActiveMail::Tokens.new
     tokens.spacing(:sm, '1em')

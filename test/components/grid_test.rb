@@ -181,6 +181,17 @@ class GridTest < ActiveMailTest
     assert_includes render("<p>a</p><raw>\n{{ b }}\n</raw><p>c</p>"), "</p>\n{{ b }}\n<p>"
   end
 
+  def test_blanks_before_any_template_tag_do_not_part_two_columns
+    column = '<columns large="6">x</columns>'
+    ['{% else %}', '{{#if b}}', '{{^b}}', '{{/if}}', '{{else}}', '{{ else }}', '{{else if b}}', '{{~#if b}}', '{{~else~}}', '{{! b }}', '<!-- b -->'].each do |tag|
+      output = render("<row>#{column}<raw>{{/a}}\n  #{tag}</raw>#{column}</row>")
+
+      assert_includes output, "<![endif]-->{{/a}}#{tag}<!--[if mso]>"
+    end
+    # It prints something: the blank before it may matter.
+    assert_includes render("<row>#{column}<raw>{{a}} {{elsewhere}}</raw>#{column}</row>"), '{{a}} {{elsewhere}}'
+  end
+
   def test_columns_registered_under_another_tag_are_laid_out
     core = ActiveMail::Core.new(components: { 'cols' => ActiveMail::Components::Columns })
     output = core.transpile('<row><cols large="6"><row><columns large="6">in</columns></row></cols><columns large="6">B</columns></row>')

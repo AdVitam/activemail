@@ -348,8 +348,7 @@ class GuardTest < QualityTest
   end
 
   def test_style_blocks_are_measured_together
-    limit = ActiveMail::Quality::Guard::DEFAULT_MAX_STYLE_CHARS
-    half = 'a' * (limit / 2)
+    half = 'a' * (16_384 / 2)
 
     refute_includes rules(with_styles(half, half)), :head_style_size
     assert_includes rules(with_styles(half, half, 'a')), :head_style_size

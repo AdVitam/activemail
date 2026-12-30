@@ -41,9 +41,12 @@ cell carries `columns` and your own `class`, `style` and attributes.
   shares the rest of its line.
 - Remove your own mobile rules that stacked `.columns` (`display: block; width: 100%`):
   they now apply to the padded cell and make the email scroll sideways.
+- A `<columns>` hidden by a class of your own keeps its box: a hole on desktop, a blank
+  line on a phone. Use `show-for-large` or `hide-for-large`, which also hide the box.
 - Columns without `large` or `small` share the rest of their line.
 - The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
-  `'16'`), and not negative.
+  `'16'`), and not negative. `button_y`, `button_x` and the `button` radius take any
+  unit, but need one.
 - An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
   must not reformat the HTML: a line break between two columns renders as a space
   and wraps the row.
@@ -55,11 +58,13 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `.info-box td` | `.info-box-inner` |
 | `.h-line` on the table | `.h-line` on the cell |
 | `style` of a `<button>` on the link | `background`, `border`, `box-shadow` on the cell, the rest on the link |
-| `class` and `style` of a `<callout>`, `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
+| `class` and `style` of an `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
+| `style` of a `<callout>` on the table, its `class` on the cell | both on the cell: `margin` and `width` no longer act on the table |
 | `Components::ButtonRenderer` | `Components::Button` |
 
-The text of a `<menu>` is no longer bold: the weight came from the `<th>`. Add
-`font-weight: bold` to `.menu-item` to keep it.
+The text of a `<menu>` or a `<callout>` is no longer bold, nor centred in a
+`<callout>`: that came from the `<th>`. Add `font-weight: bold` to `.menu-item` or
+`.callout-inner`, and `text-align: center` to the latter, to keep it.
 
 `<info-box>` needs the framework stylesheet: it has no inline colours of its own,
 so tokens given to a dedicated `Core` do not reach it.
@@ -98,7 +103,8 @@ drop its copy of the document:
 ## Styles
 
 - Fonts are inlined on `body`, `.body`, `.container`, `.columns` and headings:
-  text outside those needs its own `font-family`.
+  text outside those needs its own `font-family`. A font you set on `table, td` no
+  longer reaches the text of a column: use `config.tokens.font :body`, or `.columns`.
 - Outlook for Windows uses a single font for all the text, headings included:
   `config.tokens.font :outlook`, `Arial, sans-serif` by default. Set it if you
   customised `body` or `heading`.
@@ -134,8 +140,8 @@ own `ActiveMail::Inliner::Base` subclass.
 ## Quality
 
 New rules can fail emails that passed: `head_style_size` (Gmail drops styles past
-16,384 characters), `adjacent_braces` (Outlook.com drops everything after a
-`}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
+16,384 characters), `adjacent_braces` (Outlook.com and the Outlook apps drop
+everything after a `}}`), `gmail_syntax` and `img_width` (Outlook for Windows needs a numeric `width`
 attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
 `oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
 `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]` and `@media (width >= 500px)`. In `style` attributes,
@@ -145,8 +151,10 @@ exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
 to `BuiltinStyleRules`.
 
 The guard reads the delivered email. Premailer drops some colors before that, and
-they are lost without a violation: `rgb(0 0 0 / 10%)` or `oklch()` in a `border` or
-in a `background` that has other values. So are the rules outside a media query
+they are lost or altered without a violation: `rgb(0 0 0 / 10%)` in a `border` or a
+`background`, `oklch()` in a `border` or in a `background` that has other values, and
+`background: color-mix(in srgb, red, blue)`, delivered as red. Set a background with
+`background-color`, which the guard sees. Also lost are the rules outside a media query
 whose selector it cannot match, such as `p:not(.a, .b)` or `[href$=".pdf" i]`.
 
 A `background-color` in `rgb()` stays in the `style` attribute instead of becoming a

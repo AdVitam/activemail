@@ -35,7 +35,12 @@ table.hide-for-large {
   display: table;
 }
 
-td.hide-for-large {
+tr.hide-for-large {
+  display: table-row;
+}
+
+td.hide-for-large,
+th.hide-for-large {
   display: table-cell;
 }
 
@@ -49,12 +54,17 @@ p.hide-for-large {
     display: block !important;
   }
 
-  // As a block, a table or a cell would shrink to its content.
+  // As a block, a table, a row or a cell would shrink to its content.
   table.show-for-large {
     display: table !important;
   }
 
-  td.show-for-large {
+  tr.show-for-large {
+    display: table-row !important;
+  }
+
+  td.show-for-large,
+  th.show-for-large {
     display: table-cell !important;
   }
 

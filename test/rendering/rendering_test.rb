@@ -55,6 +55,9 @@ class RenderingTest < ActiveMailTest
     mobile_text: '<row><columns><p class="hide-for-large" id="a">a</p><callout class="hide-for-large" id="b">b</callout></columns></row>',
     visible_cells: '<row><columns><table width="100%"><tr><td class="show-for-large" id="a">a</td><td class="show-for-large" id="b">b</td></tr>' \
                    '</table></columns></row>',
+    visible_lines: '<row><columns><table width="100%" cellspacing="0"><tr class="show-for-large"><th class="show-for-large" id="a">a</th>' \
+                   '<th class="show-for-large" id="b">b</th></tr><tr class="hide-for-large"><td id="c">c</td>' \
+                   '<th class="hide-for-large" id="d">d</th></tr></table></columns></row>',
     image: "<row><columns><img src=\"data:image/svg+xml;base64,#{IMAGE}\" width=\"568\" height=\"284\" alt=\"\" id=\"a\"></columns></row>",
     image_by_height: "<row><columns><img src=\"data:image/svg+xml;base64,#{IMAGE}\" height=\"100\" alt=\"\" id=\"a\"></columns></row>",
     # Its first column is widened after delivery.
@@ -237,11 +240,20 @@ class RenderingTest < ActiveMailTest
       assert_in_delta a.top, b.top, ROUNDING
       assert_operator b.left, :>=, a.right
     end
+
+    define_method("test_lines_of_a_table_swap_at_the_breakpoint_#{client}") do
+      assert_table_line %w[a b], CONTAINER, hidden: %w[c d], client: client
+      assert_table_line %w[c d], MOBILE, hidden: %w[a b], client: client, width: MOBILE
+    end
   end
 
   WITHOUT_DESKTOP_RULES.each do |client|
     define_method("test_the_mobile_text_remains_#{client}") do
       heights(:mobile_text, client: client).each { |height| assert_operator height, :>, 10 }
+    end
+
+    define_method("test_the_mobile_line_of_a_table_remains_#{client}") do
+      assert_table_line %w[c d], CONTAINER, hidden: %w[a b], client: client
     end
 
     define_method("test_the_mobile_alternative_remains_#{client}") do
@@ -345,6 +357,14 @@ class RenderingTest < ActiveMailTest
   def assert_one_line(boxes, available)
     boxes.each_cons(2) { |left, right| assert_in_delta left.right, right.left, 0.5, "gap or wrapped line: #{boxes.map(&:to_h)}" }
     assert_in_delta available, boxes.sum(&:width), ROUNDING * boxes.size
+  end
+
+  def assert_table_line(ids, available, hidden:, **)
+    first, last = ids.map { |id| element(:visible_lines, id, **).cell }
+
+    assert_equal([0, 0], hidden.map { |id| element(:visible_lines, id, **).cell.height })
+    assert_in_delta first.top, last.top, ROUNDING
+    assert_in_delta available - (2 * GUTTER), last.right - first.left, ROUNDING
   end
 
   def assert_stacked(boxes, available)

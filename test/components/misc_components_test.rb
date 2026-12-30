@@ -96,10 +96,12 @@ class SpacerTest < ActiveMailTest
   end
 
   def test_outlook_word_gets_the_large_spacer_only
-    word = word_view(render('<spacer size-sm="10" size-lg="20"></spacer>'))
+    ['size-sm="10" size-lg="20"', 'size-lg="20"'].each do |sizes|
+      word = word_view(render("<spacer #{sizes}></spacer>"))
 
-    assert_equal(%w[20], word.css('td').map { |cell| cell['height'] })
-    assert_equal 'spacer', word.at_css('table')['class']
+      assert_equal(%w[20], word.css('td').map { |cell| cell['height'] }, sizes)
+      assert_equal 'spacer', word.at_css('table')['class'], sizes
+    end
   end
 
   def test_outlook_word_gets_nothing_from_a_mobile_only_spacer

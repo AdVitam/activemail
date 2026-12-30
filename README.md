@@ -443,7 +443,7 @@ expect(rendered_html).to be_a_valid_email
 
 The Guard checks byte size (Gmail clips ~102 KB), the size of the `<style>` blocks
 (Gmail drops them past 16,384 characters, `max_style_chars`), a `}}` in them
-(Outlook.com drops what follows), parse errors, `role="presentation"` on every
+(Outlook.com and the Outlook apps drop what follows), parse errors, `role="presentation"` on every
 table except data tables with a `th[scope]`, `alt` and a numeric `width` on every
 image, `lang` on full
 documents, a single `<html>`/`<body>`, missing translations, a non-blank
@@ -510,8 +510,8 @@ When writing an email:
 
 - Keep essential content out of `show-for-large` and `hide-for-large`. Clients
   without media queries, and Orange, show the phone version. In Orange, `hide-for-large`
-  only works on what renders as a `<table>`, `<td>`, `<div>` or `<p>`: anything else, such
-  as a heading or a `<center>`, disappears. Outlook for Windows may show both
+  only works on what renders as a `<table>`, `<tr>`, `<td>`, `<th>`, `<div>` or `<p>`:
+  anything else, such as a heading or a `<center>`, disappears. Outlook for Windows may show both
   versions: it does not hide the tables nested in a hidden element.
 - In a media query or a dark rule, never chain classes: write `.danger table td`,
   not `.button.danger table td`.

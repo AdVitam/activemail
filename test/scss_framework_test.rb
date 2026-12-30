@@ -246,6 +246,15 @@ class ScssFrameworkTest < ActiveMailTest
     end
   end
 
+  def test_dark_colors_of_the_surface_and_of_the_info_box_rule
+    css = host('$am-dark-surface: #070707, $am-dark-muted: #080808')
+    doc = Nokogiri::HTML.fragment(render('<container><info-box>x</info-box></container>'))
+
+    assert_equal '#070707', dark(doc, '.container', 'background', css)
+    assert_equal '#070707', dark(Nokogiri::HTML.fragment(render('<wrapper>x</wrapper>')), '.wrapper-inner', 'background', css)
+    assert_equal '#080808', dark(doc, '.info-box-inner', 'border-left', css)
+  end
+
   def test_headings_follow_their_font_token
     ActiveMail.tokens.font(:heading, 'Georgia, serif')
 

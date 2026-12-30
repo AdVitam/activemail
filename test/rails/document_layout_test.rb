@@ -39,16 +39,26 @@ class DocumentLayoutTest < ActiveMailTest
     assert_equal MessageStub::SUBJECT, document(deliver).title
   end
 
+  def test_a_host_layout_titles_the_document
+    layout = '<%= render layout: "layouts/activemail/document", locals: { title: "Mine" } do %><%= yield %><% end %>'
+    doc = document(render_layout(view: VIEW, css: ScssCompiler.compile, layout: 'layouts/host', templates: { 'layouts/host.html.inky-erb' => layout }))
+
+    assert_equal 'Mine', doc.title
+    assert_includes doc.at_css('div.body').text, 'BODY_CONTENT'
+  end
+
   def test_raises_when_the_framework_stylesheet_is_unreadable
     error = assert_raises(ActionView::Template::Error) { render_layout(view: VIEW, css: nil) }
 
     assert_instance_of ActiveMail::StylesheetNotFound, error.cause
   end
 
-  def test_the_byte_order_mark_of_a_compressed_stylesheet_does_not_void_its_first_rule
-    html = render_layout(view: '<row><columns class="note">x</columns></row>', css: "\uFEFF.note{color:#123456}.other::after{content:\"é\"}")
+  def test_the_encoding_mark_of_a_minified_stylesheet_does_not_void_its_first_rule
+    ["\uFEFF", '@charset "UTF-8";', "\uFEFF@charset \"utf-8\";"].each do |mark|
+      html = render_layout(view: '<row><columns class="note">x</columns></row>', css: "#{mark}.note{color:#123456}.other::after{content:\"é\"}")
 
-    assert_match(/color: #123456/, document(html).at_css('.note')['style'].to_s)
+      assert_match(/color: #123456/, document(html).at_css('.note')['style'].to_s, mark)
+    end
   end
 
   def test_head_rules_the_inliner_must_not_touch_reach_the_client
@@ -99,7 +109,7 @@ class DocumentLayoutTest < ActiveMailTest
     assert_equal(['light dark'] * 2, color_scheme_metas(html))
   end
 
-  # Outlook.com drops everything that follows `}}` in a <style> block.
+  # Outlook.com and the Outlook apps drop everything that follows `}}` in a <style> block.
   def test_delivered_styles_have_no_adjacent_braces
     compressed = Sass.compile_string(ScssCompiler.compile, style: :compressed).css
     assert_includes compressed, '}}'
