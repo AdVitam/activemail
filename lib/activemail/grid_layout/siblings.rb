@@ -29,7 +29,7 @@ module ActiveMail
       sig { params(columns: T::Array[Node]).returns(T::Array[T::Array[Node]]) }
       def runs(columns)
         columns.slice_when { |left, right| (markers(left, :next).last || left).next != right }.to_a
-               .each { |run| run[0...-1].each { |column| drop_blanks_after(column) } }
+               .each { |run| drop_blanks(templated?(run) ? around(run) : run[0...-1].map { |column| markers(column, :next) }) }
       end
 
       # When the columns are all their parent holds, the ghost table also spans the markers around
@@ -45,13 +45,24 @@ module ActiveMail
         [outermost(before) || first, outermost(after) || last]
       end
 
+      # Whether a template tag, a loop maybe, decides how many cells our ghost table gets.
+      sig { params(run: T::Array[Node]).returns(T::Boolean) }
+      def templated?(run)
+        around(run).any? { |markers| within_markup(markers).any? { |marker| !source(marker).gsub(COMMENT, '').strip.empty? } }
+      end
+
       private
 
       # Ours must stay within a ghost table of the author's, written in a comment or a <raw> block,
       # and out of what stands there by itself: content for Outlook would take the place of a cell.
       sig { params(markers: T::Array[Node]).returns(T.nilable(Node)) }
       def outermost(markers)
-        markers.take_while { |marker| !markup?(marker) }.reverse.find { |marker| wraps?(marker) }
+        within_markup(markers).reverse.find { |marker| wraps?(marker) }
+      end
+
+      sig { params(markers: T::Array[Node]).returns(T::Array[Node]) }
+      def within_markup(markers)
+        markers.take_while { |marker| !markup?(marker) }
       end
 
       sig { params(marker: Node).returns(T::Boolean) }
@@ -89,12 +100,18 @@ module ActiveMail
       end
 
       # A blank between two inline-block columns would render as a space and wrap the line.
-      sig { params(column: Node).void }
-      def drop_blanks_after(column)
-        markers(column, :next).grep(Nokogiri::XML::Text) do |text|
+      sig { params(markers: T::Array[T::Array[Node]]).void }
+      def drop_blanks(markers)
+        markers.flatten.grep(Nokogiri::XML::Text) do |text|
           text.content = text.content.gsub(/\s+/, '')
           text.content.scan(@raw_blocks) { |placeholder| @raws[placeholder] = @raws.fetch(placeholder).gsub(RAW_BLANKS, '') }
         end
+      end
+
+      # The markers before the first column, then those after each one.
+      sig { params(run: T::Array[Node]).returns(T::Array[T::Array[Node]]) }
+      def around(run)
+        [markers(run.fetch(0), :previous), *run.map { |column| markers(column, :next) }]
       end
 
       sig { params(node: Node, step: Symbol).returns(T::Array[Node]) }

@@ -42,7 +42,7 @@ module ActiveMail
       # Document order: a column is always sized before the ones nested in it.
       root.css(@tags.join(',')).group_by { |node| node.parent.pointer_id }.each_value do |columns|
         scope = scope_of(columns.first, content_widths)
-        siblings.runs(columns).each { |run| lay_out(run, siblings.bounds(run), scope, content_widths) }
+        siblings.runs(columns).each { |run| lay_out(run, siblings, scope, content_widths) }
       end
     end
 
@@ -90,16 +90,20 @@ module ActiveMail
       @row_tags.include?(node.name) && node.classes.include?('collapse')
     end
 
-    sig { params(run: T::Array[Node], bounds: [Node, Node], scope: Scope, content_widths: ContentWidths).void }
-    def lay_out(run, bounds, scope, content_widths)
+    sig { params(run: T::Array[Node], siblings: Siblings, scope: Scope, content_widths: ContentWidths).void }
+    def lay_out(run, siblings, scope, content_widths)
+      first, last = siblings.bounds(run)
+      templated = siblings.templated?(run)
       # Between two lines, one comment both closes and opens: a condition may drop it with its column.
       closing = ''
       Line.split(run, @core.column_count).each_with_index do |line, index|
-        opening = "<table #{Components::Base::TABLE_RESET} width=\"#{size(line, scope, content_widths)}\"><tr>"
-        (index.zero? ? bounds.first : line.first).add_previous_sibling(ghost(run, closing + opening))
+        width = size(line, scope, content_widths)
+        # Word would squeeze the cells a loop repeats into the width of those written.
+        opening = "<table #{Components::Base::TABLE_RESET}#{" width=\"#{width}\"" unless templated}><tr>"
+        (index.zero? ? first : line.first).add_previous_sibling(ghost(run, closing + opening))
         closing = '</tr></table>'
       end
-      bounds.last.add_next_sibling(ghost(run, closing))
+      last.add_next_sibling(ghost(run, closing))
     end
 
     sig { params(run: T::Array[Node], markup: String).returns(Nokogiri::XML::Comment) }

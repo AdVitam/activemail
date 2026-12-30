@@ -56,6 +56,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
   they now apply to the padded cell and make the email scroll sideways.
 - A `<columns>` hidden by its `style` or by a class of your own keeps its box: a hole on desktop, a blank
   line on a phone. Use `show-for-large` or `hide-for-large`, which also hide the box.
+- `hide-for-large` on a `<div>` or a `<p>` now sets `display: block` on phones, over the
+  `display` of a class of your own: set yours on an element inside it.
 - Columns without `large` or `small` share the rest of their line.
 - The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
   `'16'`), and not negative. The other spacings and the radii take any unit, but

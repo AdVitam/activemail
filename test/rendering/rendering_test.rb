@@ -28,6 +28,7 @@ class RenderingTest < ActiveMailTest
     beside_cell: '<row><td id="a">a</td><columns large="6" id="b">b</columns></row>',
     block_grid: '<block-grid up="2"><columns id="a">a</columns><columns id="b">b</columns></block-grid>',
     raw_blanks: "<row><columns large=\"6\" id=\"a\">a</columns><raw>\n<!-- c -->\n</raw><columns large=\"6\" id=\"b\">b</columns></row>",
+    loop: "<row>\n<raw>{% for %}</raw>\n<columns large=\"6\" id=\"a\">a</columns>\n<raw>{% endfor %}</raw>\n</row>",
     padded: "<row>#{%w[a b].map { |id| %(<columns large="6" style="padding:40px"><p id="#{id}">#{id}</p></columns>) }.join}</row>",
     padded_pairs: "<row>#{%w[a b c d].map { |id| %(<columns small="6" large="3" style="padding:0 24px"><p id="#{id}">#{id}</p></columns>) }.join}</row>",
     collapse: '<row class="collapse"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
@@ -111,6 +112,7 @@ class RenderingTest < ActiveMailTest
     small_quote: [CONTAINER, %w[a b c]],
     block_grid: [CONTAINER, %w[a b]],
     raw_blanks: [CONTAINER, %w[a b]],
+    loop: [CONTAINER, %w[a b]],
     collapse: [CONTAINER, %w[a b]],
     middle: [CONTAINER, %w[a b]],
     callout: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING), %w[a b]],
@@ -148,7 +150,10 @@ class RenderingTest < ActiveMailTest
       body = "<container>#{body}</container>" unless body.include?('<container>')
       template = "<!DOCTYPE html><html><head><style>#{css}</style></head><body>#{body}</body></html>"
       html = ActiveMail::Inliner::Premailer.new.inline(ActiveMail::Core.new.transpile(template))
-      sample == :oversized ? html.sub(/max-width:\s*300px/, 'max-width:310px') : html
+      return html.sub(/max-width:\s*300px/, 'max-width:310px') if sample == :oversized
+
+      # What the template engine of the host does.
+      html.sub(/\{% for %\}(.*)\{% endfor %\}/m) { |loop| loop + loop.sub('id="a"', 'id="b"') }.gsub(/\{% \w+ %\}/, '')
     end
   end
 
@@ -176,7 +181,7 @@ class RenderingTest < ActiveMailTest
     end
   end
 
-  %i[halves thirds remainder five block_grid raw_blanks collapse middle].each do |sample|
+  %i[halves thirds remainder five block_grid raw_blanks loop collapse middle].each do |sample|
     define_method("test_#{sample}_stacks_at_full_width_on_mobile") do
       assert_stacked columns(sample, DESKTOP_LINES.fetch(sample).last, width: MOBILE), MOBILE
     end

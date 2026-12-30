@@ -79,6 +79,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   to `active_mail:`.
 - `<h-line>` draws its border on the cell, not on the table.
 - `<info-box>` no longer adds its border and padding to the cells nested in it.
+- Columns nested in a `<callout>` or an `<info-box>` fit inside its padding, and stay side
+  by side.
 - `<callout>` text is no longer bold and centred by a layout `<th>`.
 - `.show-for-large` content is legible again on desktop.
 - Columns shown on desktop only stay side by side in Outlook.com, and secondary
@@ -88,8 +90,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - The default dark colours compile to hexadecimal.
 - An image with `width` and `height` attributes keeps its ratio on phones. Yahoo and
   AOL may still distort it: leave `height` out.
-- The text colour reaches the clients that drop `<body>` (La Poste, SFR, the Yahoo
-  and AOL apps).
+- The text colour reaches the clients that drop `<body>` (Outlook for macOS, La Poste,
+  SFR, the Yahoo and AOL apps).
 - The first rule of a compressed stylesheet that holds a non-ASCII character is no
   longer lost to its byte order mark or its `@charset`.
 - `show-for-large` on a `<tr>` or a `<th>` keeps the width of the line, and Orange
@@ -99,9 +101,12 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Rules for `@media print`, `speech` or `not screen` stay in the `<style>`: Premailer
   inlined them, and a `.no-print { display: none }` hid its content on every screen. The
   same goes for the `media` attribute of a `<style>`; a block that also holds an
-  `@media` is delivered as written, unless its `media` is just `screen` or `all`. Rules
-  that follow an `@media` nested in another one are still inlined.
-- `p:not(.a, .b, .c)` no longer styles `.b`: the selector was split at its commas.
+  `@media` is delivered as written, unless its `media` includes every screen
+  (`screen`, `all`, `only screen`, `print, screen`). Rules that follow an `@media` nested in
+  another one are still inlined.
+- `p:not(.a, .b, .c)` no longer styles `.b`, and `[style*="Roboto, Arial"]` no longer
+  leaves an open quote in the `<style>`, which makes Gmail drop the block: the selectors
+  were split at their commas.
 - An email with an XHTML doctype keeps the `>` of its `<style>` blocks instead of
   `&gt;`, a syntax error that makes Gmail drop the block. It is serialized as HTML.
 - A `hide-for-large` column no longer shifts the gutters of its neighbours on desktop.

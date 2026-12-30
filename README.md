@@ -168,9 +168,10 @@ and `content_for(:head)`.
 
 ### Text and background
 
-Several clients (La Poste, SFR, the Yahoo and AOL apps) drop `<body>` and its
-style. The document repeats the text color on a `<div class="body">` just below;
-the page background is not repeated: set it on a `<wrapper>` if the email needs it.
+Several clients (Outlook for macOS, La Poste, SFR, the Yahoo and AOL apps) drop
+`<body>` and its style. The document repeats the text color on a `<div class="body">`
+just below; the page background is not repeated: set it on a `<wrapper>` if the email
+needs it.
 
 ## Layouts
 
@@ -365,8 +366,10 @@ bare, it is text that ends the line, and the columns stack.
 
 Outlook gets one table per line of columns, sized before a condition is evaluated:
 around a `<columns>`, keep the condition in a `<row>` that holds only columns; to
-choose between two contents, put it inside a single `<columns>`. A table for Outlook
-only (`<!--[if mso]>`) that is under a condition goes outside the `<row>`.
+choose between two contents, put it inside a single `<columns>`. A loop around a
+`<columns>` works the same way, as long as the columns it prints fit on one line. A
+table for Outlook only (`<!--[if mso]>`) that is under a condition goes outside the
+`<row>`.
 
 ### Token-driven built-ins: `<cta>` and `<info-box>`
 

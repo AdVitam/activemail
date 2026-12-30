@@ -61,14 +61,14 @@ module ActiveMail
           end
         end
 
-        # css_parser splits `:not(.a, .b, .c)` at its commas: `.b` alone would get the style.
+        # css_parser splits `:not(.a, .b, .c)` and `[title="a, b"]` at their commas: `.b` alone would get the style.
         module WholeSelectors
           extend T::Sig
 
           sig { params(selectors: T::Array[String]).void }
           def self.rejoin(selectors)
             depth = 0
-            groups = selectors.slice_after { |part| (depth += part.count('(') - part.count(')')) <= 0 }
+            groups = selectors.slice_after { |part| (depth += part.count('([') - part.count(')]')) <= 0 }
             selectors.replace(groups.map { |parts| parts.join(', ') })
           end
 
@@ -168,11 +168,11 @@ module ActiveMail
         private
 
         # Premailer ignores the attribute: it would inline the rules for every screen.
-        # `content` would be blank for rules wrapped in `<!-- -->`.
+        # `content` would be blank for rules wrapped in `<!-- -->`; `inner_html` is in the encoding of the document.
         sig { void }
         def move_media_into_css
           processed_doc.css('style[media]:not([data-premailer="ignore"])').each do |style|
-            css = style.inner_html
+            css = style.inner_html.encode(Encoding::UTF_8)
             if !css.match?(/@media/i)
               style.content = "@media #{style['media']} {#{css}}"
             elsif !style['media'].match?(SCREEN)

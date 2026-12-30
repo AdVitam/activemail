@@ -164,6 +164,31 @@ class GridTest < ActiveMailTest
     end
   end
 
+  def test_a_loop_around_a_column_sizes_each_cell_and_not_their_table
+    [["\n<raw>{% for %}</raw>\n", "\n<raw>{% endfor %}</raw>\n"], ["<raw>\n<!-- c -->{% for %}\n</raw>", "<raw>\n{% endfor %}\n</raw>"]].each do |before, after|
+      output = render("<row>#{before}<columns large=\"6\">A</columns>#{after}</row>")
+
+      refute_match(/<!--\[if mso\]><table[^>]* width=/, output, before)
+      assert_equal [300], ghost_widths(output), before
+      assert_match(/\{% for %\}<!--\[if mso\]><td /, output, before)
+      assert_includes output, '</td><![endif]-->{% endfor %}<!--[if mso]></tr>', before
+    end
+  end
+
+  def test_a_loop_beside_a_column_sizes_each_cell_and_not_their_table
+    output = render('<row><columns large="4">A</columns><raw>{% for %}</raw><columns large="4">B</columns><raw>{% endfor %}</raw></row>')
+
+    refute_match(/<!--\[if mso\]><table[^>]* width=/, output)
+    assert_equal [200, 200], ghost_widths(output)
+  end
+
+  def test_a_loop_around_an_outlook_table_of_the_author_keeps_the_width_of_ours
+    output = render('<row><raw>{% for %}<!--[if mso]><table><tr><td><![endif]--></raw><columns large="6">A</columns>' \
+                    '<raw><!--[if mso]></td></tr></table><![endif]-->{% endfor %}</raw></row>')
+
+    assert_match(/<!--\[if mso\]><table[^>]* width="300"/, output)
+  end
+
   def test_an_image_or_a_shape_for_outlook_does_not_part_a_condition_from_its_table
     ['<img src="a.png">', '<br>', '<hr>', '<v:rect fill="true" />', '<v:rect><v:fill src="a.png" /></v:rect>'].each do |content|
       output = render("<row><raw>{% if a %}</raw><!--[if mso]>#{content}<![endif]--><columns>A</columns><raw>{% endif %}</raw></row>")

@@ -154,6 +154,20 @@ class PremailerInlinerTest < ActiveMailTest
     assert_match(/<i style="color: red;?">/, inline.call('p:is(.a, :not(.c, .d), .e), i{color:red}'))
   end
 
+  def test_a_comma_in_an_attribute_selector_does_not_split_it
+    inline = ->(css) { ActiveMail::Inliner::Premailer.new.inline("<html><head><style>#{css}</style></head><body><p title=\"x, y\">x</p></body></html>") }
+
+    assert_match(/<p title="x, y" style="color: red;?">/, inline.call('p[title="x, y"]{color:red}'))
+    assert_match(/p\[style\*="roboto, arial"\] \{/i, inline.call('@media (max-width: 600px){p[style*="Roboto, Arial"]{color:red}}'))
+  end
+
+  def test_a_style_block_with_a_media_attribute_keeps_its_accents_in_a_fragment
+    inline = ->(attribute) { ActiveMail::Inliner::Premailer.new.inline("<style#{attribute}>p{font-family:\"Écol\"}</style><p>x</p>").b }
+
+    assert_includes inline.call(' media="screen"'), 'Écol'.b
+    assert_equal inline.call(''), inline.call(' media="screen"')
+  end
+
   def test_a_style_block_for_the_screen_is_inlined
     ['screen', 'all', '', ' '].each do |media|
       output = ActiveMail::Inliner::Premailer.new.inline("<style media=\"#{media}\">p{color:red}</style><p>x</p>")

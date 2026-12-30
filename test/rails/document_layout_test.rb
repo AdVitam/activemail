@@ -80,6 +80,19 @@ class DocumentLayoutTest < ActiveMailTest
     assert_match(/color: #123456/, document(html).at_css('.note')['style'].to_s)
   end
 
+  def test_the_last_stylesheet_wins_and_the_rules_of_the_view_win_over_them
+    assets = Object.new
+    def assets.read(path) = path == 'second.css' ? '.note{color:#222222;margin:2px}' : '.note{color:#111111;margin:1px}'
+    layout = '<%= render layout: "layouts/activemail/document", locals: { stylesheets: %w[first second] } do %><%= yield %><% end %>'
+    view = '<% content_for(:head) { tag.style(".note{margin:3px}") } %><row><columns class="note">x</columns></row>'
+    html = render_layout(view: view, assets: assets, layout: 'layouts/host', templates: { 'layouts/host.html.inky-erb' => layout })
+
+    style = document(html).at_css('.note')['style']
+
+    assert_match(/color: #222222/, style)
+    assert_match(/margin: 3px/, style)
+  end
+
   def test_head_rules_the_inliner_must_not_touch_reach_the_client
     html = deliver
     head = document(html).at_css('head').to_html
