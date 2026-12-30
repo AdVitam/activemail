@@ -269,7 +269,8 @@ class GuardTest < QualityTest
     ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)',
      'color:rgba(0, 0, 0, 0.5)', 'color:rgb(0 0 0 / 0.5)', 'color:rgb(0 128 0)', 'color:rgb(0, 128, 0, 0.5)', 'color:oklch(60% 0.1 200)',
      'color:lab(50% 40 59)', 'color:hwb(194 0% 0%)', 'color:#00000080', 'color:#0008',
-     'background-image:cross-fade(red, blue, 50%)'].each do |style|
+     'color:hsla(10, 20%, 30%, 0.5)', 'color:lch(50% 40 59)', 'color:oklab(40% 0.1 0.1)', 'color:color(display-p3 1 0 0)',
+     'color:light-dark(red, blue)', 'background-image:cross-fade(red, blue, 50%)'].each do |style|
       assert_includes rules(CLEAN_DOC.sub('<img', %(<p style="#{style}">x</p><img))), :unsupported_color, style
     end
   end
@@ -282,7 +283,8 @@ class GuardTest < QualityTest
 
   def test_a_syntax_gmail_cannot_parse_in_a_style_block_is_a_violation
     colors = ['rgb(0 128 0)', 'rgb(0 0 0 / 50%)', 'rgba(0 0 0 / 0.5)', 'hsl(210 40% 98%)', 'oklch(60% 0.1 200)', 'oklab(40% 0.1 0.1)',
-              'lab(50% 40 59)', 'lch(50% 40 59)', 'hwb(194 0% 0%)', 'color(display-p3 1 0 0)', 'color-mix(in srgb, red, blue)']
+              'lab(50% 40 59)', 'lch(50% 40 59)', 'hwb(194 0% 0%)', 'color(display-p3 1 0 0)', 'color-mix(in srgb, red, blue)',
+              'cross-fade(red, blue, 50%)']
     selectors = [':is(.a, .b)', ':where(.a)', 'p:not(.a, .b)', '[class~="a" i]']
     blocks = colors.map { |color| ".a { color: #{color}; }" } + selectors.map { |selector| "#{selector} { color: red; }" } +
              ['@media (width >= 500px) { .a { color: red; } }', '@media screen and (400px<width<700px) { .a { color: red; } }',
@@ -314,10 +316,18 @@ class GuardTest < QualityTest
     end
   end
 
+  def test_unbalanced_braces_in_a_style_block_are_a_violation
+    ['.a { color: red', '.a { color: red } }', '@media (max-width: 500px) { .a { color: red }', '.a { content: "}"; '].each do |css|
+      assert_equal [:gmail_syntax], rules(with_styles(css)), css
+    end
+  end
+
   def test_a_syntax_gmail_parses_passes
     ['.a { color: red ! important; margin: 0!important }', '.a { color: rgb( 0 , 128 , 0 ); background: rgba(0, 0, 0, 0.5); border-color: hsl(210, 40%, 98%); }',
      '.a:not(.b), .c, [class~="d"] { color: red; }', '@media only screen and (min-width: 500px) { .a > .b { color: red; } }',
      '/* oklch(60% 0.1 200) :is(.a) */ .my-color { color: red; }', '.a::after { content: ":)"; } .b:nth-child(2) { color: red; }',
+     '.a::before { content: "\\""; } .b::before { content: ")"; }', ".a { content: '{'; } /* don't { */ .b { content: '\\''; }",
+     '.a::before { content: "/*"; } .b { color: red; } .c::before { content: "*/ :is(.a) oklch(1 2 3)"; }', 'p:not([title="a, b"]) { color: red; }',
      '[class="s"], [title="a)"] { background: url("a.png"); content: ")"; }'].each do |css|
       assert_empty rules(with_styles(css)), css
     end

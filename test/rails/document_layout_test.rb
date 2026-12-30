@@ -96,6 +96,12 @@ class DocumentLayoutTest < ActiveMailTest
     assert_includes html, '[data-ogsc]'
   end
 
+  def test_dark_rules_of_a_minified_stylesheet_are_announced
+    html = deliver(css: 'p{color:red}@media(prefers-color-scheme:dark){p{color:#fff!important}}')
+
+    assert_equal(['light dark'] * 2, color_scheme_metas(html))
+  end
+
   def test_disabled_dark_mode_leaves_no_trace
     html = deliver(css: ScssCompiler.compile(LIGHT_ONLY))
 

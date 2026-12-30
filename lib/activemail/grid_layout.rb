@@ -31,6 +31,7 @@ module ActiveMail
       @tags = T.let(tags_of(Components::Columns), T::Array[String])
       # <row> keeps its `collapse` class when the host replaces the component.
       @row_tags = T.let(['row', *tags_of(Components::Row)].uniq, T::Array[String])
+      @container_tags = T.let(tags_of(Components::Container), T::Array[String])
     end
 
     # `raws` maps the placeholder text of every <raw> block to its content.
@@ -68,8 +69,16 @@ module ActiveMail
     sig { params(ancestors: T::Array[Node], parent: T.nilable(Integer), content_widths: ContentWidths).returns(Rational) }
     def available_width(ancestors, parent, content_widths)
       width = parent ? content_widths.fetch(ancestors.fetch(parent).pointer_id) : Rational(@core.container_width)
+      [width - inset(ancestors.first(depth(ancestors, parent))), Rational(0)].max
+    end
+
+    # How many ancestors stand inside that width: a panel around the outermost <container> does not narrow it.
+    sig { params(ancestors: T::Array[Node], parent: T.nilable(Integer)).returns(Integer) }
+    def depth(ancestors, parent)
       # The parent column counts: one derived from Components::Columns may pad its children.
-      [width - inset(ancestors.first(parent ? parent + 1 : ancestors.size)), Rational(0)].max
+      return parent + 1 if parent
+
+      ancestors.rindex { |ancestor| @container_tags.include?(ancestor.name) } || ancestors.size
     end
 
     sig { params(nodes: T::Array[Node]).returns(Rational) }

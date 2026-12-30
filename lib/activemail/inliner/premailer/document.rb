@@ -65,7 +65,7 @@ module ActiveMail
           extend T::Sig
 
           # Premailer inlines the rules of a media type without a condition, whatever the type.
-          SCREENLESS = /\A(?:only )?(?:print|speech)\z/i
+          SCREENLESS = /\A(?:(?:only )?(?:print|speech)|not (?:screen|all))\z/i
 
           sig { params(block: String, options: T::Hash[Symbol, T.untyped]).void }
           def add_block!(block, options = {})

@@ -83,16 +83,16 @@ class PremailerInlinerTest < ActiveMailTest
   end
 
   def test_rules_for_another_medium_than_the_screen_are_not_inlined
-    ['print', 'only print', 'PRINT', 'speech', 'print, speech'].each do |media|
+    ['print', 'only print', 'PRINT', 'speech', 'print, speech', 'not screen', 'not all'].each do |media|
       output = ActiveMail::Inliner::Premailer.new.inline("<html><head><style>@media #{media}{p{display:none}}</style></head><body><p>x</p></body></html>")
 
       assert_includes output, '<p>x</p>', media
-      assert_match(/@media #{media[/print|speech|only print/i]} and \(min-width: 0\)/i, output[%r{<style.*</style>}m], media)
+      assert_match(/@media #{media[/print|speech|only print|not \w+/i]} and \(min-width: 0\)/i, output[%r{<style.*</style>}m], media)
     end
   end
 
   def test_the_media_attribute_of_a_style_block_limits_its_rules
-    { 'print' => 'print and (min-width: 0)', '(prefers-color-scheme: dark)' => '(prefers-color-scheme: dark)',
+    { 'print' => 'print and (min-width: 0)', 'not screen' => 'not screen and (min-width: 0)', '(prefers-color-scheme: dark)' => '(prefers-color-scheme: dark)',
       'screen and (max-width: 600px)' => 'screen and (max-width: 600px)' }.each do |media, query|
       output = ActiveMail::Inliner::Premailer.new.inline("<html><head><style media=\"#{media}\">b > i{color:#fff}</style></head><body><b><i>x</i></b></body></html>")
 

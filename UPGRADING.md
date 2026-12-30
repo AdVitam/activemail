@@ -154,12 +154,13 @@ capitals, and the `unicode-range` notations of minifiers, such as `u+??`. In `st
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
 to `BuiltinStyleRules`.
 
-The guard reads the delivered email. Premailer drops some colors before that, and
-they are lost or altered without a violation: `rgb(0 0 0 / 10%)` in a `border` or a
-`background`, `oklch()`, `lab()`, `lch()` or `hwb()` in a `border` or a `background`, and
-`background: color-mix(in srgb, red, blue)`, delivered as red. Set a background with
-`background-color`, which the guard sees. Also lost are the rules outside a media query
-whose selector it cannot match, such as `p:not(.a, .b)` or `[href$=".pdf" i]`.
+The guard reads the delivered email, after Premailer has rewritten the `border` and
+`background` shorthands. Colors written without commas can be lost there, without a
+violation: `border: 1px solid rgb(0 128 0)`, `border: 1px solid color(display-p3 0 1 0)`
+and `background: oklch(60% 0.1 200)` lose their color, and `color-mix(in srgb, red, blue)`
+is delivered as red. Use `border-color` and `background-color`, which the guard sees.
+Also lost are the rules outside a media query whose selector it cannot match, such as
+`p:not(.a, .b)` or `[href$=".pdf" i]`.
 
 A `background-color` in `rgb()` stays in the `style` attribute instead of becoming a
 `bgcolor`: write it in hexadecimal to keep the attribute.

@@ -33,9 +33,10 @@ module ActiveMail
         |@media[^{;]*[<>=]
         |unicode-range\s*:[^;}]*(?-i:u\+(?:\h*\?|[a-fA-F])|U\+\?)
         |(?-i:!\s*(?!important\b)(?i:important\b))
-        |(?<=\A|[{}])(?:[^(){}"']|"[^"]*"|'[^']*'|\([^()]*\))*\)
+        |(?<=\A|[{}])(?:[^(){}]|\([^()]*\))*\)
       /ix
-      CSS_COMMENT = %r{/\*.*?\*/}m
+      # Matched together: an apostrophe in a comment opens no string, and `/*` in a string no comment.
+      CSS_COMMENT_OR_STRING = %r{/\*.*?\*/|(?<quote>["'])(?:\\.|(?!\k<quote>)[^\\\n])*\k<quote>}m
 
       sig { params(max_style_chars: Integer).void }
       def initialize(max_style_chars:)
@@ -73,10 +74,16 @@ module ActiveMail
 
       sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
       def gmail_syntax_message(doc)
-        offenders = doc.xpath('//style').filter_map { |style| style.text.gsub(CSS_COMMENT, '')[GMAIL_SYNTAX_ERROR] }
+        offenders = doc.xpath('//style').filter_map { |style| gmail_syntax_error(style.text) }
         return if offenders.empty?
 
         "#{offenders.size} <style> block(s) use a syntax for which Gmail drops the whole block: #{offenders.uniq.first(3).join(', ')}"
+      end
+
+      sig { params(css: String).returns(T.nilable(String)) }
+      def gmail_syntax_error(css)
+        code = css.gsub(CSS_COMMENT_OR_STRING) { |token| token.start_with?('/*') ? '' : '""' }
+        code[GMAIL_SYNTAX_ERROR] || ('unbalanced braces' unless code.count('{') == code.count('}'))
       end
 
       sig { params(doc: Nokogiri::XML::Document, html: String).returns(T.nilable(String)) }

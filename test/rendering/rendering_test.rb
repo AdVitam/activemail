@@ -50,13 +50,21 @@ class RenderingTest < ActiveMailTest
     callout: '<row><columns id="outer"><callout><row><columns large="6" id="a">a</columns>' \
              '<columns large="6" id="b">b</columns></row></callout></columns></row>',
     bare_callout: '<callout><row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row></callout>',
+    panel_around_container: '<callout><container><row><columns large="6" id="a">a</columns>' \
+                            '<columns large="6" id="b">b</columns></row></container></callout>',
+    panel_between_containers: '<container><callout><container><row><columns large="6" id="a">a</columns>' \
+                              '<columns large="6" id="b">b</columns></row></container></callout></container>',
+    hidden_first: "<row><columns large=\"6\" class=\"hide-for-large\">m</columns>#{%w[a b].map do |id|
+      %(<columns large="6"><p id="#{id}">#{id}</p></columns>)
+    end.join}</row>",
     info_box: '<row><columns id="outer"><info-box><row><columns large="6" id="a">a</columns>' \
               '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     spacer: '<row><columns id="a"><spacer size-sm="10" size-lg="40"></spacer></columns></row>',
     button: '<row><columns><button class="expand" href="https://example.com" id="a">Go</button></columns></row>',
     button_label: '<row><columns><button class="expand" href="https://example.com"><span id="a">Go</span></button></columns></row>',
     centered: '<row><columns class="text-center"><span id="a">a</span></columns></row>',
-    mobile_text: '<row><columns><p class="hide-for-large" id="a">a</p><callout class="hide-for-large" id="b">b</callout></columns></row>',
+    mobile_text: '<row><columns><p class="hide-for-large" id="a">a</p><callout class="hide-for-large" id="b">b</callout>' \
+                 '<div class="hide-for-large" id="c">c</div></columns></row>',
     visible_cells: '<row><columns><table width="100%"><tr><td class="show-for-large" id="a">a</td><td class="show-for-large" id="b">b</td></tr>' \
                    '</table></columns></row>',
     visible_lines: '<row><columns><table width="100%" cellspacing="0"><tr class="show-for-large"><th class="show-for-large" id="a">a</th>' \
@@ -105,6 +113,8 @@ class RenderingTest < ActiveMailTest
     middle: [CONTAINER, %w[a b]],
     callout: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING), %w[a b]],
     bare_callout: [CONTAINER - (2 * PANEL_PADDING), %w[a b]],
+    panel_around_container: [CONTAINER, %w[a b]],
+    panel_between_containers: [CONTAINER - (2 * PANEL_PADDING), %w[a b]],
     info_box: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING) - INFO_BOX_BORDER, %w[a b]]
   }.freeze
 
@@ -132,7 +142,9 @@ class RenderingTest < ActiveMailTest
     end
 
     def deliver(sample, css)
-      template = "<!DOCTYPE html><html><head><style>#{css}</style></head><body><container>#{SAMPLES.fetch(sample)}</container></body></html>"
+      body = SAMPLES.fetch(sample)
+      body = "<container>#{body}</container>" unless body.include?('<container>')
+      template = "<!DOCTYPE html><html><head><style>#{css}</style></head><body>#{body}</body></html>"
       html = ActiveMail::Inliner::Premailer.new.inline(ActiveMail::Core.new.transpile(template))
       sample == :oversized ? html.sub(/max-width:\s*300px/, 'max-width:310px') : html
     end
@@ -201,6 +213,15 @@ class RenderingTest < ActiveMailTest
   end
 
   WITH_MEDIA_QUERIES.each do |client|
+    define_method("test_a_column_hidden_on_desktop_takes_no_gutter_#{client}") do
+      a, b = %w[a b].map { |id| element(:hidden_first, id, client: client).cell }
+
+      assert_in_delta ((DESKTOP - CONTAINER) / 2) + GUTTER, a.left, ROUNDING
+      assert_in_delta GUTTER, b.left - a.right, ROUNDING
+      assert_in_delta ((DESKTOP + CONTAINER) / 2) - GUTTER, b.right, ROUNDING
+      assert_in_delta a.top, b.top, ROUNDING
+    end
+
     define_method("test_text_shown_on_desktop_is_legible_#{client}") do
       { visible_text: %w[a b], visibility: %w[a c] }.each do |sample, ids|
         shown, plain = ids.map { |id| element(sample, id, client: client).cell.height }
@@ -235,7 +256,7 @@ class RenderingTest < ActiveMailTest
 
   WITH_MEDIA_QUERIES.each do |client|
     define_method("test_text_hidden_on_desktop_#{client}") do
-      assert_equal [0, 0], heights(:mobile_text, client: client)
+      assert_equal [0, 0, 0], heights(:mobile_text, client: client)
       heights(:mobile_text, client: client, width: MOBILE).each { |height| assert_operator height, :>, 10 }
     end
 
@@ -366,7 +387,7 @@ class RenderingTest < ActiveMailTest
   end
 
   def heights(sample, **)
-    %w[a b].map { |id| element(sample, id, **).cell.height }
+    %w[a b c].map { |id| element(sample, id, **).cell.height }
   end
 
   def assert_one_line(boxes, available)

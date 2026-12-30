@@ -247,6 +247,34 @@ class GridTest < ActiveMailTest
     assert_equal(['flush-left flush-right columns'] * 2, cells(render(halves.sub('<row', '<row class="collapse"'))).map { |cell| cell['class'] })
   end
 
+  def test_a_row_nested_in_a_collapsed_row_has_no_gutter
+    output = render("<row class=\"collapse\"><columns>#{halves}</columns></row>")
+
+    assert_equal(['flush-left flush-right columns'] * 3, cells(output).map { |cell| cell['class'] })
+  end
+
+  def test_a_column_hidden_on_desktop_takes_no_gutter_there
+    output = render("<row>#{%w[hide-for-large first last].map { |name| %(<columns large="6" class="#{name}">x</columns>) }.join}</row>")
+    classes = cells(output).drop(1).map { |cell| cell['class'] }
+
+    assert_equal ['first edge-left small-edge-right columns', 'last edge-right small-edge-left columns'], classes
+  end
+
+  def test_a_panel_around_the_container_does_not_narrow_the_grid
+    halved = ->(before, after) { widths("#{before}<container>#{halves}</container>#{after}") }
+
+    assert_equal [300, 300], halved['<callout>', '</callout>']
+    assert_equal [300, 300], halved['<info-box>', '</info-box>']
+    assert_equal [284, 284], halved['<container><callout>', '</callout></container>']
+    assert_equal [600, 268, 268], halved['<container><row><columns><callout>', '</callout></columns></row></container>']
+  end
+
+  def test_a_panel_around_a_component_derived_from_container_does_not_narrow_the_grid
+    core = ActiveMail::Core.new(components: { 'page' => Class.new(ActiveMail::Components::Container) })
+
+    assert_equal [300, 300], ghost_widths(core.transpile("<callout><page>#{halves}</page></callout>"))
+  end
+
   def test_a_component_derived_from_row_collapses_too
     core = ActiveMail::Core.new(components: { 'band' => Class.new(ActiveMail::Components::Row) })
     output = core.transpile(halves.gsub('<row', '<band').gsub('</row', '</band').sub('<band', '<band class="collapse"'))
