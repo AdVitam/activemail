@@ -134,8 +134,8 @@ Override at three levels, cheapest first:
 
    What ActiveMail writes in the HTML before Sass runs is the exception, set it in
    Ruby: `config.container_width`, `config.column_count`, the spacings, the
-   `outlook` font, and the colours, borders and radius of the buttons (in Sass,
-   `$am-button-*` only changes their dark mode).
+   `outlook` font, and the `body` font, colours, borders and radius of the buttons
+   (in Sass, `$am-button-*` only changes their dark mode).
 
 2. **`bin/rails g activemail:styles`** — eject the SCSS partials into your app to
    edit them; your copies shadow the gem's.
@@ -262,7 +262,9 @@ column, `container_gutter` on the outer edges of the row
 (`config.tokens.spacing :container_gutter, '0px'` for edge-to-edge columns). They
 are inlined from single-class selectors, so a class of yours overrides them; on
 phones, the gutters of stacked columns need `!important`. These two tokens, and
-`md`, must be in `px`, and not negative.
+`md`, must be in `px`, and not negative. The room is computed from the tokens alone:
+if a class or a `style` of yours gives the element around a nested grid a wider
+horizontal padding, the nested columns stack on desktop. Change the token instead.
 
 ### `<button>`
 
@@ -457,7 +459,7 @@ documents, a single `<html>`/`<body>`, missing translations, a non-blank
 `<title>`, an `href` on every link, unresolved `{{placeholders}}`, colors
 that clients drop from a `style` attribute (`unsupported_color`: `rgba()`,
 `#RRGGBBAA`, `rgb()` with spaces or `%`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`,
-`oklch()`, `color()`, `color-mix()`, `light-dark()`, `var()`), CSS in a `<style>` block
+`oklch()`, `color()`, `color-mix()`, `light-dark()`, `var()`, and `cross-fade()`), CSS in a `<style>` block
 that Gmail cannot parse and drops with the whole block (`gmail_syntax`: modern
 color notations, `:is()`, `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in capitals), and — given a
 message — a plain text part free of HTML entities. A mailer that declines to

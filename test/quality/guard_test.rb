@@ -268,7 +268,8 @@ class GuardTest < QualityTest
   def test_unsupported_color_in_inline_style_is_a_violation
     ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)',
      'color:rgba(0, 0, 0, 0.5)', 'color:rgb(0 0 0 / 0.5)', 'color:rgb(0 128 0)', 'color:rgb(0, 128, 0, 0.5)', 'color:oklch(60% 0.1 200)',
-     'color:lab(50% 40 59)', 'color:hwb(194 0% 0%)', 'color:#00000080', 'color:#0008'].each do |style|
+     'color:lab(50% 40 59)', 'color:hwb(194 0% 0%)', 'color:#00000080', 'color:#0008',
+     'background-image:cross-fade(red, blue, 50%)'].each do |style|
       assert_includes rules(CLEAN_DOC.sub('<img', %(<p style="#{style}">x</p><img))), :unsupported_color, style
     end
   end

@@ -101,6 +101,13 @@ class PremailerInlinerTest < ActiveMailTest
     end
   end
 
+  def test_rules_wrapped_in_an_html_comment_survive_the_media_attribute
+    inline = ->(media) { ActiveMail::Inliner::Premailer.new.inline("<style media=\"#{media}\"><!-- p{color:red} --></style><p>x</p>") }
+
+    assert_match(/<p style="color: red;?">/, inline.call('screen'))
+    assert_match(/@media \(max-width: 600px\) \{\s*p \{\s*color: red/, inline.call('(max-width: 600px)'))
+  end
+
   def test_a_style_block_for_the_screen_is_inlined
     ['screen', 'all', '', ' '].each do |media|
       output = ActiveMail::Inliner::Premailer.new.inline("<style media=\"#{media}\">p{color:red}</style><p>x</p>")

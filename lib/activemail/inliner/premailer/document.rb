@@ -146,10 +146,11 @@ module ActiveMail
         private
 
         # Premailer ignores the attribute: it would inline the rules for every screen.
+        # `content` would be blank for rules wrapped in `<!-- -->`.
         sig { void }
         def move_media_into_css
           processed_doc.css('style[media]:not([data-premailer="ignore"])').each do |style|
-            style.content = "@media #{style['media']} {#{style.content}}"
+            style.content = "@media #{style['media']} {#{style.inner_html}}"
           end
         end
       end

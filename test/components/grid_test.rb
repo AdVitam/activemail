@@ -277,6 +277,14 @@ class GridTest < ActiveMailTest
     assert_equal [600, 265, 265], widths("<row><columns><info-box>#{halves}</info-box></columns></row>")
   end
 
+  def test_the_room_left_by_a_panel_follows_its_padding_token
+    ActiveMail.tokens.spacing :md, '24px'
+
+    # 600 - 2 × 16 of gutters, then 2 × 24 of padding, plus the 5px border of the info box.
+    assert_equal [600, 260, 260], widths("<row><columns><callout>#{halves}</callout></columns></row>")
+    assert_equal [600, 257, 257], widths("<row><columns><info-box>#{halves}</info-box></columns></row>")
+  end
+
   def test_edges_and_mobile_gutters_are_named_by_classes
     output = render("<row>#{'<columns large="4">x</columns>' * 3}</row>")
 

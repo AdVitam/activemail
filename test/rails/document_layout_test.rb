@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'activemail/quality'
 require 'support/layout_renderer'
 require 'support/scss_compiler'
 

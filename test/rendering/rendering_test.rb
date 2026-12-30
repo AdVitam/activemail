@@ -49,6 +49,7 @@ class RenderingTest < ActiveMailTest
                    '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     callout: '<row><columns id="outer"><callout><row><columns large="6" id="a">a</columns>' \
              '<columns large="6" id="b">b</columns></row></callout></columns></row>',
+    bare_callout: '<callout><row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row></callout>',
     info_box: '<row><columns id="outer"><info-box><row><columns large="6" id="a">a</columns>' \
               '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     spacer: '<row><columns id="a"><spacer size-sm="10" size-lg="40"></spacer></columns></row>',
@@ -103,6 +104,7 @@ class RenderingTest < ActiveMailTest
     collapse: [CONTAINER, %w[a b]],
     middle: [CONTAINER, %w[a b]],
     callout: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING), %w[a b]],
+    bare_callout: [CONTAINER - (2 * PANEL_PADDING), %w[a b]],
     info_box: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING) - INFO_BOX_BORDER, %w[a b]]
   }.freeze
 

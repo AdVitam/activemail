@@ -178,7 +178,11 @@ class ButtonTest < ActiveMailTest
     output = render('<button>Plain</button>')
 
     refute_includes output, '<a '
-    assert_includes output, 'Plain'
+    link = Nokogiri::HTML.fragment(render('<button href="#">Plain</button>')).at_css('a')
+    label = Nokogiri::HTML.fragment(output).at_css('span')
+
+    assert_equal ['Plain', link['style']], [label.text, label['style']]
+    assert_includes label['style'], 'padding:12px 24px'
   end
 
   def test_every_table_is_presentation_role

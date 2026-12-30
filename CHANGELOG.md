@@ -49,7 +49,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   between inline-block columns.
 - `unsupported_color` also refuses the alpha channel in any notation, which Outlook
   for Windows ignores, `oklch()`, `lab()` and the like, and `rgb()` with spaces,
-  which makes Gmail drop the whole `style` attribute.
+  which makes Gmail drop the whole `style` attribute, as `cross-fade()` does.
 - An email without dark rules declares `color-scheme: light only`: the Gmail apps
   no longer recolour it.
 - The text of a `<menu>` is no longer bold: the weight came from its layout `<th>`.

@@ -186,6 +186,14 @@ class ScssFrameworkTest < ActiveMailTest
     assert_match(/color: #012345/, block('.callout-inner', ScssCompiler.compile))
   end
 
+  # The transpiler sizes the columns nested in a panel from this token.
+  def test_the_padding_of_the_panels_follows_the_spacing_token
+    ActiveMail.tokens.spacing :md, '24px'
+    css = ScssCompiler.compile
+
+    %w[.callout-inner .info-box-inner].each { |panel| assert_match(/padding: 24px;/, block(panel, css), panel) }
+  end
+
   def test_callout_inner_has_no_border_color
     refute_match(/border-left-color/, block('.callout-inner', ScssCompiler.compile))
   end
@@ -264,6 +272,19 @@ class ScssFrameworkTest < ActiveMailTest
     end
   end
 
+  # https://www.w3.org/TR/WCAG22/#contrast-minimum
+  def test_the_default_dark_text_is_legible_on_every_dark_background
+    css = ScssCompiler.compile
+    doc = Nokogiri::HTML(render(EVERY_COMPONENT))
+
+    { 'body' => 'body', '.wrapper-inner' => 'p', '.container' => 'p', '.callout-inner' => '.callout-inner',
+      '.info-box-inner' => '.info-box-inner' }.each do |panel, text|
+      colors = [dark(doc, text, 'color', css), dark(doc, panel, 'background', css)]
+
+      assert_operator contrast(*colors), :>=, 4.5, "#{panel}: #{colors}"
+    end
+  end
+
   def test_dark_colors_of_the_surface_and_of_the_info_box_rule
     css = host('$am-dark-surface: #070707, $am-dark-muted: #080808')
     doc = Nokogiri::HTML.fragment(render('<container><info-box>x</info-box></container>'))
@@ -280,6 +301,20 @@ class ScssFrameworkTest < ActiveMailTest
   end
 
   private
+
+  # https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
+  def contrast(*colors)
+    darker, lighter = colors.map { |color| luminance(color) }.sort
+    (lighter + 0.05) / (darker + 0.05)
+  end
+
+  def luminance(color)
+    channels = color.scan(/\h{2}/).map do |hex|
+      value = hex.hex / 255.0
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055)**2.4
+    end
+    channels.zip([0.2126, 0.7152, 0.0722]).sum { |channel, weight| channel * weight }
+  end
 
   # Every dark declaration is `!important`: the most specific selector wins, then the last one.
   def dark(doc, target, property, css)

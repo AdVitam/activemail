@@ -21,7 +21,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 |---|---|
 | `th.columns`, `th.menu-item`, `th.callout-inner` in CSS or tests | `.columns`, `.menu-item`, `.callout-inner` (all `<td>`) |
 | `.large-N`, `.first`, `.last` | none: use your own class |
-| `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important` |
+| `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important`. Around a nested grid, change the spacing token: a wider padding of your own makes its columns stack |
 | `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
 | `margin`, `width` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
 | `min-height` in the `style` of a `<columns>` | no effect: use `height`, which a cell treats as a minimum |
@@ -33,7 +33,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 - `<columns>` renders a block: keep it inside a `<row>`, never directly under
   your own `<tr>`.
 - A template tag between two `<columns>` (`{% if %}`, `{{#if}}`) must be in a `<raw>`:
-  bare, it ends the line and the columns stack.
+  bare, it ends the line and the columns stack. So does anything visible between them:
+  text, a `<br>`, a `<spacer>`. Put it inside a column.
 - A `<raw>` condition around a `<columns>` needs a parent that holds only columns,
   such as a `<row>`. For two alternative columns, put the condition inside a single
   `<columns>`: every column written counts towards the line.
@@ -149,7 +150,7 @@ attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block
 `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in
 capitals, and the `unicode-range` notations of minifiers, such as `u+??`. In `style` attributes,
 `unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
-`lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
+`lab()`, `hwb()` and `cross-fade()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
 to `BuiltinStyleRules`.
 

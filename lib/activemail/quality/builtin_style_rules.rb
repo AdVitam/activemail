@@ -13,10 +13,10 @@ module ActiveMail
       extend T::Sig
 
       # Clients drop or mangle these CSS color forms in a style attribute: only names, #RRGGBB
-      # and comma-separated rgb() are safe.
+      # and comma-separated rgb() are safe. For `cross-fade()`, Gmail drops the whole attribute.
       UNSUPPORTED_COLOR = %r{
         \brgb\((?!\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*\))
-        |\b(?:rgba|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var)\(
+        |\b(?:rgba|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var|cross-fade)\(
         |(?<![\w/&])\#(?:\h{8}|\h{4})\b
       }ix
       # Valid CSS that Gmail cannot parse: it then drops the whole <style> block.
@@ -86,8 +86,8 @@ module ActiveMail
         offenders = doc.xpath('//@style').filter_map { |style| style.value[UNSUPPORTED_COLOR] }
         return if offenders.empty?
 
-        "#{offenders.size} style(s) use a color syntax clients drop (alpha, spaces or % in rgb(), hsl(), oklch(), var()…), " \
-          "write it as #RRGGBB: #{offenders.uniq.first(3).join(', ')}"
+        "#{offenders.size} style(s) use a color or image function clients drop (alpha, spaces or % in rgb(), hsl(), oklch(), var(), " \
+          "cross-fade()…), write colors as #RRGGBB: #{offenders.uniq.first(3).join(', ')}"
       end
     end
   end
