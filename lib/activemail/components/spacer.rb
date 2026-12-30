@@ -13,12 +13,10 @@ module ActiveMail
 
       sig { override.params(node: Nokogiri::XML::Node, _inner: String).returns(String) }
       def transform(node, _inner)
-        size_sm = node.attr('size-sm')
-        size_lg = node.attr('size-lg')
+        size, size_sm, size_lg = %w[size size-sm size-lg].map { |name| node.attr(name) }
+        return build_table(node, 'spacer', size_for(size), skip: []) unless size_sm || size_lg
 
-        return build_table(node, 'spacer', size_for(node.attr('size')), skip: []) unless size_sm || size_lg
-
-        responsive_tables(node, size_sm, size_lg)
+        responsive_tables(node, size_sm || size, size_lg || size)
       end
 
       private

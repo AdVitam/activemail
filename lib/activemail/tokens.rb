@@ -52,7 +52,8 @@ module ActiveMail
     end
 
     PIXELS = /\A(?:0|\d*\.?\d+px)\z/
-    UNITLESS = /\A\s*[+-]?(?=.*[1-9])\d*\.?\d+\s*\z/
+    # Any of the lengths, but not a factor inside `calc()`.
+    UNITLESS = %r{\A[^(]*(?<![^\s/])[+-]?(?=[\d.]*[1-9])\d*\.?\d+(?![^\s/])}
     DETACHED_UNIT = /\d\s+(?:%|(?:px|pt|pc|r?em|ex|ch|v[wh]|in|cm|mm)\b)/i
     INVALID_LENGTH = T.let(Regexp.union(UNITLESS, DETACHED_UNIT), Regexp)
     LENGTH_GROUPS = T.let(%i[spacing radius].freeze, T::Array[Symbol])

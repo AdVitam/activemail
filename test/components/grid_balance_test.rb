@@ -7,7 +7,9 @@ require 'test_helper'
 class GridBalanceTest < ActiveMailTest
   ROWS = 600
   COMMENTS = ['<!-- note -->', '<!-- <p>old</p> -->', '<!-- <columns>old</columns> -->', '<!--[if mso]><p>x</p><br><![endif]-->',
-              '<raw><!-- <td>old</td> --></raw>', '<raw>{# note #}</raw>'].freeze
+              '<raw><!-- <td>old</td> --></raw>', '<raw>{# note #}</raw>',
+              '<!--[if mso]><img src="a.png"><v:rect style="width:9px" /><![endif]-->',
+              '<raw><!--[if mso]><table><tr><td>x</td></tr></table><![endif]--></raw>'].freeze
   MARKERS = ['', '', "\n  ", *COMMENTS].freeze
   SIZES = ['', '', ' large="3"', ' large="4"', ' large="6"', ' large="8"', ' small="6" large="6"'].freeze
   CONDITION = /\{% if a %\}(.*?)\{% endif %\}/m

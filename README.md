@@ -196,9 +196,9 @@ enhancement block (media queries, dark mode) is preserved. With Premailer the
 parsed framework CSS is cached per stylesheet, so it is parsed once, not once per
 email.
 
-Premailer does not keep every at-rule of a `<style>`: it empties `@keyframes` and
-`@supports`, and applies to every screen the rules that follow an `@media` nested in
-another one. Put the first two in a `<style data-premailer="ignore">`, which is delivered
+Premailer does not keep every at-rule of a `<style>`: it empties `@keyframes`,
+`@supports`, `@layer` and `@container`, and applies to every screen the rules that
+follow an `@media` nested in another one. Put the first four in a `<style data-premailer="ignore">`, which is delivered
 as written, and do not nest `@media`: Outlook.com ignores it anyway.
 
 The layout embeds the compiled stylesheets with `activemail_inline_styles`
@@ -314,8 +314,8 @@ A padded panel; `class` and `style` go to its cell (`.callout-inner`).
 ### `<spacer>`
 
 `mso-line-height-rule:exactly` keeps Outlook from inflating the gap. Supports
-`size`, or `size-sm` and `size-lg` for phones and desktop. Outlook for Windows gets
-`size-lg`.
+`size`, and `size-sm` or `size-lg` to change it on phones or desktop: without `size`, the
+other one shows no gap. Outlook for Windows gets the desktop one.
 
 Do not put a `size-sm` or `size-lg` spacer inside your own `<!--[if !mso]><!-->` block: its
 markup holds such comments too, and they cannot be nested. Use `size` there.

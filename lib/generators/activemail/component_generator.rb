@@ -6,6 +6,8 @@ require 'rails/generators/named_base'
 module ActiveMail
   module Generators
     class ComponentGenerator < ::Rails::Generators::NamedBase
+      # Rails would derive `active_mail` from the module.
+      namespace 'activemail:component'
       desc 'Scaffold an ActiveMail component class (rails g activemail:component Cta)'
       source_root File.join(File.dirname(__FILE__), 'templates')
 

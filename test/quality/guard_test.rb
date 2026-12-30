@@ -285,7 +285,7 @@ class GuardTest < QualityTest
     colors = ['rgb(0 128 0)', 'rgb(0 0 0 / 50%)', 'rgba(0 0 0 / 0.5)', 'hsl(210 40% 98%)', 'oklch(60% 0.1 200)', 'oklab(40% 0.1 0.1)',
               'lab(50% 40 59)', 'lch(50% 40 59)', 'hwb(194 0% 0%)', 'color(display-p3 1 0 0)', 'color-mix(in srgb, red, blue)',
               'cross-fade(red, blue, 50%)']
-    selectors = [':is(.a, .b)', ':where(.a)', 'p:not(.a, .b)', '[class~="a" i]']
+    selectors = [':is(.a, .b)', ':where(.a)', 'p:not(.a, .b)', 'p:not(:nth-child(2), .b)', 'p:not(:lang(fr, en))', '[class~="a" i]']
     blocks = colors.map { |color| ".a { color: #{color}; }" } + selectors.map { |selector| "#{selector} { color: red; }" } +
              ['@media (width >= 500px) { .a { color: red; } }', '@media screen and (400px<width<700px) { .a { color: red; } }',
               '.a { color: red !IMPORTANT; }', '.a { color: red! iMportant }']
@@ -323,7 +323,7 @@ class GuardTest < QualityTest
 
   def test_a_syntax_gmail_parses_passes
     ['.a { color: red ! important; margin: 0!important }', '.a { color: rgb( 0 , 128 , 0 ); background: rgba(0, 0, 0, 0.5); border-color: hsl(210, 40%, 98%); }',
-     '.a:not(.b), .c, [class~="d"] { color: red; }', '@media only screen and (min-width: 500px) { .a > .b { color: red; } }',
+     '.a:not(.b), .c, [class~="d"] { color: red; }', '.a:not(:nth-child(2)), .b { color: rgb(1, 2, 3); }', '@media only screen and (min-width: 500px) { .a > .b { color: red; } }',
      '/* oklch(60% 0.1 200) :is(.a) */ .my-color { color: red; }', '.a::after { content: ":)"; } .b:nth-child(2) { color: red; }',
      '.a::before { content: "\\""; } .b::before { content: ")"; }', ".a { content: '{'; } /* don't { */ .b { content: '\\''; }",
      '.a::before { content: "/*"; } .b { color: red; } .c::before { content: "*/ :is(.a) oklch(1 2 3)"; }', 'p:not([title="a, b"]) { color: red; }',

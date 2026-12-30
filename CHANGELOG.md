@@ -38,8 +38,9 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   Orange webmail removes, and no longer emits layout `<th>` cells.
 - Column sizes and gutters are resolved in one pass over the document. The HTML is
   lighter.
-- `<button>` and `<cta>` share one class. Author `background`, `border` and
-  `box-shadow` go to the painted cell, the rest to the text.
+- `<button>` and `<cta>` share one class. Author `background`, `border`,
+  `border-radius` and `box-shadow` go to the painted cell, `padding` to both the cell
+  and the link, the rest to the link.
 - Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
   their cell.
 - `<info-box>` is styled by the stylesheet only, on `.info-box-inner`.
@@ -73,6 +74,9 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - `valign` reaches the Outlook ghost cell, whatever its case; `center` reads as
   `middle`.
 - Outlook for Windows gets the `size-lg` height of a responsive `<spacer>`.
+- `size` applies where a `<spacer>` with only `size-sm` or `size-lg` left no gap.
+- The generators answer to `activemail:install` and so on, as documented, and no longer
+  to `active_mail:`.
 - `<h-line>` draws its border on the cell, not on the table.
 - `<info-box>` no longer adds its border and padding to the cells nested in it.
 - `<callout>` text is no longer bold and centred by a layout `<th>`.

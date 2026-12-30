@@ -142,6 +142,15 @@ class SpacerTest < ActiveMailTest
     assert_equal(%w[true true], tables.map { |table| table['aria-hidden'] })
   end
 
+  def test_size_applies_where_no_other_size_does
+    { 'size="30" size-sm="10"' => %w[10 30], 'size="30" size-lg="50"' => %w[30 50], 'size="30" size-sm="10" size-lg="50"' => %w[10 50] }.each do |sizes, heights|
+      output = render("<spacer #{sizes}></spacer>")
+
+      assert_equal heights, Nokogiri::HTML.fragment(output).css('td').map { |cell| cell['height'] }, sizes
+      assert_equal heights.last(1), word_view(output).css('td').map { |cell| cell['height'] }, sizes
+    end
+  end
+
   def test_sizing_attributes_do_not_leak
     table = Nokogiri::HTML.fragment(render('<spacer size="10" size-sm="4"></spacer>')).at_css('table')
 

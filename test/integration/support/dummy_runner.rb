@@ -48,6 +48,12 @@ module DummyAppAssertions
     assert_equal 1, result['export_task_actions']
   end
 
+  def assert_generators_found_by_their_documented_name(result)
+    names = %w[component install styles views].to_h { |name| [name, "ActiveMail::Generators::#{name.capitalize}Generator"] }
+
+    assert_equal names, result['generators'].sort.to_h
+  end
+
   def assert_every_preview_listed(result)
     assert_equal %w[notifier_mailer#welcome plain_mailer#hello], result['previews']
   end

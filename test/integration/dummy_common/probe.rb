@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'rails/generators'
 
 transpile_calls = 0
 ActiveMail::Core.prepend(Module.new do
@@ -39,6 +40,10 @@ result['missing_stylesheet'] = capture { BrokenMailer.hello.message }
 result['annotation_extensions'] = Rails::SourceAnnotationExtractor::Annotation.extensions.map { |pattern, _| pattern.source }
 result['first_preview'] = NotifierMailerPreview.preview_name
 result['previews'] = ActiveMail::Quality::PreviewRenderer.all.map { |preview, email| ActiveMail::Quality::PreviewRenderer.key(preview, email) }.sort
+result['generators'] = Dir.children(File.expand_path('../../../lib/generators/activemail', __dir__)).grep(/_generator\.rb\z/).to_h do |file|
+  name = file.delete_suffix('_generator.rb')
+  [name, Rails::Generators.find_by_namespace("activemail:#{name}")&.name]
+end
 require 'rake'
 Rails.application.load_tasks
 result['export_task_actions'] = Rake::Task['activemail:tokens:export'].actions.size

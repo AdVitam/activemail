@@ -62,7 +62,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `.info-box td` | `.info-box-inner` |
 | `.h-line` on the table | `.h-line` on the cell |
 | `.spacer.show-for-large` | `.spacer`, inside a `.show-for-large` box |
-| `style` of a `<button>` on the link | `background`, `border`, `box-shadow` on the cell, the rest on the link |
+| `style` of a `<button>` on the link | `background`, `border`, `border-radius`, `box-shadow` on the cell, `padding` on both, the rest on the link |
 | `class` and `style` of an `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
 | `style` of a `<callout>` on the table, its `class` on the cell | both on the cell: `margin` and `width` no longer act on the table |
 | `Components::ButtonRenderer` | `Components::Button` |

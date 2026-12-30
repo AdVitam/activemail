@@ -21,6 +21,7 @@ class PropshaftIntegrationTest < Minitest::Test
       assert_untouched_and_failing_cases(result)
       assert_every_preview_listed(result)
       assert_rake_tasks_loaded_once(result)
+      assert_generators_found_by_their_documented_name(result)
     end
   end
 end

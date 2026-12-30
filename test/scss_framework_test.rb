@@ -167,10 +167,12 @@ class ScssFrameworkTest < ActiveMailTest
   def test_info_box_follows_its_tokens
     ActiveMail.tokens.color(:info_box_border, '#abcdef')
     ActiveMail.tokens.color(:info_box_background, '#fedcba')
+    ActiveMail.tokens.color(:info_box_text, '#012345')
     css = ScssCompiler.compile
 
     assert_match(/border-left: 5px solid #abcdef/, css)
     assert_match(/background-color: #fedcba/, block('.info-box-inner', css))
+    assert_match(/(?<!-)color: #012345/, block('.info-box-inner', css))
   end
 
   def test_the_page_and_the_callout_follow_the_background_token
@@ -183,7 +185,7 @@ class ScssFrameworkTest < ActiveMailTest
   def test_the_callout_carries_the_text_color
     ActiveMail.tokens.color(:text, '#012345')
 
-    assert_match(/color: #012345/, block('.callout-inner', ScssCompiler.compile))
+    assert_match(/(?<!-)color: #012345/, block('.callout-inner', ScssCompiler.compile))
   end
 
   # The transpiler sizes the columns nested in a panel from this token.
@@ -272,6 +274,17 @@ class ScssFrameworkTest < ActiveMailTest
     end
   end
 
+  def test_the_documented_rule_restores_the_dark_fill_of_a_button
+    recipe = File.read(File.expand_path('../UPGRADING.md', __dir__))[/^@include am\.am-dark \{\n  \.danger.*?^\}/m]
+    css = ScssCompiler.compile(%(@use "activemail/activemail" as am;\n#{recipe}))
+
+    %w[button cta].each do |tag|
+      doc = Nokogiri::HTML.fragment(render(%(<#{tag} class="danger" href="#">go</#{tag}>)))
+
+      assert_equal '#cc0000', dark(doc, 'table table td', 'background', css), tag
+    end
+  end
+
   def test_dark_colors_reach_every_element_that_holds_text
     css = host('$am-dark-text: #060606, $am-dark-bg: #090909')
     doc = Nokogiri::HTML('<body><div class="body"></div></body>')
@@ -334,7 +347,7 @@ class ScssFrameworkTest < ActiveMailTest
   end
 
   def dark_declarations(css, property)
-    rules = css[/@media \(prefers-color-scheme: dark\) \{.*?\n\}/m].scan(/^\s*([^@{}]+?)\s*\{([^{}]*)\}/)
+    rules = css.scan(/@media \(prefers-color-scheme: dark\) \{.*?\n\}/m).join.scan(/^\s*([^@{}]+?)\s*\{([^{}]*)\}/)
     rules.flat_map do |list, body|
       color = body[/(?<![\w-])#{property}(?:-color)?: (\S+) !important/, 1]
       color ? list.split(/,\s*/).product([color]) : []

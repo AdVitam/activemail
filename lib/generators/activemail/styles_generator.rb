@@ -5,6 +5,8 @@ require 'rails/generators'
 module ActiveMail
   module Generators
     class StylesGenerator < ::Rails::Generators::Base
+      # Rails would derive `active_mail` from the module.
+      namespace 'activemail:styles'
       desc 'Copy ActiveMail framework SCSS partials into the host app for customization'
       source_root File.expand_path('../../../app/assets/stylesheets/activemail', __dir__)
 

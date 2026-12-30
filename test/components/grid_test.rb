@@ -138,11 +138,24 @@ class GridTest < ActiveMailTest
   end
 
   def test_content_for_outlook_beside_a_column_stays_out_of_its_table
-    note = '<!--[if mso]><p>a</p><![endif]-->'
-    output = render("<row>#{note}<columns>A</columns>#{note}</row>")
+    note = '<!--[if mso]><table width="300"><tr><td>a</td></tr></table><![endif]-->'
 
-    assert_includes output, "#{note}<!--[if mso]><table"
-    assert_includes output, "</tr></table><![endif]-->#{note}"
+    [note, "\n#{note}\n", "<!-- b -->#{note}<!-- b -->", "<raw>#{note}</raw>", "\n<raw>\n#{note}\n</raw>\n", "<raw><!-- b -->#{note}#{note}</raw>"].each do |written|
+      output = render("<row>#{written}<columns>A</columns>#{written}</row>")
+
+      before, after = output.split(%r{<!--\[if mso\]><table [^>]*width="600"[^>]*><tr><!\[endif\]-->.*<!--\[if mso\]></tr></table><!\[endif\]-->}m)
+
+      assert_equal [written.scan(note).size] * 2, [before, after].map { |side| side.scan(note).size }, written
+    end
+  end
+
+  def test_an_image_or_a_shape_for_outlook_does_not_part_a_condition_from_its_table
+    ['<img src="a.png">', '<br>', '<hr>', '<v:rect fill="true" />', '<v:rect><v:fill src="a.png" /></v:rect>'].each do |content|
+      output = render("<row><raw>{% if a %}</raw><!--[if mso]>#{content}<![endif]--><columns>A</columns><raw>{% endif %}</raw></row>")
+
+      assert_includes output, '<tr><![endif]-->{% if a %}', content
+      assert_match(%r{\{% endif %\}<!--\[if mso\]></tr></table>}, output, content)
+    end
   end
 
   def test_an_authored_conditional_around_a_column_stays_inside_the_outlook_table
@@ -218,7 +231,9 @@ class GridTest < ActiveMailTest
       assert_includes output, "<![endif]-->{{/a}}#{tag}<!--[if mso]>"
     end
     # It prints something: the blank before it may matter.
-    assert_includes render("<row>#{column}<raw>{{a}} {{elsewhere}}</raw>#{column}</row>"), '{{a}} {{elsewhere}}'
+    ['{{a}} {{elsewhere}}', '{{a}} <b>{{b}}</b>', '<i>a</i> <b>b</b>'].each do |text|
+      assert_includes render("<row>#{column}<raw>#{text}</raw>#{column}</row>"), text
+    end
   end
 
   def test_columns_registered_under_another_tag_are_laid_out

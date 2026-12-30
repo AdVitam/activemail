@@ -16,7 +16,7 @@ module ActiveMail
       # Tags of a comment that Outlook reads, without those that enclose nothing.
       ENCLOSING_TAG = T.let(%r{<(/?)(?!(?:br|hr|img)\b)[a-z][^>]*(?<!/)>}i, Regexp)
       # Blanks a <raw> block would print: at its ends and between two template tags or comments.
-      RAW_BLANKS = T.let(/\A\s+|\s+\z|(?<=[}>])\s+(?=\{%|\{\{~?(?:[#\/^!]|\s*else[\s~}])|<)/, Regexp)
+      RAW_BLANKS = T.let(/\A\s+|\s+\z|(?<=[}>])\s+(?=\{%|\{\{~?(?:[#\/^!]|\s*else[\s~}])|<!--)/, Regexp)
 
       # `raws` maps the placeholder text of every <raw> block to its content.
       sig { params(raws: T::Hash[String, String]).void }
@@ -48,20 +48,31 @@ module ActiveMail
       private
 
       # Ours must stay within a ghost table of the author's, written in a comment or a <raw> block,
-      # and need not reach the content that the author shows to Outlook.
+      # and out of what stands there by itself: content for Outlook would take the place of a cell.
       sig { params(markers: T::Array[Node]).returns(T.nilable(Node)) }
       def outermost(markers)
-        markers.take_while { |marker| !markup?(marker) }.reverse.find { |marker| !outlook_content?(marker) }
+        markers.take_while { |marker| !markup?(marker) }.reverse.find { |marker| wraps?(marker) }
       end
 
       sig { params(marker: Node).returns(T::Boolean) }
-      def outlook_content?(marker)
-        marker.is_a?(Nokogiri::XML::Comment) && marker.content.match?(/\A\[if.*\[endif\]\z/m)
+      def wraps?(marker)
+        !source(marker).gsub(COMMENT) { |comment| half_condition?(comment) ? comment : '' }.strip.empty?
+      end
+
+      # `<!--[if !mso]><!-->` or `<!--<![endif]-->`
+      sig { params(comment: String).returns(T::Boolean) }
+      def half_condition?(comment)
+        comment.include?('[if') != comment.include?('[endif]')
       end
 
       sig { params(marker: Node).returns(T::Boolean) }
       def markup?(marker)
-        marker.to_html.gsub(@raw_blocks, @raws).gsub(COMMENT) { |comment| encloses?(comment) ? comment : '' }.match?(TAG)
+        source(marker).gsub(COMMENT) { |comment| encloses?(comment) ? comment : '' }.match?(TAG)
+      end
+
+      sig { params(marker: Node).returns(String) }
+      def source(marker)
+        marker.to_html.gsub(@raw_blocks, @raws)
       end
 
       # Whether Outlook reads in this comment a tag that opens or closes around the columns.

@@ -85,7 +85,9 @@ class DocumentLayoutTest < ActiveMailTest
     comment = document(deliver).at_xpath('//head/comment()').text
 
     assert_match(/\A\[if mso\]>.*<!\[endif\]\z/m, comment)
-    assert_includes comment, 'h6 { font-family: "Trebuchet MS", sans-serif !important; }'
+    selectors = comment[/([^{}>]+)\{ font-family: "Trebuchet MS", sans-serif !important; \}/, 1].split(',').map(&:strip)
+
+    assert_empty %w[body table td th div p a span li h1 h2 h3 h4 h5 h6] - selectors
   end
 
   def test_dark_mode_is_announced_and_delivered
@@ -142,6 +144,18 @@ class DocumentLayoutTest < ActiveMailTest
     assert_match(/\ATom & Léa <3\u034F\u200C\u00A0\u2007/, preheader.text)
     assert_match(/display:\s*none/, preheader['style'])
     assert_match(/mso-hide:\s*all/, preheader['style'])
+  end
+
+  def test_a_partial_of_a_host_layout_fills_the_head_and_the_preheader
+    templates = {
+      'layouts/host.html.inky-erb' => '<%= render layout: "layouts/activemail/document" do %><%= render "layouts/banner" %><%= yield %><% end %>',
+      'layouts/_banner.html.inky-erb' => '<% content_for(:preheader, "Preview") %><% content_for(:head) { tag.meta(name: "host") } %><p>banner</p>'
+    }
+    doc = document(render_layout(view: VIEW, css: ScssCompiler.compile, layout: 'layouts/host', templates: templates))
+
+    assert_match(/\APreview/, doc.at_css('body').first_element_child.text)
+    assert_equal 1, doc.css('head meta[name=host]').size
+    assert_match(/\Abanner\s*BODY_CONTENT\z/, doc.at_css('div.body').text.strip)
   end
 
   def test_no_preheader_without_text

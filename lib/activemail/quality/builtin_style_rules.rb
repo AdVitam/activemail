@@ -28,7 +28,7 @@ module ActiveMail
         (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
         |(?<![\w-])(?:rgb|hsl)a?\(\s*[^\s,()]+\s+[^\s,)]
         |:(?:is|where)\(
-        |:not\([^)]*,
+        |:not\((?:[^()]|\([^()]*\))*(?:\([^()]*)?,
         |\[[^\]]*(?:["']\s*|\w\s+)[is]\s*\]
         |@media[^{;]*[<>=]
         |unicode-range\s*:[^;}]*(?-i:u\+(?:\h*\?|[a-fA-F])|U\+\?)
