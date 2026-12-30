@@ -57,11 +57,12 @@ module ActiveMail
         VERTICAL_ALIGNMENTS.fetch(@node['valign'].to_s.strip.downcase, 'top')
       end
 
-      # `.columns` carries :gutter, and a phone keeps the desktop gutters it does not change.
+      # `.columns` carries :gutter. The phone classes are `!important`: set on one side alone, they
+      # would leave a padding of the author on the other.
       sig { returns(T::Array[String]) }
       def gutter_classes
         desktop = @gutters.filter_map { |side, gutter| "#{gutter}-#{side}" unless gutter == :gutter }
-        desktop + @phone_gutters.filter_map { |side, gutter| "small-#{gutter}-#{side}" unless gutter == @gutters[side] }
+        desktop + @phone_gutters.map { |side, gutter| "small-#{gutter}-#{side}" }
       end
     end
   end

@@ -16,6 +16,14 @@ class PreheaderHelperTest < ActiveMailTest
     assert_equal 'a' * 150, text('a' * 150)
   end
 
+  # `content_for` hands over escaped text.
+  def test_an_escaped_text_counts_as_it_reads
+    raw = "l'avis d'\u00E9t\u00E9 & l'automne"
+
+    assert_equal text(raw), text(ERB::Util.html_escape(raw))
+    assert_includes text(raw), "#{raw}#{FILLER * (100 - raw.length)}\u00AD"
+  end
+
   # Clients drop some of these: none of them hides the text everywhere.
   def test_every_way_to_hide_the_text_is_used
     style = Nokogiri::HTML.fragment(preheader('Tom')).at_css('div')['style']

@@ -26,6 +26,10 @@ class ScssFrameworkTest < ActiveMailTest
     css[/^#{Regexp.escape(selector)}\s*\{[^}]*\}/m].to_s
   end
 
+  def width_queries(css)
+    css.scan(/@media only screen and (\([^)]+\))/).flatten.uniq.sort
+  end
+
   def selectors(css)
     css.scan(/^\s*([^@{}]+?)\s*\{/).flatten.flat_map { |list| list.split(/,\s*/) }
   end
@@ -201,12 +205,12 @@ class ScssFrameworkTest < ActiveMailTest
   end
 
   def test_breakpoint_follows_the_container_width
-    assert_includes ScssCompiler.compile, '@media only screen and (min-width: 600px)'
+    assert_equal ['(max-width: 599px)', '(min-width: 600px)'], width_queries(ScssCompiler.compile)
 
     ActiveMail.configuration.container_width = 480
 
-    assert_includes ScssCompiler.compile, '@media only screen and (min-width: 480px)'
-    assert_includes host('$am-breakpoint: 640px'), '(min-width: 640px)'
+    assert_equal ['(max-width: 479px)', '(min-width: 480px)'], width_queries(ScssCompiler.compile)
+    assert_equal ['(max-width: 639px)', '(min-width: 640px)'], width_queries(host('$am-breakpoint: 640px'))
   end
 
   def test_h_line_rules
@@ -224,6 +228,19 @@ class ScssFrameworkTest < ActiveMailTest
     refute_includes query, '.small-12'
     { 'edge-left' => 16, 'gutter-right' => 8, 'flush-right' => 0 }.each do |name, pixels|
       assert_match(/\.small-#{name} \{\s*padding-#{name.split('-').last}: #{pixels}(px)? !important;/, query)
+    end
+  end
+
+  def test_column_gutters_follow_the_spacing_tokens
+    ActiveMail.tokens.spacing :container_gutter, '30px'
+    ActiveMail.tokens.spacing :sm, '10px'
+    css = ScssCompiler.compile
+
+    assert_match(/padding-left: 10px;\s*padding-right: 10px;/, block('.columns', css))
+    %w[left right].each do |side|
+      assert_match(/padding-#{side}: 30px;/, block(".edge-#{side}", css))
+      assert_match(/\.small-edge-#{side} \{\s*padding-#{side}: 30px !important;/, css)
+      assert_match(/\.small-gutter-#{side} \{\s*padding-#{side}: 10px !important;/, css)
     end
   end
 

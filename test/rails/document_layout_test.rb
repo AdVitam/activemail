@@ -84,10 +84,21 @@ class DocumentLayoutTest < ActiveMailTest
     html = deliver
     head = document(html).at_css('head').to_html
 
-    assert_match(/:root \{ color-scheme: light dark;/, head)
+    assert_match(/:root \{ color-scheme: light dark; supported-color-schemes: light dark;/, head)
     assert_match(/a\[x-apple-data-detectors\] \{ color: inherit !important/, head)
-    assert_match(/-webkit-text-size-adjust: 100%/, head)
+    assert_match(/-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%/, head)
     refute_match(/<html[^>]*style=/, html)
+  end
+
+  def test_the_head_sets_what_apple_mail_and_outlook_need
+    html = deliver
+    document = document(html)
+
+    assert document.at_css('head > meta[name="x-apple-disable-message-reformatting"]')
+    # Outlook only reads the resolution of a high-DPI screen inside <noscript>, with both namespaces declared.
+    assert_match(%r{\[if mso\]>\s*<noscript>.*<o:PixelsPerInch>96</o:PixelsPerInch>.*</noscript>}m, document.at_xpath('//head/comment()').text)
+    assert_match(/<html[^>]* xmlns:v="urn:schemas-microsoft-com:vml"/, html)
+    assert_match(/<html[^>]* xmlns:o="urn:schemas-microsoft-com:office:office"/, html)
   end
 
   def test_outlook_font_is_forced_from_its_token

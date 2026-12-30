@@ -16,7 +16,9 @@ module ActiveMail
     def activemail_preheader(text)
       return if text.blank?
 
-      missing = [PREVIEW_LENGTH - text.length, 0].max
+      text = ERB::Util.html_escape(text)
+      # `content_for` returns escaped text: an apostrophe would count for five characters.
+      missing = [PREVIEW_LENGTH - Nokogiri::HTML.fragment(text).text.length, 0].max
       filler = ((FILLER * missing) + (LAST_FILLER * missing)).html_safe
       content_tag(:div, safe_join([text, filler]), style: HIDDEN_STYLE)
     end

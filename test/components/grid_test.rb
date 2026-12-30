@@ -306,7 +306,7 @@ class GridTest < ActiveMailTest
     output = render("<row>#{%w[hide-for-large first last].map { |name| %(<columns large="6" class="#{name}">x</columns>) }.join}</row>")
     classes = cells(output).drop(1).map { |cell| cell['class'] }
 
-    assert_equal ['first edge-left small-edge-right columns', 'last edge-right small-edge-left columns'], classes
+    assert_equal ['first edge-left small-edge-left small-edge-right columns', 'last edge-right small-edge-left small-edge-right columns'], classes
   end
 
   def test_a_wide_column_hidden_on_desktop_keeps_the_lines_of_the_others
@@ -400,7 +400,8 @@ class GridTest < ActiveMailTest
   def test_edges_and_mobile_gutters_are_named_by_classes
     output = render("<row>#{'<columns large="4">x</columns>' * 3}</row>")
 
-    assert_equal(['edge-left small-edge-right columns', 'small-edge-left small-edge-right columns', 'edge-right small-edge-left columns'], cells(output).map { |cell| cell['class'] })
+    assert_equal(['edge-left small-edge-left small-edge-right columns', 'small-edge-left small-edge-right columns',
+                  'edge-right small-edge-left small-edge-right columns'], cells(output).map { |cell| cell['class'] })
   end
 
   def test_columns_kept_side_by_side_on_mobile_keep_their_gutters
@@ -413,21 +414,22 @@ class GridTest < ActiveMailTest
   def test_columns_paired_on_mobile_get_the_gutters_of_their_mobile_line
     output = render("<row>#{'<columns small="6" large="3">x</columns>' * 4}</row>")
 
-    assert_equal(['edge-left columns', 'small-edge-right columns', 'small-edge-left columns', 'edge-right columns'],
+    assert_equal(['edge-left small-edge-left small-gutter-right columns', 'small-gutter-left small-edge-right columns',
+                  'small-edge-left small-gutter-right columns', 'edge-right small-gutter-left small-edge-right columns'],
                  cells(output).map { |cell| cell['class'] })
   end
 
   def test_columns_stacked_on_desktop_only_get_inner_gutters_on_mobile
     output = render('<row><columns small="6" large="12">a</columns><columns small="6" large="12">b</columns></row>')
 
-    assert_equal(['edge-left edge-right small-gutter-right columns', 'edge-left edge-right small-gutter-left columns'],
+    assert_equal(['edge-left edge-right small-edge-left small-gutter-right columns', 'edge-left edge-right small-gutter-left small-edge-right columns'],
                  cells(output).map { |cell| cell['class'] })
   end
 
   def test_nested_edges_are_flush
     nested = cells(render("<row><columns>#{halves}</columns></row>")).select { |cell| cell['class'].include?('flush') }
 
-    assert_equal(['flush-left small-flush-right columns', 'flush-right small-flush-left columns'], nested.map { |cell| cell['class'] })
+    assert_equal(['flush-left small-flush-left small-flush-right columns', 'flush-right small-flush-left small-flush-right columns'], nested.map { |cell| cell['class'] })
   end
 
   def test_valign_reaches_the_outlook_cell_and_the_box

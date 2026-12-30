@@ -28,6 +28,8 @@ class RenderingTest < ActiveMailTest
     beside_cell: '<row><td id="a">a</td><columns large="6" id="b">b</columns></row>',
     block_grid: '<block-grid up="2"><columns id="a">a</columns><columns id="b">b</columns></block-grid>',
     raw_blanks: "<row><columns large=\"6\" id=\"a\">a</columns><raw>\n<!-- c -->\n</raw><columns large=\"6\" id=\"b\">b</columns></row>",
+    padded: "<row>#{%w[a b].map { |id| %(<columns large="6" style="padding:40px"><p id="#{id}">#{id}</p></columns>) }.join}</row>",
+    padded_pairs: "<row>#{%w[a b c d].map { |id| %(<columns small="6" large="3" style="padding:0 24px"><p id="#{id}">#{id}</p></columns>) }.join}</row>",
     collapse: '<row class="collapse"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
     middle: '<row><columns large="6" valign="middle" id="a"><spacer size="100"></spacer></columns>' \
             '<columns large="6" valign="middle" id="b">b</columns></row>',
@@ -200,6 +202,21 @@ class RenderingTest < ActiveMailTest
     assert_in_delta a.left, c.left, ROUNDING
     assert_in_delta MOBILE - GUTTER, b.right, ROUNDING
     assert_in_delta b.right, d.right, ROUNDING
+  end
+
+  def test_stacked_columns_with_a_padding_line_up_on_mobile
+    %w[a b].map { |id| element(:padded, id, width: MOBILE).cell }.each do |cell|
+      assert_in_delta GUTTER, cell.left, ROUNDING
+      assert_in_delta MOBILE - GUTTER, cell.right, ROUNDING
+    end
+  end
+
+  def test_paired_columns_with_a_padding_line_up_on_mobile
+    a, b, c, d = %w[a b c d].map { |id| element(:padded_pairs, id, width: MOBILE).cell }
+
+    [a, c].each { |cell| assert_in_delta GUTTER, cell.left, ROUNDING }
+    [b, d].each { |cell| assert_in_delta MOBILE - GUTTER, cell.right, ROUNDING }
+    assert_in_delta b.left - a.right, d.left - c.right, ROUNDING
   end
 
   def test_a_column_hidden_on_phones_takes_no_gutter

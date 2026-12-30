@@ -120,6 +120,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   `$am-container-gutter`, `Components::ButtonRenderer`, `Core::INTERIM_TH_TAG`.
 - `$am-button-radius`, `$am-button-primary-border` and
   `$am-button-secondary-border`: nothing read them.
+- The `am-dark-rules` mixin, replaced by `am-dark`, and `width: auto` on `.menu`.
 
 ## [2.1.4] - 2026-12-28
 

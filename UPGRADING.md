@@ -13,6 +13,9 @@ needs Dart Sass 1.79 or later. Under Propshaft, run
 delete `app/assets/stylesheets/activemail/_activemail_tokens.scss`, written by earlier
 versions: ejected partials would keep reading it.
 
+The generators are now called `activemail:install`, `activemail:views`,
+`activemail:styles` and `activemail:component`, no longer `active_mail:*`.
+
 ## Grid
 
 `<columns>` renders a `<div class="column small-N">` box around a table whose
@@ -71,6 +74,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `style` of a `<button>` on the link | `background`, `border`, `border-radius`, `box-shadow` on the cell, the `padding` shorthand on both, the rest on the link, `padding-left` and the like included: Outlook for Windows ignores them there |
 | `class` and `style` of an `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
 | `style` of a `<callout>` on the table, its `class` on the cell | both on the cell: `margin` and `width` no longer act on the table |
+| `.menu { width: auto !important }` | gone: a `table { width: 100% }` of your own now applies to a `<menu>` |
 | `Components::ButtonRenderer` | `Components::Button` |
 
 The text of a `<menu>` or a `<callout>` is no longer bold, nor centred in a
@@ -123,7 +127,8 @@ drop its copy of the document:
 - Outlook for Windows uses a single font for all the text, headings included:
   `config.tokens.font :outlook`, `Arial, sans-serif` by default. Set it if you
   customised `body` or `heading`.
-- Copies of the dark mixin and of the `[data-ogsc]` media query can be replaced:
+- The `am-dark-rules` mixin is gone: include `am-dark`, which also replaces your copies
+  of the dark mixin and of the `[data-ogsc]` media query:
 
   ```scss
   @use "activemail/activemail" as am;

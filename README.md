@@ -162,6 +162,10 @@ your own rules in the `am-dark` mixin to cover both, or set
 
 The mixin can also be included inside one of your rules.
 
+Write the dark rules of a single view in `content_for(:head)`: Gmail ignores a
+`<style>` in the body, and the email declares dark support only from its stylesheets
+and `content_for(:head)`.
+
 ### Text and background
 
 Several clients (La Poste, SFR, the Yahoo and AOL apps) drop `<body>` and its
@@ -197,9 +201,10 @@ parsed framework CSS is cached per stylesheet, so it is parsed once, not once pe
 email.
 
 Premailer does not keep every at-rule of a `<style>`: it empties `@keyframes`,
-`@supports`, `@layer` and `@container`, and applies to every screen the rules that
-follow an `@media` nested in another one. Put the first four in a `<style data-premailer="ignore">`, which is delivered
-as written, and do not nest `@media`: Outlook.com ignores it anyway.
+`@supports`, `@layer` and `@container`, drops `@import`, and applies to every screen
+the rules that follow an `@media` nested in another one. Put the first five in a
+`<style data-premailer="ignore">`, which is delivered as written, and do not nest
+`@media`: Outlook.com ignores it anyway.
 
 Premailer removes every `<script>`, JSON-LD included: write
 [Gmail markup](https://developers.google.com/workspace/gmail/markup/getting-started)

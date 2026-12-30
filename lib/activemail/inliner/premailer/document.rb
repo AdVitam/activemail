@@ -86,6 +86,9 @@ module ActiveMail
           # Premailer inlines the rules of a media type without a condition, whatever the type.
           SCREENLESS = /\A(?:(?:only )?(?:print|speech)|not (?:screen|all))\z/i
 
+          # css_parser only splits a list of media types at a comma followed by a space, which minifiers remove.
+          MEDIA_QUERIES = /@media[^{;]*/i
+
           sig { params(block: String, options: T::Hash[Symbol, T.untyped]).void }
           def add_block!(block, options = {})
             Document.rule_sets.fetch([Digest::SHA256.hexdigest(block), options]) { parse(block, options) }.each do |rule_set, media_types|
@@ -98,7 +101,7 @@ module ActiveMail
           sig { params(block: String, options: T::Hash[Symbol, T.untyped]).returns(T::Array[T.untyped]) }
           def parse(block, options)
             parser = ::CssParser::Parser.new(PARSER_OPTIONS)
-            parser.add_block!(block, options)
+            parser.add_block!(block.gsub(MEDIA_QUERIES) { |queries| queries.gsub(/,\s*/, ', ') }, options)
             rule_sets = T.let([], T::Array[T.untyped])
             parser.each_rule_set do |rule_set, media_types|
               WholeSelectors.rejoin(rule_set.selectors)
