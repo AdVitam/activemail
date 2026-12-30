@@ -37,7 +37,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   padding of the inner cell. The grid no longer depends on `box-sizing`, which
   Orange webmail removes, and no longer emits layout `<th>` cells.
 - Column sizes and gutters are resolved in one pass over the document. The HTML is
-  lighter: by 29% on our 12-row reference email, less when text makes up more of it.
+  lighter: by 28% on our 12-row reference email, less when text makes up more of it.
 - `<button>` and `<cta>` share one class. Author `background`, `border` and
   `box-shadow` go to the painted cell, the rest to the text.
 - Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
