@@ -142,10 +142,11 @@ class StylesGeneratorTest < Rails::Generators::TestCase
     assert_generated 'app/assets/stylesheets/activemail/_components.scss'
   end
 
-  def test_does_not_eject_the_erb_token_bridge
+  # Verbatim: evaluating its ERB would freeze the tokens at the time of the copy.
+  def test_ejects_the_token_bridge_verbatim
     run_generator
 
-    refute File.exist?(File.join(destination_root, 'app/assets/stylesheets/activemail/_activemail_tokens.scss.erb'))
+    assert_includes file_content('app/assets/stylesheets/activemail/_activemail_tokens.scss.erb'), '<%= ActiveMail.scss_variables %>'
   end
 end
 

@@ -109,8 +109,8 @@ Defaults are neutral (a calm teal `primary`, near-black `text`, white
 token: `primary_text`/`secondary_text` → `button_text`, `primary_border`/
 `secondary_border` → none, `info_box_background`/`_border`/`_text` →
 `background`/`border`/`text`. Ruby components and the stylesheet read the same
-resolved values. Under Sprockets the SCSS bridge is a
-preprocessed partial; under Propshaft run `rake activemail:tokens:export` to
+resolved values. Under Sprockets the SCSS bridge is a preprocessed partial,
+ejected with the others; under Propshaft run `rake activemail:tokens:export` to
 materialize a static `app/assets/stylesheets/_activemail_tokens.scss`.
 
 ## Styling
@@ -154,6 +154,14 @@ your own rules in the `am-dark` mixin to cover both, or set
   .panel { background-color: am.$am-dark-panel !important; }
 }
 ```
+
+The mixin can also be included inside one of your rules.
+
+### Text and background
+
+Several clients (La Poste, SFR, the Yahoo and AOL apps) drop `<body>` and its
+style. The text color is repeated on `.container`; the page background is not:
+set it on a `<wrapper>` if the email needs it.
 
 ## Layouts
 
@@ -436,8 +444,12 @@ The Guard checks byte size (Gmail clips ~102 KB), the size of the `<style>` bloc
 table except data tables with a `th[scope]`, `alt` and a numeric `width` on every
 image, `lang` on full
 documents, a single `<html>`/`<body>`, missing translations, a non-blank
-`<title>`, an `href` on every link, unresolved `{{placeholders}}`, CSS colors
-clients ignore (`rgba()`, `rgb(… %)`, `hsl()`, `color-mix()`, `var()`), and — given a
+`<title>`, an `href` on every link, unresolved `{{placeholders}}`, colors
+that clients drop from a `style` attribute (`unsupported_color`: `rgba()`,
+`#RRGGBBAA`, `rgb()` with spaces or `%`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`,
+`oklch()`, `color()`, `color-mix()`, `light-dark()`, `var()`), CSS in a `<style>` block
+that Gmail cannot parse and drops with the whole block (`gmail_syntax`: modern
+color notations, `:is()`, `:where()`, `:not(.a, .b)`, `@media (width >= 500px)`), and — given a
 message — a plain text part free of HTML entities. A mailer that declines to
 send (`NullMail`) is a violation unless it is listed in `allow_declined`
 (`assert_email_quality(mail, allow_declined: true)` or
@@ -519,9 +531,10 @@ ActiveMail::Core.new(column_count: 24, container_width: 480).transpile(source)
 
 ```bash
 bundle install
-bundle exec rake test     # minitest
+bundle exec rake test            # minitest
+bundle exec rake test:rendering  # needs Chrome or Chromium (or CHROME_BIN)
 bundle exec rubocop
-bundle exec srb tc        # Sorbet
+bundle exec srb tc               # Sorbet
 ```
 
 ## License

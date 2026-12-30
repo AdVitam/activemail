@@ -38,6 +38,12 @@ class DocumentLayoutTest < ActiveMailTest
     assert_instance_of ActiveMail::StylesheetNotFound, error.cause
   end
 
+  def test_the_byte_order_mark_of_a_compressed_stylesheet_does_not_void_its_first_rule
+    html = render_layout(view: '<row><columns class="note">x</columns></row>', css: "\uFEFF.note{color:#123456}.other::after{content:\"é\"}")
+
+    assert_match(/color: #123456/, document(html).at_css('.note')['style'].to_s)
+  end
+
   def test_head_rules_the_inliner_must_not_touch_reach_the_client
     html = deliver
     head = document(html).at_css('head').to_html

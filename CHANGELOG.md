@@ -22,7 +22,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   of a stack is missing.
 - `:root { color-scheme }`, `text-size-adjust`, and a rule that keeps Apple Mail
   from restyling the dates, addresses and phone numbers it detects.
-- SCSS mixin `am-dark` for the host's own dark rules, and `$am-dark-enabled`.
+- SCSS mixin `am-dark` for the host's own dark rules, at the root or inside a rule,
+  and `$am-dark-enabled`.
 - `button_y` and `button_x` spacing tokens.
 - Quality rules `head_style_size`, `adjacent_braces`, `img_width` and
   `gmail_syntax` (modern colours, selectors and media queries that make Gmail drop
@@ -51,6 +52,9 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   which makes Gmail drop the whole `style` attribute.
 - An email without dark rules declares `color-scheme: light only`: the Gmail apps
   no longer recolour it.
+- The text of a `<menu>` is no longer bold: the weight came from its layout `<th>`.
+- `activemail:styles` ejects the token bridge too: Sprockets could not compile the
+  ejected partials without it.
 - `table_role` accepts a data table that has its own `th[scope]`.
 - Dart Sass 1.79 or later is required to compile the stylesheet.
 - Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
@@ -76,6 +80,11 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Orange webmail shows the phone version of `hide-for-large` rows and spacers
   instead of nothing.
 - The default dark colours compile to hexadecimal.
+- An image with a `height` attribute keeps its ratio on phones.
+- The text colour reaches the clients that drop `<body>` (La Poste, SFR, the Yahoo
+  and AOL apps).
+- The first rule of a compressed stylesheet that holds a non-ASCII character is no
+  longer lost to its byte order mark.
 - Three-digit colours are expanded in `bgcolor` attributes, even from a compressed
   stylesheet.
 - `activemail:tokens:export` writes where Sass finds the partial from the gem's
@@ -86,7 +95,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - The Roadie inliner. It skipped the Outlook `bgcolor` conversion and kept
   `!important` in `style` attributes.
 - `large-N`, `first` and `last` column classes, `.expander`, `$am-gutter`,
-  `$am-container-gutter`, `Components::ButtonRenderer`.
+  `$am-container-gutter`, `Components::ButtonRenderer`, `Core::INTERIM_TH_TAG`.
 - `$am-button-radius`, `$am-button-primary-border` and
   `$am-button-secondary-border`: nothing read them.
 

@@ -32,7 +32,14 @@ body {
   color: $am-text;
 }
 
+// The text color of a client that drops <body>. Not on .columns: it would beat the color of a panel.
+.container {
+  color: $am-text;
+}
+
+// Without `height: auto`, a `height` attribute distorts an image narrowed by the screen.
 img {
   border: 0;
+  height: auto;
   max-width: 100%;
 }

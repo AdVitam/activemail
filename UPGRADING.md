@@ -55,6 +55,9 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `class` and `style` of a `<callout>`, `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
 | `Components::ButtonRenderer` | `Components::Button` |
 
+The text of a `<menu>` is no longer bold: the weight came from the `<th>`. Add
+`font-weight: bold` to `.menu-item` to keep it.
+
 `<info-box>` needs the framework stylesheet: it has no inline colours of its own,
 so tokens given to a dedicated `Core` do not reach it.
 
@@ -106,12 +109,21 @@ drop its copy of the document:
   }
   ```
 
-- Ejected SCSS partials (`activemail:styles`) must be re-ejected.
+- Ejected SCSS partials (`activemail:styles`) must be re-ejected. The token bridge
+  `_activemail_tokens.scss.erb` now comes with them, so Sprockets compiles them
+  without another step.
+- `.container` carries the text color, for the clients that drop `<body>`: a color
+  you set on `body` alone no longer reaches the text. Use `config.tokens.color :text`.
+- Images have `height: auto`, so a `height` attribute no longer distorts them on a
+  phone. To force another ratio, set `height` in the `style` of the image.
 
 ## Inliner
 
 `config.inliner = :roadie` raises an `ArgumentError`: use `:premailer`, or your
 own `ActiveMail::Inliner::Base` subclass.
+
+`ActiveMail::Core::INTERIM_TH_TAG` is gone: a component of your own can write its
+`<td>` directly.
 
 ## Quality
 
@@ -125,6 +137,10 @@ attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block
 `lab()` and `hwb()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
 to `BuiltinStyleRules`.
+
+The guard reads the delivered email. Premailer drops some colors before that, and
+they are lost without a violation: `rgb(0 0 0 / 10%)` or `oklch()` in a `border` or
+in a `background` that has other values.
 
 ---
 

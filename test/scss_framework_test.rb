@@ -75,6 +75,18 @@ class ScssFrameworkTest < ActiveMailTest
     assert_match(/\[data-ogsc\] \.quote \{\s*color: #010203/, css)
   end
 
+  def test_the_public_mixin_works_inside_a_rule
+    css = ScssCompiler.compile(<<~SCSS)
+      @use "activemail/activemail" as am;
+      .quote, .panel { @include am.am-dark { color: #010203 !important; a { color: #040506 !important; } } }
+    SCSS
+
+    assert_match(/@media \(prefers-color-scheme: dark\) \{\s*\.quote, \.panel \{\s*color: #010203/, css)
+    assert_match(/\[data-ogsc\] \.quote, \[data-ogsc\] \.panel \{\s*color: #010203/, css)
+    assert_match(/\[data-ogsc\] \.quote a, \[data-ogsc\] \.panel a \{\s*color: #040506/, css)
+    refute_match(/(?:quote|panel) \[data-ogsc\]/, css)
+  end
+
   def test_disabling_dark_mode_also_silences_the_host_rules
     css = ScssCompiler.compile(<<~SCSS)
       @use "activemail/activemail" as am with ($am-dark-enabled: false);

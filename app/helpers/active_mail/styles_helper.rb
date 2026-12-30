@@ -20,7 +20,8 @@ module ActiveMail
     def activemail_compiled_css(logical_path)
       asset = logical_path.end_with?('.css') ? logical_path : "#{logical_path}.css"
       css = ActiveMail::AssetPipeline.current.read(asset)
-      return css if css.present?
+      # Compressed Sass output with a non-ASCII character starts with a BOM, which would void the first rule.
+      return css.delete_prefix("\uFEFF") if css.present?
 
       raise ActiveMail::StylesheetNotFound, "stylesheet #{asset.inspect} is missing or empty in the asset pipeline"
     end

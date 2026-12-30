@@ -21,6 +21,7 @@ module ActiveMail
       }ix
       # Valid CSS that Gmail cannot parse: it then drops the whole <style> block.
       # https://developers.google.com/workspace/gmail/design/css
+      # The inliner splits `:not(.a, .b)` at the comma: the last alternative finds the orphan parenthesis.
       GMAIL_SYNTAX_ERROR = /
         (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
         |(?<![\w-])(?:rgb|hsl)a?\(\s*[^\s,()]+\s+[^\s,)]
@@ -28,6 +29,7 @@ module ActiveMail
         |:not\([^)]*,
         |\[[^\]]*["'\w]\s+[is]\s*\]
         |@media[^{;]*[<>=]
+        |(?<=\A|[{}])[^(){}"']*\)
       /ix
       CSS_COMMENT = %r{/\*.*?\*/}m
 

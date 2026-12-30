@@ -1,13 +1,14 @@
 // Dark mode: prefers-color-scheme + [data-ogsc] (Outlook.com, Outlook apps). No
 // chained classes: Outlook.com only renames the first one. Colors derived from tokens — pure black/white crush contrast.
 
+@use "sass:selector";
 @use "settings" as *;
 
 // Always-true feature query: inliners drop bare [data-ogsc] rules (no element
 // matches) but preserve conditioned media queries.
 $-ogsc-query: "screen and (max-width: 9999px)";
 
-// Public: hosts wrap their own dark rules in it.
+// Public: hosts wrap their own dark rules in it, or include it inside one of their rules.
 @mixin am-dark {
   @if $am-dark-enabled {
     @media (prefers-color-scheme: dark) {
@@ -15,8 +16,15 @@ $-ogsc-query: "screen and (max-width: 9999px)";
     }
 
     @media #{$-ogsc-query} {
-      [data-ogsc] {
-        @content;
+      @if & {
+        // The attribute is on an ancestor of the element, never below it.
+        @at-root #{selector.nest("[data-ogsc]", &)} {
+          @content;
+        }
+      } @else {
+        [data-ogsc] {
+          @content;
+        }
       }
     }
   }

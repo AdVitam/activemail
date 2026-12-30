@@ -15,6 +15,8 @@ class RenderingTest < ActiveMailTest
   # Column widths are floored to a whole pixel.
   ROUNDING = 1
 
+  IMAGE = ['<svg xmlns="http://www.w3.org/2000/svg" width="568" height="284"/>'].pack('m0').freeze
+
   SAMPLES = {
     halves: '<row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
     thirds: '<row><columns large="4" id="a">a</columns><columns large="4" id="b">b</columns><columns large="4" id="c">c</columns></row>',
@@ -48,6 +50,12 @@ class RenderingTest < ActiveMailTest
               '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     spacer: '<row><columns id="a"><spacer size-sm="10" size-lg="40"></spacer></columns></row>',
     button: '<row><columns><button class="expand" href="https://example.com" id="a">Go</button></columns></row>',
+    button_label: '<row><columns><button class="expand" href="https://example.com"><span id="a">Go</span></button></columns></row>',
+    centered: '<row><columns class="text-center"><span id="a">a</span></columns></row>',
+    mobile_text: '<row><columns><p class="hide-for-large" id="a">a</p><callout class="hide-for-large" id="b">b</callout></columns></row>',
+    visible_cells: '<row><columns><table width="100%"><tr><td class="show-for-large" id="a">a</td><td class="show-for-large" id="b">b</td></tr>' \
+                   '</table></columns></row>',
+    image: "<row><columns><img src=\"data:image/svg+xml;base64,#{IMAGE}\" width=\"568\" height=\"284\" alt=\"\" id=\"a\"></columns></row>",
     # Its first column is widened after delivery.
     oversized: '<row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>'
   }.freeze
@@ -210,7 +218,25 @@ class RenderingTest < ActiveMailTest
     %i[visible_row visible_panel].each { |sample| assert_equal [0, 0], widths(sample, %w[a b], width: MOBILE) }
   end
 
+  WITH_MEDIA_QUERIES.each do |client|
+    define_method("test_text_hidden_on_desktop_#{client}") do
+      assert_equal [0, 0], heights(:mobile_text, client: client)
+      heights(:mobile_text, client: client, width: MOBILE).each { |height| assert_operator height, :>, 10 }
+    end
+
+    define_method("test_cells_shown_on_desktop_stay_side_by_side_#{client}") do
+      a, b = %w[a b].map { |id| element(:visible_cells, id, client: client).cell }
+
+      assert_in_delta a.top, b.top, ROUNDING
+      assert_operator b.left, :>=, a.right
+    end
+  end
+
   WITHOUT_DESKTOP_RULES.each do |client|
+    define_method("test_the_mobile_text_remains_#{client}") do
+      heights(:mobile_text, client: client).each { |height| assert_operator height, :>, 10 }
+    end
+
     define_method("test_the_mobile_alternative_remains_#{client}") do
       assert_equal [false, true, true], shown(:visibility, %w[a b c], client: client)
       assert_one_line columns(:visibility, %w[b c], client: client), CONTAINER
@@ -239,6 +265,25 @@ class RenderingTest < ActiveMailTest
     CLIENTS.each_key do |client|
       assert_in_delta CONTAINER - (2 * GUTTER), element(:button, 'a', client: client).cell.width, ROUNDING, client
       assert_in_delta MOBILE - (2 * GUTTER), element(:button, 'a', client: client, width: MOBILE).cell.width, ROUNDING, client
+    end
+  end
+
+  def test_centered_text_sits_in_the_middle
+    %i[button_label centered].product(CLIENTS.keys, [DESKTOP, MOBILE]) do |sample, client, width|
+      label = element(sample, 'a', client: client, width: width).cell
+
+      assert_in_delta width / 2.0, label.left + (label.width / 2), ROUNDING, "#{sample} #{client} #{width}"
+    end
+  end
+
+  def test_an_image_narrowed_by_the_screen_keeps_its_ratio
+    CLIENTS.each_key do |client|
+      [[DESKTOP, 568], [MOBILE, MOBILE - (2 * GUTTER)]].each do |width, expected|
+        image = element(:image, 'a', client: client, width: width).cell
+
+        assert_in_delta expected, image.width, ROUNDING, client
+        assert_in_delta expected / 2.0, image.height, ROUNDING, client
+      end
     end
   end
 
@@ -275,6 +320,10 @@ class RenderingTest < ActiveMailTest
 
   def widths(sample, ids, **)
     columns(sample, ids, **).map(&:width)
+  end
+
+  def heights(sample, **)
+    %w[a b].map { |id| element(sample, id, **).cell.height }
   end
 
   def assert_one_line(boxes, available)

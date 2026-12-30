@@ -62,6 +62,14 @@ class ScssRenderHarnessTest < ActiveMailTest
     assert_empty(styled.reject { |node| node['class'].split.intersect?(%w[body container columns]) })
   end
 
+  # On the container alone, so that a nested column keeps the color of its panel.
+  def test_the_text_color_survives_a_dropped_body
+    color = /(?<![\w-])color: #1a1a1a/
+
+    assert_match color, delivered.at_css('.container')['style']
+    assert_empty(delivered.css('.columns').select { |column| column['style'].match?(color) })
+  end
+
   def test_outer_gutter_is_inlined_on_the_edge_columns_only
     first, last = delivered.css('.columns').select { |column| %w[A B].include?(column.text) }
 
