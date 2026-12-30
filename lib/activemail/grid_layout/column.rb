@@ -8,14 +8,12 @@ require_relative 'scope'
 
 module ActiveMail
   class GridLayout
-    # One <columns> node, placed on its line.
     class Column
       extend T::Sig
 
       # `center` is not a valid value, but browsers read it as `middle`.
       VERTICAL_ALIGNMENTS = T.let({ 'middle' => 'middle', 'center' => 'middle', 'bottom' => 'bottom' }.freeze, T::Hash[String, String])
 
-      # A column spans the whole line of a phone by default.
       sig { params(node: Nokogiri::XML::Node, column_count: Integer).returns(Integer) }
       def self.small(node, column_count)
         (ActiveMail.parse_positive_integer(node['small']) || column_count).clamp(1, column_count)

@@ -7,7 +7,6 @@ require 'generators/activemail/component_generator'
 require 'generators/activemail/install_generator'
 require_relative 'support/dummy_runner'
 
-# Follows the instructions of the generators in an application of its own.
 class ComponentIntegrationTest < Minitest::Test
   TO_PREPARE = /^Rails\.application\.config\.to_prepare do\n.*?^end$/m
 

@@ -13,9 +13,8 @@ module ActiveMail
       def inline(html)
         # Loaded on first use: premailer is slow to load and a host with another inliner never needs it.
         require_relative 'premailer/document'
-        # warn_level NONE: premailer's un-inlinable-CSS warnings are noise at delivery
-        # time; the quality layer is where coverage gaps should surface.
-        # rgb_to_hex_attributes would turn a translucent background into an opaque one.
+        # rgb_to_hex_attributes would turn a translucent background into an opaque one, and the
+        # warnings are noise at delivery time: the quality layer reports the unsupported CSS.
         inlined = Document.new(html, with_html_string: true, rgb_to_hex_attributes: false,
                                      warn_level: ::Premailer::Warnings::NONE).to_inline_css
         ImportantStripper.call(inlined)

@@ -1,6 +1,5 @@
-// ActiveMail email framework entry point. Critical styles are inlined by the
-// configured CSS inliner (La Poste, SFR, and Gmail in a phone browser or with a
-// non-Google account strip <style>); only media-query and dark-mode enhancements stay in the <head>.
+// La Poste, SFR, and Gmail in a phone browser or with a non-Google account strip <style>:
+// only enhancements may rely on the rules the inliner leaves there (media queries, dark mode).
 @forward "settings";
 @use "settings" as *;
 @use "grid";

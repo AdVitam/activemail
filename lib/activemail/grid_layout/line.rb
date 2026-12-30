@@ -9,7 +9,6 @@ require_relative 'scope'
 
 module ActiveMail
   class GridLayout
-    # The columns sharing one line on desktop, and the lines they form on a phone.
     class Line
       extend T::Sig
 

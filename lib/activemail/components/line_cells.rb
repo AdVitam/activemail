@@ -66,7 +66,6 @@ module ActiveMail
           node.is_a?(Nokogiri::XML::Text) && node.content.match?(Core::RAW_PLACEHOLDER)
         end
 
-        # Blanks and <raw> blocks.
         sig { params(node: Node).returns(T::Boolean) }
         def filler?(node)
           return false unless node.text?

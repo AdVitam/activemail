@@ -8,7 +8,6 @@ require_relative 'rule'
 
 module ActiveMail
   module Quality
-    # The built-in rules that read the CSS: the <style> blocks and the style attributes.
     class BuiltinStyleRules
       extend T::Sig
 
@@ -19,11 +18,8 @@ module ActiveMail
         |\b(?:rgba|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|var|cross-fade)\(
         |(?<![\w/&])\#(?:\h{8}|\h{4})\b
       }ix
-      # Valid CSS that Gmail cannot parse: it then drops the whole <style> block.
-      # https://developers.google.com/workspace/gmail/design/css
-      # `!IMPORTANT`: https://github.com/hteumeuleu/email-bugs/issues/13
-      # `unicode-range`: https://github.com/hteumeuleu/email-bugs/issues/167
-      # The last alternative finds a closing parenthesis that nothing opens.
+      # Gmail drops the whole <style> block: https://developers.google.com/workspace/gmail/design/css
+      # `!IMPORTANT` and `unicode-range`: https://github.com/hteumeuleu/email-bugs/issues/13 and 167.
       GMAIL_SYNTAX_ERROR = /
         (?<![\w-])(?:oklch|oklab|lch|lab|hwb|color|color-mix|cross-fade)\(
         |(?<![\w-])(?:rgb|hsl)a?\(\s*[^\s,()]+\s+[^\s,)]

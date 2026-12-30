@@ -25,7 +25,6 @@ module ActiveMail
         @raw_blocks = T.let(Regexp.union(raws.keys), Regexp)
       end
 
-      # Splits columns of one parent into runs that nothing else interrupts.
       sig { params(columns: T::Array[Node]).returns(T::Array[T::Array[Node]]) }
       def runs(columns)
         columns.slice_when { |left, right| (markers(left, :next).last || left).next != right }.to_a
@@ -120,7 +119,6 @@ module ActiveMail
         end
       end
 
-      # The markers before the first column, then those after each one.
       sig { params(run: T::Array[Node]).returns(T::Array[T::Array[Node]]) }
       def around(run)
         [markers(run.fetch(0), :previous), *run.map { |column| markers(column, :next) }]
