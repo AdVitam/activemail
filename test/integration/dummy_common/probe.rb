@@ -39,4 +39,7 @@ result['missing_stylesheet'] = capture { BrokenMailer.hello.message }
 result['annotation_extensions'] = Rails::SourceAnnotationExtractor::Annotation.extensions.map { |pattern, _| pattern.source }
 result['first_preview'] = NotifierMailerPreview.preview_name
 result['previews'] = ActiveMail::Quality::PreviewRenderer.all.map { |preview, email| ActiveMail::Quality::PreviewRenderer.key(preview, email) }.sort
+require 'rake'
+Rails.application.load_tasks
+result['export_task_actions'] = Rake::Task['activemail:tokens:export'].actions.size
 puts "PROBE_JSON:#{JSON.generate(result)}"

@@ -31,6 +31,12 @@ class PremailerInlinerTest < ActiveMailTest
     assert_match(/<p[^>]*style="[^"]*color:\s*red/i, output)
   end
 
+  def test_bgcolor_attributes_get_six_digit_colors
+    output = ActiveMail::Inliner::Premailer.new.inline('<style>td{background-color:#fab}</style><table><tr><td>x</td></tr></table>')
+
+    assert_includes output, 'bgcolor="#ffaabb"'
+  end
+
   def test_parses_the_stylesheet_once_for_many_renders
     inliner = ActiveMail::Inliner::Premailer.new
     5.times { |i| inliner.inline("#{STYLE}<p class=\"a\">#{i}</p>") }

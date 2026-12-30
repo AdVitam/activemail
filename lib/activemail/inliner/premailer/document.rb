@@ -87,14 +87,26 @@ module ActiveMail
         module CompactOutput
           extend T::Sig
 
+          SHORT_HEX = /\A#(\h)(\h)(\h)\z/
+
           sig { params(options: T::Hash[Symbol, T.untyped]).returns(String) }
           def to_html(options = {})
+            expand_bgcolors
             super(options.merge(save_with: Libxml::COMPACT_HTML))
           end
 
           sig { params(options: T::Hash[Symbol, T.untyped]).returns(String) }
           def to_xhtml(options = {})
+            expand_bgcolors
             super(options.merge(save_with: Libxml::COMPACT_XHTML))
+          end
+
+          private
+
+          # Sass shortens colours to three digits, which old HTML attributes do not reliably support.
+          sig { void }
+          def expand_bgcolors
+            T.unsafe(self).xpath('//@bgcolor').each { |color| color.value = color.value.sub(SHORT_HEX, '#\1\1\2\2\3\3') }
           end
         end
 

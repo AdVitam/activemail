@@ -110,7 +110,7 @@ token: `primary_text`/`secondary_text` → `button_text`, `primary_border`/
 `background`/`border`/`text`. Ruby components and the stylesheet read the same
 resolved values. Under Sprockets the SCSS bridge is a
 preprocessed partial; under Propshaft run `rake activemail:tokens:export` to
-materialize a static `_activemail_tokens.scss`.
+materialize a static `app/assets/stylesheets/_activemail_tokens.scss`.
 
 ## Styling
 

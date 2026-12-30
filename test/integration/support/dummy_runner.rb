@@ -44,6 +44,10 @@ module DummyAppAssertions
     assert_equal '<style>.a{color:red}</style><p class="a">x</p>', welcome['attachment']
   end
 
+  def assert_rake_tasks_loaded_once(result)
+    assert_equal 1, result['export_task_actions']
+  end
+
   def assert_every_preview_listed(result)
     assert_equal %w[notifier_mailer#welcome plain_mailer#hello], result['previews']
   end

@@ -12,7 +12,8 @@ class ActiveMailTasks
       desc 'Export design tokens to a static SCSS partial (for Propshaft apps that cannot preprocess .scss.erb)'
       # :environment so the host initializer's config.tokens overrides are loaded.
       task :export, [:path] => :environment do |_task, args|
-        path = args[:path] || 'app/assets/stylesheets/activemail/_activemail_tokens.scss'
+        # Not in activemail/: Sass looks for it next to the framework, in the gem, then in the load paths.
+        path = args[:path] || 'app/assets/stylesheets/_activemail_tokens.scss'
         FileUtils.mkdir_p(File.dirname(path))
         File.write(path, ActiveMail.scss_variables)
         puts "Wrote #{ActiveMail.tokens.to_h.values.sum(&:size)} tokens to #{path}"

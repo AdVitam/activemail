@@ -6,8 +6,10 @@
 gem 'activemail', '~> 3.0'
 ```
 
-Compiling the stylesheet needs Dart Sass 1.79 or later. Run
-`rake activemail:tokens:export` again under Propshaft.
+Compiling the stylesheet needs Dart Sass 1.79 or later. Under Propshaft, run
+`rake activemail:tokens:export` again: it now writes
+`app/assets/stylesheets/_activemail_tokens.scss`, and the copy in `activemail/` can
+be deleted.
 
 ## Grid
 

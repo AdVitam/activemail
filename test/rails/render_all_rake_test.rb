@@ -6,6 +6,7 @@ require 'tmpdir'
 require 'rake'
 require 'activemail/quality'
 require 'activemail/quality/render_all'
+require 'support/scss_compiler'
 
 # The CI contract lives in the rake wrapper: abort (non-zero exit) when a
 # required preview is broken. RenderAll is unit-tested; this guards the glue.
@@ -79,6 +80,17 @@ class RenderAllRakeTest < ActiveMailTest
       written = File.read(path)
       assert_includes written, '$am-color-primary:'
       assert_includes written, '$am-grid-container-width:' # must match the .scss.erb bridge
+    end
+  end
+
+  def test_tokens_exported_to_the_default_path_reach_the_stylesheet_of_the_gem
+    ActiveMail.tokens.color(:text, '#010203')
+    Dir.mktmpdir do |dir|
+      capture_io { Dir.chdir(dir) { Rake::Task['activemail:tokens:export'].invoke } }
+      css = Sass.compile_string('@use "activemail/activemail";',
+                                load_paths: [File.join(dir, 'app/assets/stylesheets'), ScssCompiler::STYLESHEETS_ROOT]).css
+
+      assert_includes css, 'color: #010203'
     end
   end
 end

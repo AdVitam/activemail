@@ -64,6 +64,10 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - `<callout>` text is no longer bold and centred by a layout `<th>`.
 - `.show-for-large` content is legible again on desktop.
 - The default dark colours compile to hexadecimal.
+- `bgcolor` attributes always carry six-digit colours, even from a compressed
+  stylesheet.
+- `activemail:tokens:export` writes where Sass finds the partial from the gem's
+  stylesheet, and no longer runs twice.
 
 ### Removed
 
