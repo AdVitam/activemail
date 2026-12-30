@@ -116,10 +116,14 @@ class GridTest < ActiveMailTest
   end
 
   def test_the_outlook_table_stays_within_one_the_author_wrote
-    output = render('<container><!--[if mso]><table><tr><td><![endif]--><columns>A</columns><!--[if mso]></td></tr></table><![endif]--></container>')
+    opening = '<!--[if mso]><table><tr><td><![endif]-->'
+    closing = '<!--[if mso]></td></tr></table><![endif]-->'
+    [[opening, closing], ["<raw>#{opening}</raw>", "<raw>#{closing}</raw>"]].each do |before, after|
+      output = render("<container>#{before}<columns>A</columns>#{after}</container>")
 
-    assert_match(/<table><tr><td><!\[endif\]--><!--\[if mso\]><table/, output)
-    assert_match(%r{</tr></table><!\[endif\]--><!--\[if mso\]></td></tr></table>}, output)
+      assert_includes output, "#{opening}<!--[if mso]><table"
+      assert_includes output, "</tr></table><![endif]-->#{closing}"
+    end
   end
 
   def test_an_authored_conditional_around_a_column_stays_inside_the_outlook_table

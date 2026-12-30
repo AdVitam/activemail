@@ -319,6 +319,10 @@ supported), including through the layout. Raw blocks cannot be nested.
 <raw><% liquid_or_mso_conditional %></raw>
 ```
 
+Outlook gets one table per line of columns, sized before a condition is evaluated:
+around a `<columns>`, keep the condition in a `<row>` that holds only columns; to
+choose between two contents, put it inside a single `<columns>`.
+
 ### Token-driven built-ins: `<cta>` and `<info-box>`
 
 Brand-neutral, token-styled components, registered by default.

@@ -33,10 +33,10 @@ module ActiveMail
       @inset = T.let(inset, T.proc.params(tag: String).returns(Rational))
     end
 
-    # `raw_marker` starts the placeholder text of every <raw> block.
-    sig { params(root: T.any(Nokogiri::XML::Document, Nokogiri::XML::DocumentFragment), raw_marker: String).void }
-    def call(root, raw_marker:)
-      siblings = Siblings.new(raw_marker)
+    # `raws` maps the placeholder text of every <raw> block to its content.
+    sig { params(root: T.any(Nokogiri::XML::Document, Nokogiri::XML::DocumentFragment), raws: T::Hash[String, String]).void }
+    def call(root, raws:)
+      siblings = Siblings.new(raws)
       content_widths = T.let({}, ContentWidths)
       # Document order: a column is always sized before the ones nested in it.
       root.css(@tags.join(',')).group_by { |node| node.parent.pointer_id }.each_value do |columns|

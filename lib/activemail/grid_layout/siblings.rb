@@ -13,10 +13,11 @@ module ActiveMail
 
       TAG = T.let(%r{</?[a-z]}i, Regexp)
 
-      # `raw_marker` starts the placeholder text of every <raw> block.
-      sig { params(raw_marker: String).void }
-      def initialize(raw_marker)
-        @raw_blocks = T.let(/#{raw_marker}\d+~/, Regexp)
+      # `raws` maps the placeholder text of every <raw> block to its content.
+      sig { params(raws: T::Hash[String, String]).void }
+      def initialize(raws)
+        @raws = raws
+        @raw_blocks = T.let(Regexp.union(raws.keys), Regexp)
       end
 
       # Splits columns of one parent into runs that nothing else interrupts.
@@ -41,10 +42,10 @@ module ActiveMail
 
       private
 
-      # Ours must stay within a ghost table of the author's, written in a comment.
+      # Ours must stay within a ghost table of the author's, written in a comment or a <raw> block.
       sig { params(markers: T::Array[Node]).returns(T::Array[Node]) }
       def outside_markup(markers)
-        markers.take_while { |marker| !marker.comment? || !marker.content.match?(TAG) }
+        markers.take_while { |marker| !marker.content.gsub(@raw_blocks, @raws).match?(TAG) }
       end
 
       # A blank between two inline-block columns would render as a space and wrap the line.

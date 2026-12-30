@@ -93,18 +93,18 @@ module ActiveMail
       raws = {}
       str = extract_raws(normalize_input(html_string), marker, raws)
       html = Nokogiri::HTML.public_send(::ActiveMail.full_document?(str) ? :parse : :fragment, str)
-      transform_and_report(html, marker)
+      transform_and_report(html, raws)
       re_inject_raws(encode_nbsp(html.to_html(save_with: Libxml::COMPACT_HTML)), marker, raws)
     end
 
     private
 
     # Errors are read first: parsing component markup later resets the document's error list.
-    sig { params(html: T.any(Nokogiri::XML::Document, Nokogiri::XML::DocumentFragment), raw_marker: String).void }
-    def transform_and_report(html, raw_marker)
+    sig { params(html: T.any(Nokogiri::XML::Document, Nokogiri::XML::DocumentFragment), raws: T::Hash[String, String]).void }
+    def transform_and_report(html, raws)
       errors = html.errors.dup
       collector = UnknownTagCollector.new(@component_instances.keys)
-      @grid_layout&.call(html, raw_marker: raw_marker)
+      @grid_layout&.call(html, raws: raws)
       transform_doc(html, collector)
       @error_reporter.call(errors, collector.names)
     end

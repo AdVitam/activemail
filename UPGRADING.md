@@ -25,6 +25,9 @@ cell carries `columns` and your own `class`, `style` and attributes.
 
 - `<columns>` renders a block: keep it inside a `<row>`, never directly under
   your own `<tr>`.
+- A `<raw>` condition around a `<columns>` needs a parent that holds only columns,
+  such as a `<row>`. For two alternative columns, put the condition inside a single
+  `<columns>`: every column written counts towards the line.
 - On phones, stacked columns are full width. `small="N"` now applies: remove it
   where the columns must stack.
 - Columns without `large` or `small` share the rest of their line.
