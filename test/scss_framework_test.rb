@@ -65,6 +65,15 @@ class ScssFrameworkTest < ActiveMailTest
     assert_empty(dark.reject { |selector| doc.at_css(selector) })
   end
 
+  # The text color is inlined on it: text outside of a cell would stay dark on dark.
+  def test_dark_mode_recolors_the_element_that_carries_the_text_color
+    css = ScssCompiler.compile('@use "activemail/activemail" with ($am-text: #010203, $am-dark-text: #040506);')
+
+    assert_match(/^\.body \{\s*color: #010203/, css)
+    assert_match(/^  \.body,[^{}]*\{\s*color: #040506 !important/, css)
+    assert_match(/^  \[data-ogsc\] \.body,[^{}]*\{\s*color: #040506 !important/, css)
+  end
+
   def test_host_adds_dark_rules_through_the_public_mixin
     css = ScssCompiler.compile(<<~SCSS)
       @use "activemail/activemail" as am with ($am-dark-panel: #010203);

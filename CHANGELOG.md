@@ -80,7 +80,7 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Orange webmail shows the phone version of `hide-for-large` rows and spacers
   instead of nothing.
 - The default dark colours compile to hexadecimal.
-- An image with a `height` attribute keeps its ratio on phones.
+- An image with `width` and `height` attributes keeps its ratio on phones.
 - The text colour reaches the clients that drop `<body>` (La Poste, SFR, the Yahoo
   and AOL apps).
 - The first rule of a compressed stylesheet that holds a non-ASCII character is no

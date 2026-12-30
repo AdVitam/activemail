@@ -160,8 +160,8 @@ The mixin can also be included inside one of your rules.
 ### Text and background
 
 Several clients (La Poste, SFR, the Yahoo and AOL apps) drop `<body>` and its
-style. The text color is repeated on `.container`; the page background is not:
-set it on a `<wrapper>` if the email needs it.
+style. The document repeats the text color on a `<div class="body">` just below;
+the page background is not repeated: set it on a `<wrapper>` if the email needs it.
 
 ## Layouts
 

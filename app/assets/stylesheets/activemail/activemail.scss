@@ -29,17 +29,19 @@ body {
   margin: 0;
   padding: 0;
   background-color: $am-background;
+}
+
+// The document repeats the class below <body>, for the clients that drop it. Any lower, it would beat the color of a wrapper.
+.body {
   color: $am-text;
 }
 
-// The text color of a client that drops <body>. Not on .columns: it would beat the color of a panel.
-.container {
-  color: $am-text;
-}
-
-// Without `height: auto`, a `height` attribute distorts an image narrowed by the screen.
 img {
   border: 0;
-  height: auto;
   max-width: 100%;
+}
+
+// Otherwise a `height` attribute distorts an image narrowed by the screen. An image sized by its height alone needs it.
+img[width] {
+  height: auto;
 }

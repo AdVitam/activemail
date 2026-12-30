@@ -62,12 +62,24 @@ class ScssRenderHarnessTest < ActiveMailTest
     assert_empty(styled.reject { |node| node['class'].split.intersect?(%w[body container columns]) })
   end
 
-  # On the container alone, so that a nested column keeps the color of its panel.
   def test_the_text_color_survives_a_dropped_body
-    color = /(?<![\w-])color: #1a1a1a/
+    assert_equal '#1a1a1a', inherited_color(delivered.at_css('.columns'), below: 'body')
+  end
 
-    assert_match color, delivered.at_css('.container')['style']
-    assert_empty(delivered.css('.columns').select { |column| column['style'].match?(color) })
+  def test_the_text_color_leaves_the_color_of_a_wrapper
+    sample = '<wrapper class="footer"><container><row><columns id="a">a</columns></row></container></wrapper>' \
+             '<wrapper style="color:#eeeeee"><container><row><columns id="b">b</columns></row></container></wrapper>'
+    doc = delivered(sample: sample, css: "#{@css}\n.footer { color: #ffffff; }")
+
+    assert_equal '#ffffff', inherited_color(doc.at_css('#a'))
+    assert_equal '#eeeeee', inherited_color(doc.at_css('#b'))
+  end
+
+  def test_only_an_image_with_a_width_gets_an_automatic_height
+    doc = delivered(sample: '<columns><img src="a.png" width="100" height="40" id="a"><img src="b.png" height="40" id="b"></columns>')
+
+    assert_includes doc.at_css('#a')['style'], 'height: auto'
+    refute_includes doc.at_css('#b')['style'], 'height'
   end
 
   def test_outer_gutter_is_inlined_on_the_edge_columns_only
@@ -118,6 +130,11 @@ class ScssRenderHarnessTest < ActiveMailTest
   # The real default layout, so the assertions fail if the layout or the helper stops emitting the <style> block.
   def delivered(sample: SAMPLE, css: @css)
     Nokogiri::HTML(render_layout(view: sample, css: css))
+  end
+
+  def inherited_color(node, below: 'html')
+    ancestors = [node, *node.ancestors].take_while { |ancestor| ancestor.name != below }
+    ancestors.filter_map { |ancestor| ancestor['style'].to_s[/(?<![\w-])color:\s*([^;]+)/, 1] }.first
   end
 
   def gutters(cell)

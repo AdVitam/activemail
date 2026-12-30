@@ -56,6 +56,7 @@ class RenderingTest < ActiveMailTest
     visible_cells: '<row><columns><table width="100%"><tr><td class="show-for-large" id="a">a</td><td class="show-for-large" id="b">b</td></tr>' \
                    '</table></columns></row>',
     image: "<row><columns><img src=\"data:image/svg+xml;base64,#{IMAGE}\" width=\"568\" height=\"284\" alt=\"\" id=\"a\"></columns></row>",
+    image_by_height: "<row><columns><img src=\"data:image/svg+xml;base64,#{IMAGE}\" height=\"100\" alt=\"\" id=\"a\"></columns></row>",
     # Its first column is widened after delivery.
     oversized: '<row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>'
   }.freeze
@@ -284,6 +285,15 @@ class RenderingTest < ActiveMailTest
         assert_in_delta expected, image.width, ROUNDING, client
         assert_in_delta expected / 2.0, image.height, ROUNDING, client
       end
+    end
+  end
+
+  def test_an_image_sized_by_its_height_alone_keeps_it
+    CLIENTS.keys.product([DESKTOP, MOBILE]) do |client, width|
+      image = element(:image_by_height, 'a', client: client, width: width).cell
+
+      assert_in_delta 200, image.width, ROUNDING, client
+      assert_in_delta 100, image.height, ROUNDING, client
     end
   end
 

@@ -5,7 +5,7 @@
 
   <body class="body" style="margin:0;padding:0;word-spacing:normal;">
     <%= activemail_preheader(content_for(:preheader)) %>
-    <div role="article" aria-roledescription="email" lang="<%= I18n.locale %>" style="width:100%;">
+    <div role="article" aria-roledescription="email" lang="<%= I18n.locale %>" class="body">
       <%= yield %>
     </div>
   </body>

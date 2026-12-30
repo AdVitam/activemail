@@ -112,10 +112,13 @@ drop its copy of the document:
 - Ejected SCSS partials (`activemail:styles`) must be re-ejected. The token bridge
   `_activemail_tokens.scss.erb` now comes with them, so Sprockets compiles them
   without another step.
-- `.container` carries the text color, for the clients that drop `<body>`: a color
-  you set on `body` alone no longer reaches the text. Use `config.tokens.color :text`.
-- Images have `height: auto`, so a `height` attribute no longer distorts them on a
-  phone. To force another ratio, set `height` in the `style` of the image.
+- The text color is on `.body`, a class the document also sets on the `<div>` below
+  `<body>`, for the clients that drop `<body>`: a color you set on `body` alone no
+  longer reaches the text. Use `config.tokens.color :text`. A layout that does not
+  wrap `layouts/activemail/_document` needs the class on an element below `<body>`.
+- Images with a `width` attribute have `height: auto`, so a `height` attribute no
+  longer distorts them on a phone. To force a height, set it in the `style` of the
+  image or with `img.logo`: `.logo` alone is less specific than `img[width]`.
 
 ## Inliner
 
