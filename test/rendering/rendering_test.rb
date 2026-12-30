@@ -29,6 +29,9 @@ class RenderingTest < ActiveMailTest
     top: '<row><columns large="6" id="a"><spacer size="100"></spacer></columns><columns large="6" id="b">b</columns></row>',
     visibility: '<row><columns large="6" class="show-for-large" id="a">a</columns>' \
                 '<columns large="6" class="hide-for-large" id="b">b</columns><columns large="6" id="c">c</columns></row>',
+    visible_row: '<row class="show-for-large"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
+    visible_panel: '<row><columns id="outer"><info-box class="show-for-large"><row><columns large="6" id="a">a</columns>' \
+                   '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     callout: '<row><columns id="outer"><callout><row><columns large="6" id="a">a</columns>' \
              '<columns large="6" id="b">b</columns></row></callout></columns></row>',
     info_box: '<row><columns id="outer"><info-box><row><columns large="6" id="a">a</columns>' \
@@ -135,6 +138,12 @@ class RenderingTest < ActiveMailTest
     assert_equal [true, false, true], desktop.map(&:positive?), desktop
     assert_equal [false, true, true], mobile.map(&:positive?), mobile
     assert_one_line columns(:visibility, %w[a c]), CONTAINER
+  end
+
+  def test_a_table_or_a_cell_shown_on_desktop_keeps_its_width
+    assert_one_line columns(:visible_row, %w[a b]), CONTAINER
+    assert_one_line columns(:visible_panel, %w[a b]), DESKTOP_LINES.fetch(:info_box).first
+    %i[visible_row visible_panel].each { |sample| assert_equal [0, 0], widths(sample, %w[a b], width: MOBILE) }
   end
 
   # Without media queries the mobile column is the one that remains.

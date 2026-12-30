@@ -34,6 +34,15 @@
     display: block !important;
   }
 
+  // As a block, a table or a cell would shrink to its content.
+  table.show-for-large {
+    display: table !important;
+  }
+
+  td.show-for-large {
+    display: table-cell !important;
+  }
+
   .hide-for-large {
     display: none !important;
   }

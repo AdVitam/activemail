@@ -98,6 +98,7 @@ bridges them to SCSS automatically (`$am-color-primary`, `$am-font-body`,
 config.tokens.color   :primary,   '#2a9d8f'
 config.tokens.color   :secondary, '#264653'
 config.tokens.font    :heading,   'Georgia, serif'
+config.tokens.font    :outlook,   'Georgia, serif' # Outlook for Windows: one font for all the text
 config.tokens.spacing :lg,        '32px'
 
 ActiveMail.tokens.color(:primary) # => "#2a9d8f"

@@ -8,8 +8,8 @@ gem 'activemail', '~> 3.0'
 
 Compiling the stylesheet needs Dart Sass 1.79 or later. Under Propshaft, run
 `rake activemail:tokens:export` again: it now writes
-`app/assets/stylesheets/_activemail_tokens.scss`, and the copy in `activemail/` can
-be deleted.
+`app/assets/stylesheets/_activemail_tokens.scss`, and the copy in `activemail/` must
+be deleted: ejected partials would keep reading it.
 
 ## Grid
 
@@ -73,6 +73,9 @@ drop its copy of the document:
 
 - Fonts are inlined on `body`, `.body`, `.container`, `.columns` and headings:
   text outside those needs its own `font-family`.
+- Outlook for Windows uses a single font for all the text, headings included:
+  `config.tokens.font :outlook`, `Arial, sans-serif` by default. Set it if you
+  customised `body` or `heading`.
 - Copies of the dark mixin and of the `[data-ogsc]` media query can be replaced:
 
   ```scss
