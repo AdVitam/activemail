@@ -16,18 +16,20 @@ cell carries `columns` and your own `class`, `style` and attributes.
 
 | 2.x | 3.0 |
 |---|---|
-| `th.columns` in CSS or tests | `.columns` |
+| `th.columns`, `th.menu-item`, `th.callout-inner` in CSS or tests | `.columns`, `.menu-item`, `.callout-inner` (all `<td>`) |
 | `.large-N`, `.first`, `.last` | none: use your own class |
-| `!important` to change a column padding | a single class is enough |
+| `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important` |
 | `$am-gutter`, `$am-container-gutter` | `config.tokens.spacing :sm` and `:container_gutter` |
 
 - `<columns>` renders a block: keep it inside a `<row>`, never directly under
   your own `<tr>`.
 - On phones, stacked columns are full width. `small="N"` now applies: remove it
   where the columns must stack.
-- Columns without `large` share the rest of the row.
-- An inliner of your own must not reformat the HTML: a line break between two
-  columns renders as a space and wraps the row.
+- Columns without `large` or `small` share the rest of their line.
+- The `sm`, `md` and `container_gutter` spacing tokens must be in `px`.
+- An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
+  must not reformat the HTML: a line break between two columns renders as a space
+  and wraps the row.
 
 ## Components
 

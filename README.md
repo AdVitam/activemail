@@ -195,7 +195,7 @@ never sent unstyled. An inliner failure raises `ActiveMail::Inliner::Error`
 
 ```ruby
 config.inliner = :premailer   # default, hard dependency
-config.inliner = :null        # opt out (e.g. you run premailer-rails)
+config.inliner = :null        # opt out: nothing is inlined
 config.inliner = MyInliner.new # any ActiveMail::Inliner::Base
 ```
 
@@ -233,8 +233,8 @@ even without media queries; ghost cells restore the grid in Outlook. Your
 </row>
 ```
 
-- `large="N"`: width out of `column_count`. Columns without it share the rest of
-  the row; past `column_count`, columns wrap to a new line.
+- `large="N"`: width out of `column_count`. Columns without `large` or
+  `small` share the rest of their line; past `column_count`, columns wrap to a new line.
 - `small="N"`: width on phones. Full width by default.
 - `valign`: `top` (default), `middle` or `bottom`, applied in Outlook too.
 - `<row class="collapse">`: no gutters.
@@ -243,7 +243,9 @@ A nested grid is sized against the room left by its column, `<callout>` or
 `<info-box>`. The gutters come from the spacing tokens: `sm` on each side of a
 column, `container_gutter` on the outer edges of the row
 (`config.tokens.spacing :container_gutter, '0px'` for edge-to-edge columns). They
-are inlined from single-class selectors, so a class of yours overrides them.
+are inlined from single-class selectors, so a class of yours overrides them; on
+phones, the gutters of stacked columns need `!important`. These two tokens, and
+`md`, must be in `px`.
 
 ### `<button>`
 
@@ -365,6 +367,10 @@ your component reads itself (they are not passed through). `TableComponent`
 already consumes the `TABLE_RESET` attributes (`role`, `border`, …) of a layout
 table root; inherit from `Base` for any other root element. Other helpers:
 `class?`, `escape_attr`, `column_count`, `container_width`.
+
+A component that pads its children overrides `horizontal_inset` with the pixels it
+takes (a `Rational`, left and right together), so that a grid nested in it still
+fits.
 
 Per-instance overrides (including replacing a built-in tag) are also possible:
 

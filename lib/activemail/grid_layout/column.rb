@@ -27,6 +27,9 @@ module ActiveMail
         @width = T.let((scope.width * share / scope.column_count).floor, Integer)
       end
 
+      sig { returns(Integer) }
+      def id = @node.pointer_id
+
       sig { returns(Rational) }
       def content_width
         Rational(width) - @scope.gutter_px(@left) - @scope.gutter_px(@right)

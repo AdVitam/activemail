@@ -29,7 +29,7 @@ ActiveMail.configure do |config|
   # own text + border instead of just a fill.
   # config.tokens.color :secondary, "#ffffff"
   # config.tokens.color :secondary_text, "#0f4447"
-  # config.tokens.color :secondary_border, "rgba(15, 68, 71, 0.6)"
+  # config.tokens.color :secondary_border, "#6f8f91"
   #
   # Box-scoped colors (fall back to :background/:border/:text when unset).
   # config.tokens.color :info_box_background, "#fff7ef"

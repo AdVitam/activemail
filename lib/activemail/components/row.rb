@@ -10,7 +10,10 @@ module ActiveMail
 
       sig { override.params(node: Nokogiri::XML::Node, inner: String).returns(String) }
       def transform(node, inner)
-        %(<table#{root_attributes(node, classes: 'row', layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr><td>#{inner}</td></tr></tbody></table>)
+        # The author, or a component replacing <columns>, may bring its own cells.
+        cells = node.elements.any? && node.elements.all? { |child| %w[td th].include?(child.name) }
+        content = cells ? inner : "<td>#{inner}</td>"
+        %(<table#{root_attributes(node, classes: 'row', layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr>#{content}</tr></tbody></table>)
       end
     end
   end

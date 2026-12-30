@@ -54,7 +54,10 @@ module ActiveMail
     # The grid computes in pixels: a spacing in another unit raises.
     sig { params(name: T.any(String, Symbol)).returns(Rational) }
     def spacing_px(name)
-      Rational(spacing!(name).delete_suffix('px'))
+      value = spacing!(name)
+      Rational(value.delete_suffix('px'))
+    rescue ArgumentError
+      raise ArgumentError, "spacing token #{name} must be in px, got #{value.inspect}"
     end
 
     sig { params(name: T.any(String, Symbol)).returns(String) }

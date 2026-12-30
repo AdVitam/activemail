@@ -140,6 +140,15 @@ class TokensTest < ActiveMailTest
     assert_equal 'rgba(15, 68, 71, 0.6)', style.border
   end
 
+  def test_a_spacing_the_grid_cannot_compute_names_its_token
+    tokens = ActiveMail::Tokens.new
+    tokens.spacing(:sm, '1em')
+
+    error = assert_raises(ArgumentError) { tokens.spacing_px(:sm) }
+
+    assert_equal 'spacing token sm must be in px, got "1em"', error.message
+  end
+
   def test_derived_colors_fall_back_until_configured
     tokens = ActiveMail::Tokens.new
 

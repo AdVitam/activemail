@@ -88,6 +88,52 @@ class GridTest < ActiveMailTest
     assert_equal [300, 300], ghost_widths(output)
   end
 
+  def test_a_raw_block_between_columns_keeps_them_on_one_line
+    output = render("<row>\n<columns large=\"6\">A</columns>\n<raw>{% if b %}</raw>\n<columns large=\"6\">B</columns>\n<raw>{% endif %}</raw>\n</row>")
+
+    assert_equal [300, 300], ghost_widths(output)
+    assert_equal 1, output.scan('</tr></table>').size
+    assert_includes output, '</div><!--[if mso]></td><![endif]-->{% if b %}<!--[if mso]><td'
+    # The table closes whether or not the condition holds.
+    assert_match(%r{\{% endif %\}\s*<!--\[if mso\]></tr></table>}, output)
+  end
+
+  def test_an_authored_conditional_around_a_column_stays_inside_the_outlook_table
+    output = render('<row><!--[if !mso]><!--><columns large="6">A</columns><!--<![endif]--><columns large="6">B</columns></row>')
+
+    assert_match(/<tr><!\[endif\]--><!--\[if !mso\]><!-->/, output)
+    assert_equal [300, 300], ghost_widths(output)
+    assert_equal 1, output.scan('</tr></table>').size
+  end
+
+  def test_a_condition_on_other_content_stays_out_of_the_outlook_table
+    output = render('<row><columns>A</columns><raw>{% if b %}</raw><p>b</p><raw>{% endif %}</raw></row>')
+
+    assert_includes output, '</tr></table><![endif]-->{% if b %}<p>b</p>{% endif %}'
+  end
+
+  def test_unsized_columns_split_what_is_left_of_their_own_line
+    assert_equal [350, 350, 250], widths('<row><columns large="7">A</columns><columns large="7">B</columns><columns>C</columns></row>')
+    assert_equal [400, 400, 200], widths('<row><columns large="8">A</columns><columns large="8">B</columns><columns>C</columns></row>')
+  end
+
+  def test_a_row_does_not_wrap_authored_cells_in_another_cell
+    assert_includes render('<row><td>a</td><td>b</td></row>'), '<tbody><tr><td>a</td><td>b</td></tr></tbody>'
+  end
+
+  def test_columns_registered_under_another_tag_are_laid_out
+    core = ActiveMail::Core.new(components: { 'cols' => ActiveMail::Components::Columns })
+    output = core.transpile('<row><cols large="6"><row><columns large="6">in</columns></row></cols><columns large="6">B</columns></row>')
+
+    assert_equal [300, 138, 300], ghost_widths(output)
+  end
+
+  def test_columns_narrower_than_their_gutters_never_get_a_negative_width
+    output = render('<row><columns large="1"><row><columns>in</columns></row></columns></row>', container_width: 200)
+
+    assert_equal [16, 0], ghost_widths(output)
+  end
+
   def test_a_lone_column_renders_without_a_row
     output = render('<container><columns>x</columns></container>')
 
