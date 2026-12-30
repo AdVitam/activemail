@@ -6,20 +6,13 @@
 @use "grid";
 @use "components";
 @use "utilities";
-@use "dark";
+@forward "dark";
 
+// Repeated below <body>, whose style several webmails drop; everything else inherits it.
 body,
-table,
-td,
-p,
-li,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-a {
+.body,
+.container,
+.columns {
   font-family: $am-font-family;
 }
 

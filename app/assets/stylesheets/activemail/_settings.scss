@@ -2,6 +2,7 @@
 // every configurable variable must live here or in the forwarded token bridge.
 @forward "activemail_tokens";
 @use "sass:color";
+@use "sass:math";
 @use "activemail_tokens" as *;
 
 // Typography
@@ -29,18 +30,27 @@ $am-info-box-border: $am-color-info-box-border !default;
 $am-info-box-text: $am-color-info-box-text !default;
 $am-box-radius: $am-radius-box !default;
 
-// Grid — the gem emits no gutters; we provide them via column padding. Width
-// follows config.container_width via the token bridge so the SCSS grid stays
-// aligned with the transpiled markup (ghost tables, column max-width).
+// Grid. The transpiler sizes the columns from the same tokens: configure the
+// container width and the spacings in Ruby (config.container_width, config.tokens).
 $am-container-width: $am-grid-container-width !default;
-$am-gutter: $am-spacing-sm !default;
-$am-container-gutter: $am-spacing-container-gutter !default;
 $am-breakpoint: $am-container-width !default;
 
-// Dark mode
-$am-dark-bg: color.mix($am-color-text, $am-color-background, 96%) !default;
-$am-dark-surface: color.mix($am-color-text, $am-color-background, 92%) !default;
-$am-dark-panel: color.mix($am-color-text, $am-color-background, 82%) !default;
-$am-dark-text: color.mix($am-color-background, $am-color-text, 88%) !default;
+// Channels are rounded so that the mix compiles to a hexadecimal color.
+@function -am-mix($color, $other, $weight) {
+  $mix: color.mix($color, $other, $weight);
+  @return color.change(
+    #000,
+    $red: math.round(color.channel($mix, "red", $space: rgb)),
+    $green: math.round(color.channel($mix, "green", $space: rgb)),
+    $blue: math.round(color.channel($mix, "blue", $space: rgb))
+  );
+}
+
+// Dark mode — `$am-dark-enabled: false` ships a light-only email.
+$am-dark-enabled: true !default;
+$am-dark-bg: -am-mix($am-color-text, $am-color-background, 96%) !default;
+$am-dark-surface: -am-mix($am-color-text, $am-color-background, 92%) !default;
+$am-dark-panel: -am-mix($am-color-text, $am-color-background, 82%) !default;
+$am-dark-text: -am-mix($am-color-background, $am-color-text, 88%) !default;
 $am-dark-muted: $am-color-muted !default;
 $am-dark-link: $am-button-primary-bg !default;

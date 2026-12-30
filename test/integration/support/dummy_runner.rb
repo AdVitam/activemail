@@ -24,7 +24,8 @@ end
 
 # Behaviours every pipeline must exhibit, whatever serves the stylesheets.
 module DummyAppAssertions
-  WELCOME_MARKER = %r{<p class="am-host-marker" style='[^']*font-family[^']*color: #123456;?'>host</p>}
+  HOST_MARKER = %r{<p class="am-host-marker" style="color: #123456;?">host</p>}
+  PREHEADER = /<body class="body"[^>]*>\s*<div style="[^"]*display:\s*none[^"]*">Inbox preview/
 
   def assert_inlined_single_pass_mail(result)
     assert result['booted']
@@ -32,7 +33,9 @@ module DummyAppAssertions
 
     refute welcome.key?('error'), welcome.inspect
 
-    assert_match WELCOME_MARKER, welcome['html'], 'framework and host CSS must be inlined'
+    assert_match(/class="container"[^>]*max-width: 600px/, welcome['html'], 'framework CSS must be inlined')
+    assert_match HOST_MARKER, welcome['html'], 'host CSS must be inlined'
+    assert_match PREHEADER, welcome['html']
     assert_includes welcome['html'], '<table class="button"'
     assert_equal 1, welcome['html'].scan('<button').size, 'only the <raw> button must stay a literal <button>'
     assert_includes welcome['html'], '<button href="#">x</button>'

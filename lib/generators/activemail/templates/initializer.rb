@@ -10,7 +10,7 @@ ActiveMail.configure do |config|
   # config.column_count = 12
   # config.container_width = 600
 
-  # CSS inliner: :premailer (default), :roadie, :null, or a custom
+  # CSS inliner: :premailer (default), :null, or a custom
   # ActiveMail::Inliner::Base subclass/instance.
   # config.inliner = :premailer
 

@@ -1,0 +1,132 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require 'support/layout_renderer'
+require 'support/scss_compiler'
+
+class DocumentLayoutTest < ActiveMailTest
+  include LayoutRenderer
+
+  LIGHT_ONLY = '@use "activemail/activemail" with ($am-dark-enabled: false);'
+  VIEW = '<row><columns>BODY_CONTENT</columns></row>'
+
+  def test_default_layout_renders_head_and_footer_partials
+    html = deliver
+
+    assert_includes html, 'BODY_CONTENT'
+    assert_equal 1, html.scan('class="container"').size
+    assert_equal 2, html.scan('class="spacer"').size
+    assert_includes html, 'class="h-line"'
+    refute_includes html, '<link'
+  end
+
+  def test_document_is_a_single_standards_mode_document
+    html = deliver
+
+    assert_match(/\A<!DOCTYPE html>\s*<html /i, html)
+    assert_equal 1, html.scan(/<html[\s>]/).size
+    assert_equal 'body', document(html).at_css('body')['class']
+  end
+
+  def test_document_is_titled_with_the_subject
+    assert_equal MessageStub::SUBJECT, document(deliver).title
+  end
+
+  def test_raises_when_the_framework_stylesheet_is_unreadable
+    error = assert_raises(ActionView::Template::Error) { render_layout(view: VIEW, css: nil) }
+
+    assert_instance_of ActiveMail::StylesheetNotFound, error.cause
+  end
+
+  def test_head_rules_the_inliner_must_not_touch_reach_the_client
+    html = deliver
+    head = document(html).at_css('head').to_html
+
+    assert_match(/:root \{ color-scheme: light dark;/, head)
+    assert_match(/a\[x-apple-data-detectors\] \{ color: inherit !important/, head)
+    assert_match(/-webkit-text-size-adjust: 100%/, head)
+    refute_match(/<html[^>]*style=/, html)
+  end
+
+  def test_outlook_font_is_forced_from_its_token
+    ActiveMail.tokens.font(:outlook, '"Trebuchet MS", sans-serif')
+    comment = document(deliver).at_xpath('//head/comment()').text
+
+    assert_match(/\A\[if mso\]>.*<!\[endif\]\z/m, comment)
+    assert_includes comment, '* { font-family: "Trebuchet MS", sans-serif !important; }'
+  end
+
+  def test_dark_mode_is_announced_and_delivered
+    html = deliver
+
+    assert_equal(['light dark'] * 2, color_scheme_metas(html))
+    assert_includes html, 'prefers-color-scheme: dark'
+    assert_includes html, '[data-ogsc]'
+  end
+
+  def test_disabled_dark_mode_leaves_no_trace
+    html = deliver(css: ScssCompiler.compile(LIGHT_ONLY))
+
+    assert_equal %w[light light], color_scheme_metas(html)
+    assert_match(/:root \{ color-scheme: light;/, html)
+    refute_match(/dark|data-ogsc/, html)
+  end
+
+  # Outlook.com drops everything that follows `}}` in a <style> block.
+  def test_delivered_styles_have_no_adjacent_braces
+    compressed = Sass.compile_string(ScssCompiler.compile, style: :compressed).css
+    assert_includes compressed, '}}'
+
+    styles = document(deliver(css: compressed)).css('style')
+
+    assert_equal 2, styles.size
+    styles.each { |style| refute_includes style.text, '}}' }
+  end
+
+  def test_preheader_is_the_first_body_element
+    html = deliver(view: "<% content_for(:preheader, 'Tom & Léa <3') %>#{VIEW}")
+    preheader = document(html).at_css('body').first_element_child
+
+    assert_match(/\ATom & Léa <3\u034F\u200C\u00A0/, preheader.text)
+    assert_match(/display:\s*none/, preheader['style'])
+    assert_match(/mso-hide:\s*all/, preheader['style'])
+  end
+
+  def test_no_preheader_without_text
+    assert_equal 'article', document(deliver).at_css('body').first_element_child['role']
+    assert_equal 'article', document(deliver(view: "<% content_for(:preheader, ' ') %>#{VIEW}")).at_css('body').first_element_child['role']
+  end
+
+  def test_host_layout_reuses_the_head_with_its_own_stylesheets_and_title
+    layout = <<~ERB
+      <!DOCTYPE html>
+      <html lang="fr">
+        <% content_for(:head) { tag.meta(name: "host", content: "yes") } %>
+        <%= render "layouts/activemail/document_head", title: "Mine", stylesheets: ["host/emails"] %>
+        <body><%= yield %></body>
+      </html>
+    ERB
+    requested = []
+    assets = Object.new
+    assets.define_singleton_method(:read) { |path| (requested << path) && 'p { color: red; }' }
+    doc = document(render_layout(view: VIEW, assets: assets, layout: 'layouts/host', templates: { 'layouts/host.html.inky-erb' => layout }))
+
+    assert_equal ['host/emails.css'], requested
+    assert_equal 'Mine', doc.title
+    assert_equal 'yes', doc.at_css('head meta[name=host]')['content']
+  end
+
+  private
+
+  def deliver(view: VIEW, css: ScssCompiler.compile)
+    render_layout(view: view, css: css)
+  end
+
+  def document(html)
+    Nokogiri::HTML(html)
+  end
+
+  def color_scheme_metas(html)
+    document(html).css('meta[name="color-scheme"], meta[name="supported-color-schemes"]').map { |meta| meta['content'] }
+  end
+end

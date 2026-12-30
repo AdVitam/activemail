@@ -2,15 +2,8 @@
 
 require 'test_helper'
 require 'fileutils'
-require 'minitest/mock'
 require 'tmpdir'
-# ActionView 7.1 references URI without requiring it (NameError on Ruby 3.3+ outside a full Rails app).
-require 'uri'
-require 'action_view'
-require 'action_view/base'
-require 'activemail/rails/template_handler'
-require 'activemail/asset_pipeline'
-require File.expand_path('../../app/helpers/active_mail/styles_helper', __dir__)
+require 'support/layout_renderer'
 require 'rails/generators'
 require 'rails/generators/test_case'
 
@@ -31,6 +24,7 @@ end
 
 class InstallGeneratorTest < Rails::Generators::TestCase
   include ActiveMailGeneratorTestHelpers
+  include LayoutRenderer
 
   tests ActiveMail::Generators::InstallGenerator
   destination File.join(Dir.tmpdir, 'activemail_install')
@@ -43,8 +37,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_generated 'app/views/layouts/mailer.html.inky-erb'
 
     assert_includes file_content('config/initializers/activemail.rb'), 'ActiveMail.configure do |config|'
-    assert_includes file_content('app/views/layouts/mailer.html.inky-erb'), 'layouts/activemail/document_head'
-    refute_includes file_content('app/views/layouts/mailer.html.inky-erb'), 'stylesheet_link_tag'
+    assert_includes file_content('app/views/layouts/mailer.html.inky-erb'), 'layouts/activemail/document'
     assert_includes file_content('app/views/layouts/mailer.html.inky-erb'), '<container>'
   end
 
@@ -54,20 +47,28 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     refute File.exist?(File.join(destination_root, 'app/assets/stylesheets/activemail.scss'))
   end
 
+  def test_generated_layout_renders_the_gem_document
+    run_generator
+    layout = file_content('app/views/layouts/mailer.html.inky-erb')
+    html = render_layout(view: '<row><columns>BODY</columns></row>', css: 'p { color: red; }',
+                         layout: 'layouts/mailer', templates: { 'layouts/mailer.html.inky-erb' => layout })
+
+    assert_equal 1, html.scan('<body class="body"').size
+    assert_match(/class="container".*BODY.*class="h-line"/m, html)
+  end
+
   def test_haml_option_generates_haml_layout
     run_generator ['mailer', '--haml']
 
     assert_generated 'app/views/layouts/mailer.html.inky-haml'
-    assert_includes file_content('app/views/layouts/mailer.html.inky-haml'), 'layouts/activemail/document_head'
-    refute_includes file_content('app/views/layouts/mailer.html.inky-haml'), 'stylesheet_link_tag'
+    assert_includes file_content('app/views/layouts/mailer.html.inky-haml'), 'layouts/activemail/document'
   end
 
   def test_slim_option_generates_slim_layout
     run_generator ['mailer', '--slim']
 
     assert_generated 'app/views/layouts/mailer.html.inky-slim'
-    assert_includes file_content('app/views/layouts/mailer.html.inky-slim'), 'layouts/activemail/document_head'
-    refute_includes file_content('app/views/layouts/mailer.html.inky-slim'), 'stylesheet_link_tag'
+    assert_includes file_content('app/views/layouts/mailer.html.inky-slim'), 'layouts/activemail/document'
   end
 
   def test_preserves_an_existing_plain_mailer_layout
@@ -119,6 +120,7 @@ class ViewsGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_generated 'app/views/layouts/activemail/mailer.html.inky-erb'
+    assert_generated 'app/views/layouts/activemail/_document.html.inky-erb'
     assert_generated 'app/views/layouts/activemail/_document_head.html.erb'
     assert_generated 'app/views/layouts/activemail/_head.html.inky-erb'
     assert_generated 'app/views/layouts/activemail/_footer.html.inky-erb'
@@ -144,55 +146,6 @@ class StylesGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     refute File.exist?(File.join(destination_root, 'app/assets/stylesheets/activemail/_activemail_tokens.scss.erb'))
-  end
-end
-
-class EngineDefaultLayoutTest < ActiveMailTest
-  ENGINE_VIEWS = File.expand_path('../../app/views', __dir__)
-  CSS = '.container{max-width:600px}'
-
-  def test_default_layout_renders_head_and_footer_partials
-    html = render_default_layout(FakeAssets.new(CSS))
-
-    assert_includes html, 'BODY_CONTENT'
-    # _head emits a <spacer size="24">, _footer an <h-line>; both expand to tables.
-    assert_includes html, 'class="spacer"'
-    assert_includes html, 'class="h-line"'
-    assert_includes html, 'height="24"'
-    assert_includes html, 'class="container"'
-    assert_includes html, "<style type=\"text/css\">#{CSS}</style>"
-    refute_includes html, '<link'
-  end
-
-  def test_default_layout_titles_the_document_with_the_subject
-    html = render_default_layout(FakeAssets.new(CSS))
-
-    assert_includes html, "<title>#{MessageStub::SUBJECT}</title>"
-  end
-
-  def test_default_layout_raises_when_the_framework_stylesheet_is_unreadable
-    error = assert_raises(ActionView::Template::Error) { render_default_layout(FakeAssets.new(nil)) }
-
-    assert_instance_of ActiveMail::StylesheetNotFound, error.cause
-  end
-
-  private
-
-  def render_default_layout(assets)
-    Dir.mktmpdir do |dir|
-      views = File.join(dir, 'views')
-      FileUtils.mkdir_p(File.join(views, 'mailers'))
-      # Engine layout/partials live alongside a throwaway body template.
-      FileUtils.cp_r(File.join(ENGINE_VIEWS, 'layouts'), views)
-      File.write(File.join(views, 'mailers', 'sample.html.inky-erb'), '<row><columns>BODY_CONTENT</columns></row>')
-
-      lookup = ActionView::LookupContext.new([views])
-      view = ActionView::Base.with_empty_template_cache.new(lookup, {}, nil)
-      # A real app auto-includes the engine's app/helpers into mailer views.
-      view.extend(ActiveMail::StylesHelper, MessageStub)
-
-      ActiveMail::AssetPipeline.stub(:current, assets) { view.render(template: 'mailers/sample', layout: 'layouts/activemail/mailer') }
-    end
   end
 end
 

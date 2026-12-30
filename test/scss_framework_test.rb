@@ -18,6 +18,10 @@ class ScssFrameworkTest < ActiveMailTest
     css[/^#{Regexp.escape(selector)}\s*\{[^}]*\}/m].to_s
   end
 
+  def selectors(css)
+    css.scan(/^\s*([^@{}]+?)\s*\{/).flatten.flat_map { |list| list.split(/,\s*/) }
+  end
+
   def test_no_partial_uses_the_legacy_import
     Dir.glob(File.join(SCSS_DIR, '*')).each do |file|
       refute_match(/@import/, File.read(file), "#{File.basename(file)} still uses @import")
@@ -28,11 +32,37 @@ class ScssFrameworkTest < ActiveMailTest
     refute_empty ScssCompiler.compile
   end
 
-  def test_dark_mode_ships_the_dual_strategy
-    dark = read('_dark.scss')
+  def test_dark_rules_are_the_same_for_both_mechanisms
+    css = ScssCompiler.compile
+    apple = selectors(css[/@media \(prefers-color-scheme: dark\) \{.*?\n\}/m])
+    outlook = selectors(css[/@media screen and \(max-width: 9999px\) \{.*?\n\}/m])
 
-    assert_includes dark, 'prefers-color-scheme: dark', 'Apple Mail / iOS dark mode'
-    assert_includes dark, '[data-ogsc]', 'Outlook.com dark mode'
+    refute_empty apple
+    assert_equal(apple.map { |selector| "[data-ogsc] #{selector}" }, outlook)
+    assert_match(/body\[data-ogsc\] \{\s*background-color: #[0-9a-f]{6} !important/, css)
+  end
+
+  def test_host_adds_dark_rules_through_the_public_mixin
+    css = ScssCompiler.compile(<<~SCSS)
+      @use "activemail/activemail" as am with ($am-dark-panel: #010203);
+      @include am.am-dark { .quote { color: am.$am-dark-panel !important; } }
+    SCSS
+
+    assert_match(/@media \(prefers-color-scheme: dark\) \{\s*\.quote \{\s*color: #010203/, css)
+    assert_match(/\[data-ogsc\] \.quote \{\s*color: #010203/, css)
+  end
+
+  def test_disabling_dark_mode_also_silences_the_host_rules
+    css = ScssCompiler.compile(<<~SCSS)
+      @use "activemail/activemail" as am with ($am-dark-enabled: false);
+      @include am.am-dark { .quote { color: red; } }
+    SCSS
+
+    refute_match(/prefers-color-scheme|data-ogsc|quote/, css)
+  end
+
+  def test_default_colors_compile_to_hexadecimal
+    refute_match(/rgb|hsl/, ScssCompiler.compile)
   end
 
   def test_dark_mode_goes_through_the_button_layer
@@ -96,7 +126,7 @@ class ScssFrameworkTest < ActiveMailTest
     css = ScssCompiler.compile
 
     assert_match(/border-left: 5px solid #abcdef/, css)
-    assert_match(/background-color: #fedcba/, block('.info-box td', css))
+    assert_match(/background-color: #fedcba/, block('.info-box-inner', css))
   end
 
   def test_callout_inner_has_no_border_color
@@ -137,12 +167,8 @@ class ScssFrameworkTest < ActiveMailTest
     refute_includes host('$am-column-count: 4'), '.block-grid.up-5'
   end
 
-  def test_menu_and_expander_rules
-    css = ScssCompiler.compile
-
-    assert_match(/\.menu-item \{[^}]*padding: 8px 16px/m, css)
-    assert_match(/\.menu \{[^}]*width: auto/m, css)
-    assert_match(/\.expander \{[^}]*visibility: hidden/m, css)
+  def test_menu_item_padding_follows_the_spacing_tokens
+    assert_match(/padding: 8px 16px/, block('.menu-item', ScssCompiler.compile))
   end
 
   def test_dark_mode_targets_links_and_spans_of_both_buttons

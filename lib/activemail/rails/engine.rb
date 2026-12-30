@@ -25,6 +25,7 @@ module ActiveMail
           prepend ActiveMail::Rails::Rendering::MailerExtension
 
           helper ActiveMail::StylesHelper
+          helper ActiveMail::PreheaderHelper
         end
       end
 

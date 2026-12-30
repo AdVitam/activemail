@@ -3,7 +3,26 @@
 
 @use "settings" as *;
 
-@mixin am-dark-rules {
+// Always-true feature query: inliners drop bare [data-ogsc] rules (no element
+// matches) but preserve conditioned media queries.
+$-ogsc-query: "screen and (max-width: 9999px)";
+
+// Public: hosts wrap their own dark rules in it.
+@mixin am-dark {
+  @if $am-dark-enabled {
+    @media (prefers-color-scheme: dark) {
+      @content;
+    }
+
+    @media #{$-ogsc-query} {
+      [data-ogsc] {
+        @content;
+      }
+    }
+  }
+}
+
+@include am-dark {
   .body,
   body {
     background-color: $am-dark-bg !important;
@@ -61,86 +80,22 @@
 
   // Panels keep their inline background unless overridden here, which would
   // otherwise leave dark text on a dark background.
-  .callout-inner {
+  .callout-inner,
+  .info-box-inner {
     background-color: $am-dark-panel !important;
     color: $am-dark-text !important;
   }
 
-  .info-box,
-  .info-box td {
-    background-color: $am-dark-panel !important;
+  .info-box-inner {
     border-left-color: $am-dark-muted !important;
-    color: $am-dark-text !important;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  @include am-dark-rules;
-}
-
-// Always-true feature query: inliners drop bare [data-ogsc] rules (no element
-// matches) but preserve conditioned media queries.
-@media screen and (max-width: 9999px) {
-  [data-ogsc] .body,
-  body[data-ogsc] {
-    background-color: $am-dark-bg !important;
-  }
-
-  [data-ogsc] .container,
-  [data-ogsc] .wrapper-inner {
-    background-color: $am-dark-surface !important;
-  }
-
-  [data-ogsc] p,
-  [data-ogsc] li,
-  [data-ogsc] td,
-  [data-ogsc] th,
-  [data-ogsc] h1,
-  [data-ogsc] h2,
-  [data-ogsc] h3,
-  [data-ogsc] h4,
-  [data-ogsc] h5,
-  [data-ogsc] h6 {
-    color: $am-dark-text !important;
-  }
-
-  [data-ogsc] a {
-    color: $am-dark-link !important;
-  }
-
-  [data-ogsc] .button table td,
-  [data-ogsc] .cta table td {
-    background: $am-button-primary-bg !important;
-  }
-
-  [data-ogsc] .button a,
-  [data-ogsc] .button span,
-  [data-ogsc] .cta a,
-  [data-ogsc] .cta span {
-    color: $am-button-primary-color !important;
-  }
-
-  [data-ogsc] .button.secondary table td,
-  [data-ogsc] .cta.secondary table td {
-    background: $am-button-secondary-bg !important;
-  }
-
-  [data-ogsc] .button.secondary a,
-  [data-ogsc] .button.secondary span,
-  [data-ogsc] .cta.secondary a,
-  [data-ogsc] .cta.secondary span {
-    color: $am-button-secondary-color !important;
-  }
-
-  [data-ogsc] .callout-inner {
-    background-color: $am-dark-panel !important;
-    color: $am-dark-text !important;
-  }
-
-  [data-ogsc] .info-box,
-  [data-ogsc] .info-box td {
-    background-color: $am-dark-panel !important;
-    border-left-color: $am-dark-muted !important;
-    color: $am-dark-text !important;
+// Outlook may set the attribute on <body> itself, which a descendant selector misses.
+@if $am-dark-enabled {
+  @media #{$-ogsc-query} {
+    body[data-ogsc] {
+      background-color: $am-dark-bg !important;
+    }
   }
 }

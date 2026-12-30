@@ -1,10 +1,14 @@
+<%# locals: (title: message.subject, stylesheets: []) -%>
+<% styles = activemail_inline_styles(*stylesheets) -%>
+<%# Announcing dark support without dark rules would leave light-only colours on the client's dark canvas. -%>
+<% color_scheme = styles.match?(/prefers-color-scheme:\s*dark/) ? "light dark" : "light" -%>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <meta name="color-scheme" content="light dark">
-  <meta name="supported-color-schemes" content="light dark">
-  <title><%= message.subject %></title>
+  <meta name="color-scheme" content="<%= color_scheme %>">
+  <meta name="supported-color-schemes" content="<%= color_scheme %>">
+  <title><%= title %></title>
   <!--[if mso]>
   <noscript>
     <xml>
@@ -13,6 +17,16 @@
       </o:OfficeDocumentSettings>
     </xml>
   </noscript>
+  <style>
+    * { font-family: <%= raw ActiveMail.tokens.font!(:outlook) %> !important; }
+  </style>
   <![endif]-->
-  <%= activemail_inline_styles %>
+  <%# The inliner would move these rules to style attributes, where they have no effect. -%>
+  <style data-premailer="ignore">
+    :root { color-scheme: <%= color_scheme %>; supported-color-schemes: <%= color_scheme %>; }
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    a[x-apple-data-detectors] { color: inherit !important; font: inherit !important; text-decoration: none !important; }
+  </style>
+  <%= styles %>
+  <%= content_for(:head) %>
 </head>
