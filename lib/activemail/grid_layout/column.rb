@@ -15,15 +15,21 @@ module ActiveMail
       # `center` is not a valid value, but browsers read it as `middle`.
       VERTICAL_ALIGNMENTS = T.let({ 'middle' => 'middle', 'center' => 'middle', 'bottom' => 'bottom' }.freeze, T::Hash[String, String])
 
+      # A column spans the whole line of a phone by default.
+      sig { params(node: Nokogiri::XML::Node, column_count: Integer).returns(Integer) }
+      def self.small(node, column_count)
+        (ActiveMail.parse_positive_integer(node['small']) || column_count).clamp(1, column_count)
+      end
+
       sig { returns(Integer) }
       attr_reader :width
 
-      sig { params(node: Nokogiri::XML::Node, share: Rational, scope: Scope, first: T::Boolean, last: T::Boolean).void }
-      def initialize(node, share, scope, first:, last:)
+      sig { params(node: Nokogiri::XML::Node, share: Rational, scope: Scope, gutters: Gutters, phone_gutters: Gutters).void }
+      def initialize(node, share, scope, gutters:, phone_gutters:)
         @node = node
         @scope = scope
-        @left = T.let(first ? scope.outer_gutter : scope.inner_gutter, Symbol)
-        @right = T.let(last ? scope.outer_gutter : scope.inner_gutter, Symbol)
+        @gutters = gutters
+        @phone_gutters = phone_gutters
         # Rounded down: one pixel too many would wrap the last column.
         @width = T.let((scope.width * share / scope.column_count).floor, Integer)
       end
@@ -33,37 +39,29 @@ module ActiveMail
 
       sig { returns(Rational) }
       def content_width
-        Rational(width) - @scope.gutter_px(@left) - @scope.gutter_px(@right)
+        Rational(width) - @gutters.each_value.sum(Rational(0)) { |gutter| @scope.gutter_px(gutter) }
       end
 
       sig { void }
       def annotate
-        @node['small'] = small.to_s
+        @node['small'] = Column.small(@node, @scope.column_count).to_s
         @node['width'] = width.to_s
         @node['valign'] = valign
-        gutter_classes(stacked: small == @scope.column_count).each { |name| @node.add_class(name) }
+        gutter_classes.each { |name| @node.add_class(name) }
       end
 
       private
-
-      sig { returns(Integer) }
-      def small
-        count = @scope.column_count
-        (ActiveMail.parse_positive_integer(@node['small']) || count).clamp(1, count)
-      end
 
       sig { returns(String) }
       def valign
         VERTICAL_ALIGNMENTS.fetch(@node['valign'].to_s.strip.downcase, 'top')
       end
 
-      # A stacked column spans the screen: on mobile both its sides are outer ones.
-      sig { params(stacked: T::Boolean).returns(T::Array[String]) }
-      def gutter_classes(stacked:)
-        outer = @scope.outer_gutter
-        classes = { left: @left, right: @right }.filter_map { |side, gutter| "#{gutter}-#{side}" unless gutter == :gutter }
-        classes << "stack-#{outer}" if stacked && [@left, @right].uniq != [outer]
-        classes
+      # `.columns` carries :gutter, and a phone keeps the desktop gutters it does not change.
+      sig { returns(T::Array[String]) }
+      def gutter_classes
+        desktop = @gutters.filter_map { |side, gutter| "#{gutter}-#{side}" unless gutter == :gutter }
+        desktop + @phone_gutters.filter_map { |side, gutter| "small-#{gutter}-#{side}" unless gutter == @gutters[side] }
       end
     end
   end

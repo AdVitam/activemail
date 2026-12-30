@@ -24,7 +24,7 @@ module ActiveMail
         paint, text = author_declarations(node)
         width = expand ? ' style="width:100%;"' : ''
         [
-          %(<table#{class_attribute(node, root_class)} #{TABLE_RESET}#{width}><tbody><tr><td>),
+          %(<table#{class_attribute(node, root_classes(node))} #{TABLE_RESET}#{width}><tbody><tr><td>),
           %(<table #{TABLE_RESET}#{width}><tbody><tr><td#{css_attribute(cell_style(style, expand) + paint)}>),
           control(node, inner, css_attribute(control_style(style, expand) + text)),
           '</td></tr></tbody></table></td></tr></tbody></table>'
@@ -36,6 +36,12 @@ module ActiveMail
       sig { overridable.returns(String) }
       def root_class
         'button'
+      end
+
+      # One class for the dark rules of the secondary style: Outlook.com breaks `.button.secondary`.
+      sig { params(node: Nokogiri::XML::Node).returns(String) }
+      def root_classes(node)
+        class?(node, 'secondary') ? "#{root_class} button-secondary" : root_class
       end
 
       sig { override.returns(T::Array[String]) }
@@ -69,7 +75,8 @@ module ActiveMail
       sig { params(style: ActiveMail::Tokens::ButtonStyle, expand: T::Boolean).returns(T::Array[String]) }
       def cell_style(style, expand)
         [
-          "background:#{style.background}",
+          # Longhand: the inliner keeps a `background` next to an author's `background-color`.
+          "background-color:#{style.background}",
           "border-radius:#{style.radius}",
           ("border:1px solid #{style.border}" if style.border),
           "mso-padding-alt:#{style.padding}",

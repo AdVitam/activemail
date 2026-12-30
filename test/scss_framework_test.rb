@@ -50,6 +50,14 @@ class ScssFrameworkTest < ActiveMailTest
     assert_match(/body\[data-ogsc\] \{\s*background-color: #[0-9a-f]{6} !important/, css)
   end
 
+  # Outlook.com only renames the first class of a chain. The other rules are inlined before delivery.
+  def test_no_rule_left_to_the_client_chains_classes
+    queries = ScssCompiler.compile.scan(/^@media.*?\n\}/m)
+
+    assert_operator queries.size, :>=, 4
+    assert_empty selectors(queries.join("\n")).grep(/\.[\w-]+\./)
+  end
+
   def test_every_dark_rule_reaches_the_markup_of_a_component
     doc = Nokogiri::HTML(render(EVERY_COMPONENT))
     dark = selectors(ScssCompiler.compile[/@media \(prefers-color-scheme: dark\) \{.*?\n\}/m])
@@ -92,7 +100,7 @@ class ScssFrameworkTest < ActiveMailTest
     ActiveMail.tokens.color(:secondary_text, '#123456')
     css = ScssCompiler.compile
 
-    assert_match(/\.button\.secondary a[^{]*\{[^}]*color: #123456 !important/m, css)
+    assert_match(/\.button-secondary a[^{]*\{[^}]*color: #123456 !important/m, css)
   end
 
   def test_host_overrides_tokens_through_use_with
@@ -170,8 +178,9 @@ class ScssFrameworkTest < ActiveMailTest
     assert_match(/\.column\s*\{\s*max-width: 100% !important;/, query)
     assert_match(/\.small-4\s*\{\s*width: 33\.33\d+% !important;/, query)
     refute_includes query, '.small-12'
-    assert_match(/\.stack-edge\s*\{\s*padding-left: 16px !important;\s*padding-right: 16px !important;/, query)
-    assert_match(/\.stack-flush\s*\{\s*padding-left: 0 !important;\s*padding-right: 0 !important;/, query)
+    { 'edge-left' => 16, 'gutter-right' => 8, 'flush-right' => 0 }.each do |name, pixels|
+      assert_match(/\.small-#{name} \{\s*padding-#{name.split('-').last}: #{pixels}(px)? !important;/, query)
+    end
   end
 
   def test_block_grid_up_n_rules_follow_the_column_count
@@ -189,7 +198,7 @@ class ScssFrameworkTest < ActiveMailTest
   def test_dark_mode_targets_links_and_spans_of_both_buttons
     css = ScssCompiler.compile
 
-    %w[.button .cta .button.secondary .cta.secondary].each do |root|
+    %w[.button .cta .button-secondary].each do |root|
       assert_match(/#{Regexp.escape(root)} a,\s*#{Regexp.escape(root)} span/, css)
     end
   end

@@ -33,7 +33,7 @@ module Browser
       for (const frame of document.querySelectorAll('iframe')) {
         const elements = {};
         for (const node of frame.contentDocument.querySelectorAll('[id]')) {
-          elements[node.id] = { cell: box(node), column: box(node.closest('.column')) };
+          elements[node.id] = { cell: box(node), column: box(node.closest('.column, .x_column')) };
         }
         pages[frame.name] = { scroll_width: frame.contentDocument.documentElement.scrollWidth, elements };
       }

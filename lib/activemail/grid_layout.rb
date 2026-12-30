@@ -21,16 +21,16 @@ module ActiveMail
     # nil when the host replaced <columns>: its own markup would not fit in our ghost tables.
     sig { params(core: ::ActiveMail::Core, components: T::Hash[String, Components::Base]).returns(T.nilable(GridLayout)) }
     def self.for(core, components)
-      tags = components.select { |_tag, component| component.is_a?(Components::Columns) }.keys
-      new(core, tags) { |tag| components[tag]&.horizontal_inset || Rational(0) } unless tags.empty?
+      new(core, components) if components.each_value.any?(Components::Columns)
     end
 
-    # The block returns the horizontal padding a tag adds around the grid nested in it.
-    sig { params(core: ::ActiveMail::Core, tags: T::Array[String], inset: T.proc.params(tag: String).returns(Rational)).void }
-    def initialize(core, tags, &inset)
+    sig { params(core: ::ActiveMail::Core, components: T::Hash[String, Components::Base]).void }
+    def initialize(core, components)
       @core = core
-      @tags = tags
-      @inset = T.let(inset, T.proc.params(tag: String).returns(Rational))
+      @components = components
+      @tags = T.let(tags_of(Components::Columns), T::Array[String])
+      # <row> keeps its `collapse` class when the host replaces the component.
+      @row_tags = T.let(['row', *tags_of(Components::Row)].uniq, T::Array[String])
     end
 
     # `raws` maps the placeholder text of every <raw> block to its content.
@@ -46,6 +46,11 @@ module ActiveMail
     end
 
     private
+
+    sig { params(type: T.class_of(Components::Base)).returns(T::Array[String]) }
+    def tags_of(type)
+      @components.select { |_tag, component| component.is_a?(type) }.keys
+    end
 
     sig { params(node: Node, content_widths: ContentWidths).returns(Scope) }
     def scope_of(node, content_widths)
@@ -63,15 +68,18 @@ module ActiveMail
     sig { params(ancestors: T::Array[Node], parent: T.nilable(Integer), content_widths: ContentWidths).returns(Rational) }
     def available_width(ancestors, parent, content_widths)
       width = parent ? content_widths.fetch(ancestors.fetch(parent).pointer_id) : Rational(@core.container_width)
-      inset = ancestors.first(parent || ancestors.size).sum(Rational(0)) { |ancestor| @inset.call(ancestor.name) }
-      [width - inset, Rational(0)].max
+      # The parent column counts: one derived from Components::Columns may pad its children.
+      [width - inset(ancestors.first(parent ? parent + 1 : ancestors.size)), Rational(0)].max
+    end
+
+    sig { params(nodes: T::Array[Node]).returns(Rational) }
+    def inset(nodes)
+      nodes.sum(Rational(0)) { |node| @components[node.name]&.horizontal_inset || Rational(0) }
     end
 
     sig { params(node: Node).returns(T::Boolean) }
     def collapsed_row?(node)
-      return false unless node.name == 'row'
-
-      node.classes.include?('collapse')
+      @row_tags.include?(node.name) && node.classes.include?('collapse')
     end
 
     sig { params(run: T::Array[Node], bounds: [Node, Node], scope: Scope, content_widths: ContentWidths).void }

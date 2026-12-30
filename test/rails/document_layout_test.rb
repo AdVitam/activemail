@@ -72,6 +72,20 @@ class DocumentLayoutTest < ActiveMailTest
     refute_match(/dark|data-ogsc/, html)
   end
 
+  def test_dark_rules_of_the_host_head_are_announced
+    layout = <<~ERB
+      <!DOCTYPE html>
+      <html>
+        <% content_for(:head) { tag.style("@media (prefers-color-scheme: dark) { p { color: #ffffff !important; } }".html_safe) } %>
+        <%= render "layouts/activemail/document_head", stylesheets: ["host/emails"] %>
+        <body><%= yield %></body>
+      </html>
+    ERB
+    html = render_layout(view: VIEW, css: 'p { color: red; }', layout: 'layouts/host', templates: { 'layouts/host.html.inky-erb' => layout })
+
+    assert_equal(['light dark'] * 2, color_scheme_metas(html))
+  end
+
   # Outlook.com drops everything that follows `}}` in a <style> block.
   def test_delivered_styles_have_no_adjacent_braces
     compressed = Sass.compile_string(ScssCompiler.compile, style: :compressed).css

@@ -33,6 +33,10 @@ class RenderingTest < ActiveMailTest
     visibility: '<row><columns large="6" class="show-for-large" id="a">a</columns>' \
                 '<columns large="6" class="hide-for-large" id="b">b</columns><columns large="6" id="c">c</columns></row>',
     visible_row: '<row class="show-for-large"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
+    visible_columns: '<row><columns large="6" class="show-for-large" id="a">a</columns>' \
+                     '<columns large="6" class="show-for-large" id="b">b</columns></row>',
+    swapped_rows: '<row class="show-for-large"><columns id="a">a</columns></row><row class="hide-for-large"><columns id="b">b</columns></row>',
+    pairs: "<row>#{%w[a b c d].map { |id| %(<columns small="6" large="3"><p id="#{id}">#{id}</p></columns>) }.join}</row>",
     visible_panel: '<row><columns id="outer"><info-box class="show-for-large"><row><columns large="6" id="a">a</columns>' \
                    '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
     callout: '<row><columns id="outer"><callout><row><columns large="6" id="a">a</columns>' \
@@ -45,14 +49,28 @@ class RenderingTest < ActiveMailTest
     oversized: '<row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>'
   }.freeze
 
+  STYLE_BLOCK = %r{(?<=<style>).*?(?=</style>)}m
+
+  # `.a.b` becomes `.x_a.b` in the styles while the markup gets `x_a x_b`.
+  # https://www.caniemail.com/features/css-selector-chaining/
+  PREFIX_CLASSES = lambda do |html|
+    prefixed = html.gsub(STYLE_BLOCK) { |css| css.gsub(/(?<![\w.-])((?:[a-z][\w-]*)?)\.(?=[a-z])/i, '\1.x_') }
+    prefixed.gsub(/(?<= class=")[^"]*/) { |names| names.split.map { |name| "x_#{name}" }.join(' ') }
+  end
+
   # What each family of clients leaves of the delivered email.
   CLIENTS = {
     full: ->(html) { html },
     # LaPoste, SFR, Gmail with a third-party account.
     without_style: ->(html) { html.gsub(%r{<style\b.*?</style>}m, '') },
-    # Orange.
-    orange: ->(html) { html.gsub(/(?:box-sizing|border-radius)\s*:[^;"}]*;?/, '').gsub(' role="presentation"', '') }
+    # Orange. https://www.caniemail.com/features/css-important/
+    orange: ->(html) { html.gsub(/(?:box-sizing|border-radius)\s*:[^;"}]*;?/, '').gsub(' role="presentation"', '').gsub(' !important', '') },
+    outlook_com: PREFIX_CLASSES
   }.freeze
+
+  WITH_MEDIA_QUERIES = %i[full outlook_com].freeze
+  # Their desktop rules are lost, or lose to the inline styles.
+  WITHOUT_DESKTOP_RULES = (CLIENTS.keys - WITH_MEDIA_QUERIES).freeze
 
   # Available width of each sample, in the grid that holds the ids listed.
   DESKTOP_LINES = {
@@ -136,13 +154,32 @@ class RenderingTest < ActiveMailTest
     assert_in_delta MOBILE * 10 / 12.0, columns(:small_quote, %w[b], width: MOBILE).first.width, ROUNDING
   end
 
-  def test_visibility_classes_swap_columns_at_the_breakpoint
-    desktop = widths(:visibility, %w[a b c], width: DESKTOP)
-    mobile = widths(:visibility, %w[a b c], width: MOBILE)
+  def test_columns_paired_on_mobile_line_up
+    a, b, c, d = %w[a b c d].map { |id| element(:pairs, id, width: MOBILE).cell }
 
-    assert_equal [true, false, true], desktop.map(&:positive?), desktop
-    assert_equal [false, true, true], mobile.map(&:positive?), mobile
-    assert_one_line columns(:visibility, %w[a c]), CONTAINER
+    assert_operator c.top, :>, a.top
+    assert_in_delta GUTTER, a.left, ROUNDING
+    assert_in_delta a.left, c.left, ROUNDING
+    assert_in_delta MOBILE - GUTTER, b.right, ROUNDING
+    assert_in_delta b.right, d.right, ROUNDING
+  end
+
+  WITH_MEDIA_QUERIES.each do |client|
+    define_method("test_visibility_classes_swap_columns_at_the_breakpoint_#{client}") do
+      assert_equal [true, false, true], shown(:visibility, %w[a b c], client: client)
+      assert_equal [false, true, true], shown(:visibility, %w[a b c], client: client, width: MOBILE)
+      assert_one_line columns(:visibility, %w[a c], client: client), CONTAINER
+    end
+
+    define_method("test_columns_shown_on_desktop_stay_side_by_side_#{client}") do
+      assert_one_line columns(:visible_columns, %w[a b], client: client), CONTAINER
+      assert_equal [false, false], shown(:visible_columns, %w[a b], client: client, width: MOBILE)
+    end
+
+    define_method("test_visibility_classes_swap_rows_at_the_breakpoint_#{client}") do
+      assert_equal [true, false], shown(:swapped_rows, %w[a b], client: client)
+      assert_equal [false, true], shown(:swapped_rows, %w[a b], client: client, width: MOBILE)
+    end
   end
 
   def test_a_table_or_a_cell_shown_on_desktop_keeps_its_width
@@ -151,10 +188,13 @@ class RenderingTest < ActiveMailTest
     %i[visible_row visible_panel].each { |sample| assert_equal [0, 0], widths(sample, %w[a b], width: MOBILE) }
   end
 
-  # Without media queries the mobile column is the one that remains.
-  def test_visibility_keeps_a_single_alternative_without_style
-    assert_equal 0, columns(:visibility, %w[a], client: :without_style).first.width
-    assert_one_line columns(:visibility, %w[b c], client: :without_style), CONTAINER
+  WITHOUT_DESKTOP_RULES.each do |client|
+    define_method("test_the_mobile_alternative_remains_#{client}") do
+      assert_equal [false, true, true], shown(:visibility, %w[a b c], client: client)
+      assert_one_line columns(:visibility, %w[b c], client: client), CONTAINER
+      assert_equal [false, true], shown(:swapped_rows, %w[a b], client: client)
+      assert_in_delta 10, element(:spacer, 'a', client: client).cell.height, ROUNDING
+    end
   end
 
   def test_valign_moves_the_shorter_column
@@ -205,6 +245,10 @@ class RenderingTest < ActiveMailTest
 
   def columns(sample, ids, **)
     ids.map { |id| element(sample, id, **).column }
+  end
+
+  def shown(sample, ids, **)
+    widths(sample, ids, **).map(&:positive?)
   end
 
   def widths(sample, ids, **)

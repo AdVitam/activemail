@@ -49,7 +49,7 @@ class CtaTest < ActiveMailTest
     )
     output = render('<cta class="secondary" href="#">Go</cta>')
 
-    assert_includes output, 'background:#ffffff'
+    assert_includes output, 'background-color:#ffffff'
     assert_includes output, 'color:#0f4447'
     assert_includes output, 'border:1px solid rgba(15, 68, 71, 0.6)'
     # Border on the cell only — never doubled on the nested anchor.

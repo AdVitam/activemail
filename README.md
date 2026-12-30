@@ -127,7 +127,7 @@ Override at three levels, cheapest first:
    ```scss
    // app/assets/stylesheets/emails/emails.scss
    @use "activemail/activemail" with (
-     $am-button-secondary-color: #264653,
+     $am-dark-link: #8ecae6,
      $am-breakpoint: 640px
    );
    ```
@@ -174,8 +174,8 @@ its `<body>`.
 
 ## CSS inlining
 
-Email clients (Gmail mobile, Orange.fr) strip `<style>`, so critical CSS must be
-inlined. When a mailer renders an inky HTML template, ActiveMail transpiles the
+Some email clients (La Poste, SFR, Gmail with a non-Google account) strip `<style>`,
+so critical CSS must be inlined. When a mailer renders an inky HTML template, ActiveMail transpiles the
 whole body (view + layout) and runs the configured inliner once. Text parts,
 attachments and non-ActiveMail emails are never touched; your `<style>`
 enhancement block (media queries, dark mode) is preserved. With Premailer the
@@ -484,21 +484,26 @@ files.
 | Client | What it does | What ActiveMail relies on |
 |---|---|---|
 | Outlook for Windows (Word) | No media queries, `max-width` or `border-radius` | Ghost tables, `mso-*`, `bgcolor`; square corners |
-| Outlook.com, Outlook apps | Drops CSS after `}}`, recolours in dark mode | `adjacent_braces` rule, `[data-ogsc]` rules |
+| Outlook.com, Outlook apps | Drops CSS after `}}`, recolours in dark mode; Outlook.com breaks chained classes (`.a.b`) | `adjacent_braces` rule, `[data-ogsc]` rules, single-class selectors in media queries |
 | Gmail | Drops `<style>` past 16,384 characters, and entirely for non-Google accounts; clips near 102 KB | Inlined styles, `head_style_size` and `max_bytes` rules |
 | Apple Mail | Restyles detected dates and phone numbers | Reset rule, `color-scheme` |
-| Orange | Removes `box-sizing`, `border-radius` and `role` | Widths that need none of them |
+| Orange | Removes `box-sizing`, `border-radius` and `role`, ignores `!important` | Widths that need none of them; columns stack at their desktop width on a phone |
 | La Poste, SFR | Drop `<style>` | Inlined styles: columns stack at their desktop width on a phone |
 
 When writing an email:
 
-- Keep essential content out of `show-for-large` and `hide-for-large`: clients
-  without media queries, Outlook for Windows included, show the phone version.
+- Keep essential content out of `show-for-large` and `hide-for-large`. Clients
+  without media queries, and Orange, show the phone version, as long as the classes are
+  on a `<row>`, a `<columns>` or a block element. Outlook for Windows may show both
+  versions: it does not hide the tables nested in a hidden element.
+- In a media query or a dark rule, never chain classes: write `.danger table td`,
+  not `.button.danger table td`.
 - Give images a `width` attribute and an `alt`; use hexadecimal colours.
 - Mark up real data tables with `<th scope="col">`.
 
-The grid is measured in headless Chrome, including without `<style>` and with
-Orange's removals. Outlook for Windows has no automated test.
+The grid is measured in headless Chrome, including without `<style>`, with
+Orange's removals and with Outlook.com's class renaming. Outlook for Windows has
+no automated test.
 
 ## Programmatic use
 

@@ -226,6 +226,21 @@ class GridTest < ActiveMailTest
     assert_equal(['flush-left flush-right columns'] * 2, cells(render(halves.sub('<row', '<row class="collapse"'))).map { |cell| cell['class'] })
   end
 
+  def test_a_component_derived_from_row_collapses_too
+    core = ActiveMail::Core.new(components: { 'band' => Class.new(ActiveMail::Components::Row) })
+    output = core.transpile(halves.gsub('<row', '<band').gsub('</row', '</band').sub('<band', '<band class="collapse"'))
+
+    assert_equal(['flush-left flush-right columns'] * 2, cells(output).map { |cell| cell['class'] })
+  end
+
+  def test_nested_columns_leave_room_for_the_padding_of_a_derived_column
+    padded = Class.new(ActiveMail::Components::Columns) { define_method(:horizontal_inset) { Rational(100) } }
+    output = ActiveMail::Core.new(components: { 'columns' => padded }).transpile("<row><columns>#{halves}</columns></row>")
+
+    # 600 - 2 × 16 of gutters - 100 of padding.
+    assert_equal [600, 234, 234], ghost_widths(output)
+  end
+
   def test_nested_widths_follow_the_gutter_tokens
     ActiveMail.tokens.spacing :container_gutter, '30px'
     ActiveMail.tokens.spacing :sm, '10px'
@@ -244,7 +259,7 @@ class GridTest < ActiveMailTest
   def test_edges_and_mobile_gutters_are_named_by_classes
     output = render("<row>#{'<columns large="4">x</columns>' * 3}</row>")
 
-    assert_equal(['edge-left stack-edge columns', 'stack-edge columns', 'edge-right stack-edge columns'], cells(output).map { |cell| cell['class'] })
+    assert_equal(['edge-left small-edge-right columns', 'small-edge-left small-edge-right columns', 'edge-right small-edge-left columns'], cells(output).map { |cell| cell['class'] })
   end
 
   def test_columns_kept_side_by_side_on_mobile_keep_their_gutters
@@ -254,10 +269,24 @@ class GridTest < ActiveMailTest
     assert_equal 3, output.scan('class="column small-4"').size
   end
 
+  def test_columns_paired_on_mobile_get_the_gutters_of_their_mobile_line
+    output = render("<row>#{'<columns small="6" large="3">x</columns>' * 4}</row>")
+
+    assert_equal(['edge-left columns', 'small-edge-right columns', 'small-edge-left columns', 'edge-right columns'],
+                 cells(output).map { |cell| cell['class'] })
+  end
+
+  def test_columns_stacked_on_desktop_only_get_inner_gutters_on_mobile
+    output = render('<row><columns small="6" large="12">a</columns><columns small="6" large="12">b</columns></row>')
+
+    assert_equal(['edge-left edge-right small-gutter-right columns', 'edge-left edge-right small-gutter-left columns'],
+                 cells(output).map { |cell| cell['class'] })
+  end
+
   def test_nested_edges_are_flush
     nested = cells(render("<row><columns>#{halves}</columns></row>")).select { |cell| cell['class'].include?('flush') }
 
-    assert_equal(['flush-left stack-flush columns', 'flush-right stack-flush columns'], nested.map { |cell| cell['class'] })
+    assert_equal(['flush-left small-flush-right columns', 'flush-right small-flush-left columns'], nested.map { |cell| cell['class'] })
   end
 
   def test_valign_reaches_the_outlook_cell_and_the_box
@@ -290,10 +319,12 @@ class GridTest < ActiveMailTest
 
   def test_visibility_classes_apply_to_the_whole_box
     hidden = Nokogiri::HTML.fragment(render('<columns class="hide-for-large note">x</columns>'))
-    shown = render('<columns class="show-for-large">x</columns>')
+    shown = render('<columns class="show-for-large note">x</columns>')
 
     assert_equal 'column small-12 hide-for-large', hidden.at_css('.column')['class']
     assert_equal 'note edge-left edge-right columns', hidden.at_css('.columns')['class']
+    assert_includes shown, 'class="column small-12 column-for-large"'
+    assert_includes shown, 'class="note edge-left edge-right columns"'
     # An inline display would beat the class that hides the box.
     refute_includes shown, 'display:inline-block'
   end

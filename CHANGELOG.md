@@ -67,6 +67,10 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - `<info-box>` no longer adds its border and padding to the cells nested in it.
 - `<callout>` text is no longer bold and centred by a layout `<th>`.
 - `.show-for-large` content is legible again on desktop.
+- Columns shown on desktop only stay side by side in Outlook.com, and secondary
+  buttons keep their dark colours there.
+- Orange webmail shows the phone version of `hide-for-large` rows and spacers
+  instead of nothing.
 - The default dark colours compile to hexadecimal.
 - `bgcolor` attributes always carry six-digit colours, even from a compressed
   stylesheet.
@@ -79,6 +83,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   `!important` in `style` attributes.
 - `large-N`, `first` and `last` column classes, `.expander`, `$am-gutter`,
   `$am-container-gutter`, `Components::ButtonRenderer`.
+- `$am-button-radius`, `$am-button-primary-border` and
+  `$am-button-secondary-border`: nothing read them.
 
 ## [2.1.4] - 2026-12-28
 

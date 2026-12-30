@@ -10,16 +10,17 @@ module ActiveMail
     class Columns < Base
       extend T::Sig
 
-      # On the cell they would leave the empty column box in the line.
-      VISIBILITY_CLASSES = T.let(%w[show-for-large hide-for-large].freeze, T::Array[String])
+      # Moved from the cell, where they would leave the empty column box in the line. The box has its
+      # own class for the first one, which would make it a block: Outlook.com breaks `.column.show-for-large`.
+      BOX_CLASSES = T.let({ 'show-for-large' => 'column-for-large', 'hide-for-large' => 'hide-for-large' }.freeze, T::Hash[String, String])
 
       sig { override.params(node: Nokogiri::XML::Node, inner: String).returns(String) }
       def transform(node, inner)
-        visibility = VISIBILITY_CLASSES.select { |name| node.classes.include?(name) }
-        visibility.each { |name| node.remove_class(name) }
+        visibility = BOX_CLASSES.slice(*node.classes)
+        visibility.each_key { |name| node.remove_class(name) }
         [
           %(<!--[if mso]><td width="#{node['width']}" valign="#{node['valign']}"><![endif]-->),
-          %(<div class="#{['column', "small-#{node['small']}", *visibility].join(' ')}" style="#{box_style(node, visibility)}">),
+          %(<div class="#{['column', "small-#{node['small']}", *visibility.values].join(' ')}" style="#{box_style(node, visibility)}">),
           %(<table #{TABLE_RESET} width="100%"><tbody><tr><td#{root_attributes(node, classes: 'columns')}>#{inner}</td></tr></tbody></table>),
           '</div><!--[if mso]></td><![endif]-->'
         ].join
@@ -28,9 +29,9 @@ module ActiveMail
       private
 
       # An inline display would beat the class that hides the box.
-      sig { params(node: Nokogiri::XML::Node, visibility: T::Array[String]).returns(String) }
+      sig { params(node: Nokogiri::XML::Node, visibility: T::Hash[String, String]).returns(String) }
       def box_style(node, visibility)
-        display = 'display:inline-block;' unless visibility.include?('show-for-large')
+        display = 'display:inline-block;' unless visibility.key?('show-for-large')
         "#{display}width:100%;max-width:#{node['width']}px;vertical-align:#{node['valign']};"
       end
 

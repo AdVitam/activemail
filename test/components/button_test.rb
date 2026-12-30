@@ -9,7 +9,7 @@ class ButtonTest < ActiveMailTest
       '<button href="https://example.com">Button</button>',
       <<~HTML
         <table class="button" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td>
-          <table role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td style="background:#2a9d8f;border-radius:4px;mso-padding-alt:12px 24px;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td style="background-color:#2a9d8f;border-radius:4px;mso-padding-alt:12px 24px;">
             <a href="https://example.com" style="display:inline-block;text-decoration:none;padding:12px 24px;font-family:Arial, sans-serif;line-height:1.25;color:#ffffff;font-weight:bold;">Button</a>
           </td></tr></tbody></table>
         </td></tr></tbody></table>
@@ -28,7 +28,7 @@ class ButtonTest < ActiveMailTest
     fragment = Nokogiri::HTML.fragment(render('<button href="#">Go</button>'))
 
     refute_match(/background|border-radius/, fragment.at_css('a')['style'])
-    assert_match(/background:#2a9d8f;border-radius:4px;/, fragment.at_css('td[style*="background"]')['style'])
+    assert_match(/background-color:#2a9d8f;border-radius:4px;/, fragment.at_css('td[style*="background"]')['style'])
   end
 
   def test_author_paint_goes_to_the_cell_and_text_styles_to_the_link
@@ -71,15 +71,24 @@ class ButtonTest < ActiveMailTest
     ActiveMail.tokens.color(:primary, '#aa0011')
     output = render('<button href="#">Go</button>')
 
-    assert_includes output, 'background:#aa0011'
+    assert_includes output, 'background-color:#aa0011'
   end
 
   def test_secondary_class_selects_the_secondary_variant
     ActiveMail.tokens.color(:secondary, '#00cc33')
     output = render('<button class="secondary" href="#">Go</button>')
 
-    assert_includes output, 'background:#00cc33'
-    assert_includes Nokogiri::HTML.fragment(output).at_css('table')['class'].split, 'secondary'
+    assert_includes output, 'background-color:#00cc33'
+    assert_equal %w[secondary button button-secondary], Nokogiri::HTML.fragment(output).at_css('table')['class'].split
+  end
+
+  def test_an_author_fill_replaces_the_token_once_inlined
+    %w[background background-color].product(%w[button cta]).each do |property, tag|
+      html = ActiveMail::Inliner::Premailer.new.inline(render(%(<#{tag} href="#" style="#{property}:#cc0000">Go</#{tag}>)))
+
+      assert_includes html, 'bgcolor="#cc0000"', "#{tag} #{property}"
+      refute_includes html, '#2a9d8f', "#{tag} #{property}"
+    end
   end
 
   def test_target_blank_is_preserved

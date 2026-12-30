@@ -51,20 +51,27 @@
     }
   }
 
-  .stack-edge {
-    padding-left: $am-spacing-container-gutter !important;
-    padding-right: $am-spacing-container-gutter !important;
-  }
+  @each $side in left, right {
+    .small-edge-#{$side} {
+      padding-#{$side}: $am-spacing-container-gutter !important;
+    }
 
-  .stack-flush {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    .small-gutter-#{$side} {
+      padding-#{$side}: $am-spacing-sm !important;
+    }
+
+    .small-flush-#{$side} {
+      padding-#{$side}: 0 !important;
+    }
   }
 }
 
-// `.show-for-large` alone would make the box a block, and stack the columns.
+.column-for-large {
+  display: none;
+}
+
 @media only screen and (min-width: $am-breakpoint) {
-  .column.show-for-large {
+  .column-for-large {
     display: inline-block !important;
   }
 }

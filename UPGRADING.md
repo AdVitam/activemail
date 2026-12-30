@@ -21,6 +21,9 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `th.columns`, `th.menu-item`, `th.callout-inner` in CSS or tests | `.columns`, `.menu-item`, `.callout-inner` (all `<td>`) |
 | `.large-N`, `.first`, `.last` | none: use your own class |
 | `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important` |
+| `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
+| `width` attribute of a `<columns>` | ignored: use `large="N"` |
+| `.show-for-large` in CSS, to target a column | `.column-for-large` |
 | `$am-gutter`, `$am-container-gutter` | `config.tokens.spacing :sm` and `:container_gutter` |
 
 - `<columns>` renders a block: keep it inside a `<row>`, never directly under
@@ -31,6 +34,8 @@ cell carries `columns` and your own `class`, `style` and attributes.
 - On phones, stacked columns are full width, and `small="N"` now applies. Where
   the columns must stack, replace it with `large="N"`: without either, the column
   shares the rest of its line.
+- Remove your own mobile rules that stacked `.columns` (`display: block; width: 100%`):
+  they now apply to the padded cell and make the email scroll sideways.
 - Columns without `large` or `small` share the rest of their line.
 - The `sm`, `md` and `container_gutter` spacing tokens must be in `px`, and not
   negative.
@@ -57,9 +62,17 @@ restore its fill with `am-dark`:
 
 ```scss
 @include am.am-dark {
-  .button.danger table td { background: #cc0000 !important; }
+  .danger table td { background: #cc0000 !important; }
 }
 ```
+
+Do not chain classes there: Outlook.com only renames the first one. For the same
+reason, the dark rules of the secondary style now use `.button-secondary` instead of
+`.button.secondary` and `.cta.secondary`.
+
+`$am-button-radius`, `$am-button-primary-border` and `$am-button-secondary-border`
+had no effect and are gone: use `config.tokens` (`radius :button`,
+`color :primary_border`, `color :secondary_border`).
 
 ## Layouts
 

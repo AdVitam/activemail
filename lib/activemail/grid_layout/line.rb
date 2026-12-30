@@ -9,24 +9,17 @@ require_relative 'scope'
 
 module ActiveMail
   class GridLayout
-    # The columns sharing one line.
+    # The columns sharing one line on desktop, and the lines they form on a phone.
     class Line
       extend T::Sig
 
       class << self
         extend T::Sig
 
-        # Greedy, like the wrapping of inline-block columns.
         sig { params(run: T::Array[Node], column_count: Integer).returns(T::Array[Line]) }
         def split(run, column_count)
-          filled = 0
-          lines = run.slice_before do |node|
-            share = size(node, column_count) || 1
-            overflow = filled + share > column_count
-            filled = overflow ? share : filled + share
-            overflow
-          end
-          lines.map { |nodes| new(nodes, column_count) }
+          phone_lines = wrap(run, column_count) { |node| Column.small(node, column_count) }
+          wrap(run, column_count) { |node| size(node, column_count) || 1 }.map { |nodes| new(nodes, column_count, phone_lines) }
         end
 
         sig { params(node: Node, column_count: Integer).returns(T.nilable(Integer)) }
@@ -34,12 +27,26 @@ module ActiveMail
           size = ActiveMail.parse_positive_integer(node['large']) || ActiveMail.parse_positive_integer(node['small'])
           size&.clamp(1, column_count)
         end
+
+        private
+
+        # Greedy, like the wrapping of inline-block columns.
+        sig { params(run: T::Array[Node], column_count: Integer, share: T.proc.params(node: Node).returns(Integer)).returns(T::Array[T::Array[Node]]) }
+        def wrap(run, column_count, &share)
+          filled = 0
+          run.slice_before do |node|
+            overflow = filled + share.call(node) > column_count
+            filled = overflow ? share.call(node) : filled + share.call(node)
+            overflow
+          end.to_a
+        end
       end
 
-      sig { params(nodes: T::Array[Node], column_count: Integer).void }
-      def initialize(nodes, column_count)
+      sig { params(nodes: T::Array[Node], column_count: Integer, phone_lines: T::Array[T::Array[Node]]).void }
+      def initialize(nodes, column_count, phone_lines)
         @nodes = nodes
         @column_count = column_count
+        @phone_lines = phone_lines
       end
 
       sig { returns(Node) }
@@ -48,7 +55,8 @@ module ActiveMail
       sig { params(scope: Scope).returns(T::Array[Column]) }
       def columns(scope)
         @nodes.zip(shares).map do |node, share|
-          Column.new(node, T.must(share), scope, first: node == first, last: node == @nodes.last)
+          phone_line = T.must(@phone_lines.find { |line| line.include?(node) })
+          Column.new(node, T.must(share), scope, gutters: scope.gutters(node, @nodes), phone_gutters: scope.gutters(node, phone_line))
         end
       end
 

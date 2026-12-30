@@ -15,14 +15,11 @@ $am-background: $am-color-background !default;
 $am-muted: $am-color-muted !default;
 $am-border: $am-color-border !default;
 
-// Buttons — a null border means no border at all.
+// Buttons, in dark mode: their light style is inlined from the tokens.
 $am-button-primary-bg: $am-color-primary !default;
 $am-button-primary-color: $am-color-primary-text !default;
-$am-button-primary-border: $am-color-primary-border !default;
 $am-button-secondary-bg: $am-color-secondary !default;
 $am-button-secondary-color: $am-color-secondary-text !default;
-$am-button-secondary-border: $am-color-secondary-border !default;
-$am-button-radius: $am-radius-button !default;
 
 // Info box
 $am-info-box-background: $am-color-info-box-background !default;

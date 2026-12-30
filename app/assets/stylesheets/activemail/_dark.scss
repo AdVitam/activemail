@@ -1,5 +1,5 @@
-// Dark mode: prefers-color-scheme (Apple Mail/iOS) + [data-ogsc] (Outlook
-// Android). Colors derived from tokens — pure black/white crush contrast.
+// Dark mode: prefers-color-scheme + [data-ogsc] (Outlook.com, Outlook apps). No
+// chained classes: Outlook.com only renames the first one. Colors derived from tokens — pure black/white crush contrast.
 
 @use "settings" as *;
 
@@ -66,15 +66,12 @@ $-ogsc-query: "screen and (max-width: 9999px)";
 
   // Restore the secondary fill AND text — the primary rule above would be unreadable
   // on a light secondary fill.
-  .button.secondary table td,
-  .cta.secondary table td {
+  .button-secondary table td {
     background: $am-button-secondary-bg !important;
   }
 
-  .button.secondary a,
-  .button.secondary span,
-  .cta.secondary a,
-  .cta.secondary span {
+  .button-secondary a,
+  .button-secondary span {
     color: $am-button-secondary-color !important;
   }
 

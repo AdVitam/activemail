@@ -29,6 +29,21 @@
   display: none;
 }
 
+// Inlined, it beats the desktop rule below where `!important` is ignored (Orange),
+// which would otherwise hide both alternatives.
+table.hide-for-large {
+  display: table;
+}
+
+td.hide-for-large {
+  display: table-cell;
+}
+
+div.hide-for-large,
+p.hide-for-large {
+  display: block;
+}
+
 @media only screen and (min-width: $am-breakpoint) {
   .show-for-large {
     display: block !important;

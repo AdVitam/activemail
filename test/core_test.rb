@@ -284,7 +284,7 @@ class DedicatedConfigTest < ActiveMailTest
 
     output = core.transpile('<button href="#" target="_blank">Go</button>')
 
-    assert_includes output, 'background:#123456'
+    assert_includes output, 'background-color:#123456'
     assert_includes output, 'rel="noreferrer"'
     refute_includes render('<button href="#">Go</button>'), '#123456'
   end
