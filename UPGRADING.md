@@ -9,8 +9,9 @@ gem 'activemail', '~> 3.0'
 Ruby 3.3 or later and Premailer 1.36 or later are required. Compiling the stylesheet
 needs Dart Sass 1.79 or later. Under Propshaft, run
 `rake activemail:tokens:export` again: it now writes
-`app/assets/stylesheets/_activemail_tokens.scss`, and the copy in `activemail/` must
-be deleted: ejected partials would keep reading it.
+`app/assets/stylesheets/_activemail_tokens.scss`. Under Propshaft and Sprockets alike,
+delete `app/assets/stylesheets/activemail/_activemail_tokens.scss`, written by earlier
+versions: ejected partials would keep reading it.
 
 ## Grid
 
@@ -24,6 +25,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `!important` to change a column padding | a single class is enough, except on phones where stacked gutters are `!important`. Around a nested grid, change the spacing token: a wider padding of your own makes its columns stack |
 | `style="vertical-align:…"` on a `<columns>` | `valign="middle"` or `valign="bottom"` |
 | `margin`, `width` or `max-width` in the `style` of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
+| `width` or `max-width` with `!important` in a class of a `<columns>` | no effect on the column: use `large="N"`, or `padding` |
 | `min-height` in the `style` of a `<columns>` | no effect: use `height`, which a cell treats as a minimum |
 | `text-center` or `font-weight` on a `<columns>`: reset by its inner cell | applied to its text |
 | `width` attribute of a `<columns>` | ignored: use `large="N"` |
@@ -48,7 +50,7 @@ cell carries `columns` and your own `class`, `style` and attributes.
 - Columns without `large` or `small` share the rest of their line.
 - The `sm`, `md` and `container_gutter` spacing tokens must be in `px` (`'16px'`, not
   `'16'`), and not negative. The other spacings and the radii take any unit, but
-  setting one without a unit raises.
+  setting one without a unit, or with a space before it (`'24 px'`), raises.
 - An inliner of your own, or `premailer-rails` next to `config.inliner = :null`,
   must not reformat the HTML: a line break between two columns renders as a space
   and wraps the row.
@@ -68,6 +70,9 @@ cell carries `columns` and your own `class`, `style` and attributes.
 The text of a `<menu>` or a `<callout>` is no longer bold, nor centred in a
 `<callout>`: that came from the `<th>`. Add `font-weight: bold` to `.menu-item` or
 `.callout-inner`, and `text-align: center` to the latter, to keep it.
+
+A `<spacer>` with `size-sm` or `size-lg` now holds Outlook comments, which cannot be
+nested: inside your own `<!--[if !mso]><!-->` block, use `size`.
 
 `<info-box>` needs the framework stylesheet: it has no inline colours of its own,
 so tokens given to a dedicated `Core` do not reach it.
@@ -148,11 +153,13 @@ everything after a `}}`), `gmail_syntax` and `img_width` (Outlook for Windows ne
 attribute). `gmail_syntax` refuses what makes Gmail drop a whole `<style>` block:
 `oklch()`, `color-mix()` and the like, `rgb()` or `hsl()` without commas, `:is()`,
 `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in
-capitals, and the `unicode-range` notations of minifiers, such as `u+??`. In `style` attributes,
+capitals, the `unicode-range` notations of minifiers, such as `u+??`, and unbalanced
+braces. In `style` attributes,
 `unsupported_color` also refuses `rgba()`, `rgb(0 128 0)`, `#RRGGBBAA`, `oklch()`,
 `lab()`, `hwb()` and `cross-fade()`: write `#RRGGBB`. Disable any with `Guard.new(disable: [...])` or
 exempt a preview with `rule_exemptions`. `BuiltinRules::UNSUPPORTED_COLOR` moved
-to `BuiltinStyleRules`.
+to `BuiltinStyleRules`. A rule of your own that has the name of a new one raises an
+`ArgumentError`: rename it, or disable ours.
 
 The guard reads the delivered email, after Premailer has rewritten the `border` and
 `background` shorthands. Colors written without commas can be lost there, without a

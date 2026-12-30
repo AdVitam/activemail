@@ -260,6 +260,22 @@ class GridTest < ActiveMailTest
     assert_equal ['first edge-left small-edge-right columns', 'last edge-right small-edge-left columns'], classes
   end
 
+  def test_a_wide_column_hidden_on_desktop_keeps_the_lines_of_the_others
+    %w[auto 6 12].each do |large|
+      hidden = %(<columns class="hide-for-large"#{%( large="#{large}") unless large == 'auto'}>x</columns>)
+      a, _, b = cells(render("<row><columns>a</columns>#{hidden}<columns>b</columns></row>")).map { |cell| cell['class'].split.grep(/\Aedge/) }
+
+      assert_equal large == '12' ? [%w[edge-left edge-right]] * 2 : [%w[edge-left], %w[edge-right]], [a, b], large
+    end
+  end
+
+  def test_text_between_two_columns_ends_their_line
+    output = render('<row><columns large="6">a</columns>or<columns large="6">b</columns></row>')
+
+    assert_equal(['edge-left edge-right columns'] * 2, cells(output).map { |cell| cell['class'] })
+    assert_match(%r{</table><!\[endif\]-->or<!--\[if mso\]><table}, output)
+  end
+
   def test_a_panel_around_the_container_does_not_narrow_the_grid
     halved = ->(before, after) { widths("#{before}<container>#{halves}</container>#{after}") }
 
@@ -273,6 +289,14 @@ class GridTest < ActiveMailTest
     core = ActiveMail::Core.new(components: { 'page' => Class.new(ActiveMail::Components::Container) })
 
     assert_equal [300, 300], ghost_widths(core.transpile("<callout><page>#{halves}</page></callout>"))
+  end
+
+  def test_the_grid_leaves_room_for_the_padding_of_a_derived_container
+    padded = Class.new(ActiveMail::Components::Container) { define_method(:horizontal_inset) { Rational(40) } }
+    core = ActiveMail::Core.new(components: { 'page' => padded })
+
+    assert_equal [280, 280], ghost_widths(core.transpile("<page>#{halves}</page>"))
+    assert_equal [280, 280], ghost_widths(core.transpile("<callout><page>#{halves}</page></callout>"))
   end
 
   def test_a_component_derived_from_row_collapses_too

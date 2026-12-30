@@ -469,7 +469,8 @@ that clients drop from a `style` attribute (`unsupported_color`: `rgba()`,
 `#RRGGBBAA`, `rgb()` with spaces or `%`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`,
 `oklch()`, `color()`, `color-mix()`, `light-dark()`, `var()`, and `cross-fade()`), CSS in a `<style>` block
 that Gmail cannot parse and drops with the whole block (`gmail_syntax`: modern
-color notations, `:is()`, `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in capitals), and — given a
+color notations, `:is()`, `:where()`, `:not(.a, .b)`, `[href$=".pdf" i]`, `@media (width >= 500px)`, `!IMPORTANT` in capitals,
+unbalanced braces), and — given a
 message — a plain text part free of HTML entities. A mailer that declines to
 send (`NullMail`) is a violation unless it is listed in `allow_declined`
 (`assert_email_quality(mail, allow_declined: true)` or

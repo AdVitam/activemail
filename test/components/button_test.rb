@@ -33,14 +33,14 @@ class ButtonTest < ActiveMailTest
 
   def test_author_paint_goes_to_the_cell_and_text_styles_to_the_link
     fragment = Nokogiri::HTML.fragment(
-      render('<button href="#" style="background: url(\'data:image/png;base64,AA\'); border-radius:9px;box-shadow:0 1px 2px #000;color:#111;font-size:18px">Go</button>')
+      render('<button href="#" style="background: url(\'data:image/png;base64,AA\'); border:2px solid #333;border-radius:9px;box-shadow:0 1px 2px #000;color:#111;font-size:18px">Go</button>')
     )
     cell = fragment.at_css('table table td')['style']
     link = fragment.at_css('a')['style']
 
-    assert_includes cell, "background: url('data:image/png;base64,AA');border-radius:9px;box-shadow:0 1px 2px #000;"
+    assert_includes cell, "background: url('data:image/png;base64,AA');border:2px solid #333;border-radius:9px;box-shadow:0 1px 2px #000;"
     assert_includes link, 'color:#111;font-size:18px;'
-    refute_match(/background|border-radius|box-shadow/, link)
+    refute_match(/background|border|box-shadow/, link)
     refute_match(/#111|font-size/, cell)
   end
 

@@ -11,7 +11,6 @@ module ActiveMail
     # libxml2 formatting adds a newline after each block: between two inline-block columns it
     # renders as a space and wraps the line.
     COMPACT_HTML = T.let(Nokogiri::XML::Node::SaveOptions::DEFAULT_HTML & ~Nokogiri::XML::Node::SaveOptions::FORMAT, Integer)
-    COMPACT_XHTML = T.let(Nokogiri::XML::Node::SaveOptions::DEFAULT_XHTML & ~Nokogiri::XML::Node::SaveOptions::FORMAT, Integer)
 
     UNKNOWN_TAG_CODE = 801
 

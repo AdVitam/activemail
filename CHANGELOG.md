@@ -89,12 +89,16 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   longer lost to its byte order mark or its `@charset`.
 - `show-for-large` on a `<tr>` or a `<th>` keeps the width of the line, and Orange
   webmail shows those with `hide-for-large`.
-- Setting a spacing or radius token without a unit raises, instead of writing a
-  declaration that the clients drop.
+- Setting a spacing or radius token without a unit, or with a space before it, raises,
+  instead of writing a declaration that the clients drop.
 - Rules for `@media print`, `speech` or `not screen` stay in the `<style>`: Premailer
   inlined them, and a `.no-print { display: none }` hid its content on every screen. The
-  same goes for the `media` attribute of a `<style>`. Rules that follow an `@media`
-  nested in another one are still inlined.
+  same goes for the `media` attribute of a `<style>`; a block that also holds an
+  `@media` is delivered as written, unless it is for the screen. Rules that follow an
+  `@media` nested in another one are still inlined.
+- `p:not(.a, .b, .c)` no longer styles `.b`: the selector was split at its commas.
+- An email with an XHTML doctype keeps the `>` of its `<style>` blocks instead of
+  `&gt;`, a syntax error that makes Gmail drop the block. It is serialized as HTML.
 - A `hide-for-large` column no longer shifts the gutters of its neighbours on desktop.
 - A translucent `background-color` such as `rgb(0 0 0 / 10%)` is no longer delivered
   as an opaque `bgcolor`: `unsupported_color` now reports it.

@@ -61,6 +61,25 @@ module ActiveMail
           end
         end
 
+        # css_parser splits `:not(.a, .b, .c)` at its commas: `.b` alone would get the style.
+        module WholeSelectors
+          extend T::Sig
+
+          sig { params(selectors: T::Array[String]).void }
+          def self.rejoin(selectors)
+            depth = 0
+            groups = selectors.slice_after { |part| (depth += part.count('(') - part.count(')')) <= 0 }
+            selectors.replace(groups.map { |parts| parts.join(', ') })
+          end
+
+          # Premailer splits them again when it collects the rules it leaves in the <style>.
+          sig { params(doc: T.untyped, rules: T.untyped).returns(T.untyped) }
+          def write_unmergable_css_rules(doc, rules)
+            rules.each_rule_set { |rule_set, _media_types| WholeSelectors.rejoin(rule_set.selectors) }
+            super
+          end
+        end
+
         class CachedParser < ::CssParser::Parser
           extend T::Sig
 
@@ -81,7 +100,10 @@ module ActiveMail
             parser = ::CssParser::Parser.new(PARSER_OPTIONS)
             parser.add_block!(block, options)
             rule_sets = T.let([], T::Array[T.untyped])
-            parser.each_rule_set { |rule_set, media_types| rule_sets << [rule_set, keep_off_screen(media_types)] }
+            parser.each_rule_set do |rule_set, media_types|
+              WholeSelectors.rejoin(rule_set.selectors)
+              rule_sets << [rule_set, keep_off_screen(media_types)]
+            end
             rule_sets
           end
 
@@ -106,12 +128,6 @@ module ActiveMail
             super(options.merge(save_with: Libxml::COMPACT_HTML))
           end
 
-          sig { params(options: T::Hash[Symbol, T.untyped]).returns(String) }
-          def to_xhtml(options = {})
-            expand_bgcolors
-            super(options.merge(save_with: Libxml::COMPACT_XHTML))
-          end
-
           private
 
           # Sass shortens colours to three digits, which old HTML attributes do not reliably support.
@@ -126,11 +142,12 @@ module ActiveMail
           @rule_sets ||= T.let(RuleSetCache.new, T.nilable(RuleSetCache))
         end
 
-        # Premailer serializes the whole document to read its doctype.
+        # An XHTML output would escape the `>` of the <style>, and Gmail drops a block it cannot parse.
         sig { returns(T::Boolean) }
-        def xhtml?
-          processed_doc.internal_subset&.external_id.to_s.match?(/dtd\s+xhtml/i)
-        end
+        def xhtml? = false
+
+        SCREEN = /(?:\A|,)\s*(?:(?:only\s+)?(?:screen|all))?\s*(?:,|\z)/i
+        private_constant :SCREEN
 
         protected
 
@@ -138,6 +155,8 @@ module ActiveMail
         sig { void }
         def load_css_from_html!
           processed_doc.extend(CompactOutput)
+          extend(WholeSelectors)
+
           move_media_into_css
           T.unsafe(self).instance_variable_set(:@css_parser, CachedParser.new(PARSER_OPTIONS))
           super
@@ -150,7 +169,13 @@ module ActiveMail
         sig { void }
         def move_media_into_css
           processed_doc.css('style[media]:not([data-premailer="ignore"])').each do |style|
-            style.content = "@media #{style['media']} {#{style.inner_html}}"
+            css = style.inner_html
+            if !css.match?(/@media/i)
+              style.content = "@media #{style['media']} {#{css}}"
+            elsif !style['media'].match?(SCREEN)
+              # css_parser forgets the outer query after a nested one: delivered as written.
+              style['data-premailer'] = 'ignore'
+            end
           end
         end
       end

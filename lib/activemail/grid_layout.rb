@@ -75,10 +75,9 @@ module ActiveMail
     # How many ancestors stand inside that width: a panel around the outermost <container> does not narrow it.
     sig { params(ancestors: T::Array[Node], parent: T.nilable(Integer)).returns(Integer) }
     def depth(ancestors, parent)
-      # The parent column counts: one derived from Components::Columns may pad its children.
-      return parent + 1 if parent
-
-      ancestors.rindex { |ancestor| @container_tags.include?(ancestor.name) } || ancestors.size
+      outermost = parent || ancestors.rindex { |ancestor| @container_tags.include?(ancestor.name) }
+      # It counts itself: a component derived from ours may pad its children.
+      outermost ? outermost + 1 : ancestors.size
     end
 
     sig { params(nodes: T::Array[Node]).returns(Rational) }

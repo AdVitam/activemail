@@ -108,6 +108,44 @@ class PremailerInlinerTest < ActiveMailTest
     assert_match(/@media \(max-width: 600px\) \{\s*p \{\s*color: red/, inline.call('(max-width: 600px)'))
   end
 
+  def test_a_style_block_for_another_medium_that_holds_a_media_query_is_delivered_as_written
+    css = '@media (min-width: 1px){p{margin:0}}p{color:red}b > i{color:red}'
+    ['print', '(max-width: 600px)'].each do |media|
+      output = ActiveMail::Inliner::Premailer.new.inline("<html><head><style media=\"#{media}\">#{css}</style></head><body><p>x</p></body></html>")
+
+      assert_includes output, '<p>x</p>', media
+      assert_equal([media, css], Nokogiri::HTML(output).css('style').flat_map { |style| [style['media'], style.text] })
+    end
+  end
+
+  def test_a_style_block_for_the_screen_that_holds_a_media_query_is_inlined
+    ['screen', 'only screen', 'all', '', 'print, screen'].each do |media|
+      css = '@media (max-width: 600px){p{margin:0}}p{color:red}'
+      output = ActiveMail::Inliner::Premailer.new.inline("<html><head><style media=\"#{media}\">#{css}</style></head><body><p>x</p></body></html>")
+
+      assert_match(/<p style="color: red;?">/, output, media)
+      assert_match(/@media \(max-width: 600px\) \{\s*p \{\s*margin: 0/, output, media)
+    end
+  end
+
+  def test_an_xhtml_doctype_keeps_the_styles_readable
+    doctype = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">'
+    styles = '<style>@media (max-width: 600px){body > p{color:red}}</style><style data-premailer="ignore">a > b{color:red}</style>'
+    output = ActiveMail::Inliner::Premailer.new.inline("#{doctype}<html><head>#{styles}</head><body><p>x</p></body></html>")
+
+    assert_operator output, :start_with?, doctype
+    assert_includes output, 'body > p {'
+    assert_includes output, 'a > b{color:red}'
+  end
+
+  def test_a_selector_list_inside_a_pseudo_class_is_not_split
+    inline = ->(css) { ActiveMail::Inliner::Premailer.new.inline("<html><head><style>#{css}</style></head><body><p class=\"b\">x</p><i>y</i></body></html>") }
+
+    assert_includes inline.call('p:not(.a, .b, .c){color:red}'), '<p class="b">x</p>'
+    assert_includes inline.call('@media (max-width: 600px){p:not(.a, .b, .c), i{color:red}}'), 'p:not(.a, .b, .c) {'
+    assert_match(/<i style="color: red;?">/, inline.call('p:is(.a, :not(.c, .d), .e), i{color:red}'))
+  end
+
   def test_a_style_block_for_the_screen_is_inlined
     ['screen', 'all', '', ' '].each do |media|
       output = ActiveMail::Inliner::Premailer.new.inline("<style media=\"#{media}\">p{color:red}</style><p>x</p>")
