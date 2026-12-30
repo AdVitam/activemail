@@ -7,7 +7,7 @@ require_relative '../errors'
 
 module ActiveMail
   module Inliner
-    # DIP seam: ActiveMail depends on this abstraction, not premailer/roadie.
+    # Extension point: the host can plug in its own inliner.
     class Base
       extend T::Sig
       extend T::Helpers

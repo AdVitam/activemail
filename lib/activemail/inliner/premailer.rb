@@ -11,9 +11,7 @@ module ActiveMail
 
       sig { override.params(html: String).returns(String) }
       def inline(html)
-        # premailer is a hard runtime dependency (the default inliner), so require
-        # can't fail — unlike the optional Roadie adapter, which guards LoadError.
-        # Loaded on first use: premailer is slow to load and a :roadie or :null host never needs it.
+        # Loaded on first use: premailer is slow to load and a host with another inliner never needs it.
         require_relative 'premailer/document'
         # warn_level NONE: premailer's un-inlinable-CSS warnings are noise at delivery
         # time; the quality layer is where coverage gaps should surface.
