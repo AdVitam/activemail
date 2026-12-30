@@ -5,6 +5,8 @@ require 'digest'
 require 'premailer'
 require 'sorbet-runtime'
 
+require_relative '../../libxml'
+
 module ActiveMail
   module Inliner
     class Premailer < Base
@@ -81,16 +83,38 @@ module ActiveMail
           end
         end
 
+        # Premailer serializes with libxml2 formatting and exposes no option for it.
+        module CompactOutput
+          extend T::Sig
+
+          sig { params(options: T::Hash[Symbol, T.untyped]).returns(String) }
+          def to_html(options = {})
+            super(options.merge(save_with: Libxml::COMPACT_HTML))
+          end
+
+          sig { params(options: T::Hash[Symbol, T.untyped]).returns(String) }
+          def to_xhtml(options = {})
+            super(options.merge(save_with: Libxml::COMPACT_XHTML))
+          end
+        end
+
         sig { returns(RuleSetCache) }
         def self.rule_sets
           @rule_sets ||= T.let(RuleSetCache.new, T.nilable(RuleSetCache))
         end
 
+        # Premailer serializes the whole document to read its doctype.
+        sig { returns(T::Boolean) }
+        def xhtml?
+          processed_doc.internal_subset&.external_id.to_s.match?(/dtd\s+xhtml/i)
+        end
+
         protected
 
-        # Premailer exposes no hook for its parser: swap it before the <style> blocks are read.
+        # Last step of the constructor: Premailer exposes no hook for its parser nor for its output.
         sig { void }
         def load_css_from_html!
+          processed_doc.extend(CompactOutput)
           T.unsafe(self).instance_variable_set(:@css_parser, CachedParser.new(PARSER_OPTIONS))
           super
         end

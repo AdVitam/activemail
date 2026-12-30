@@ -13,8 +13,7 @@ module ActiveMail
         attributes = root_attributes(node, classes: 'menu-item')
         # No href → a non-link item, not a broken <a href="">; mirrors <button>.
         content = node.attr('href') ? anchor(node, inner) : inner
-        th = ::ActiveMail::Core::INTERIM_TH_TAG
-        %(<#{th}#{attributes}>#{content}</#{th}>)
+        %(<td#{attributes}>#{content}</td>)
       end
 
       private

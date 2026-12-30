@@ -47,13 +47,12 @@ class PremailerInlinerTest < ActiveMailTest
     assert_equal 2, ParseCounter.count
   end
 
-  def test_output_matches_a_plain_premailer_run
+  def test_output_matches_a_plain_premailer_run_without_its_formatting
     html = "<html><head>#{STYLE}</head><body><p class=\"a\">Hi</p><a href=\"/x\" style=\"color:#fff\">link</a></body></html>"
-    plain = ::Premailer.new(html, with_html_string: true, warn_level: ::Premailer::Warnings::NONE).to_inline_css
+    plain = ::Premailer.new(html, with_html_string: true, warn_level: ::Premailer::Warnings::NONE).to_inline_css.delete("\n")
     inliner = ActiveMail::Inliner::Premailer.new
 
-    assert_equal plain, inliner.inline(html)
-    assert_equal plain, inliner.inline(html)
+    2.times { assert_equal plain, inliner.inline(html).delete("\n") }
   end
 
   def test_strips_important_from_style_attributes_only

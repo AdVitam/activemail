@@ -9,7 +9,7 @@ class MenuTest < ActiveMailTest
       <<~HTML
         <table class="menu" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td>
           <table role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr>
-            <th class="menu-item"><a href="https://example.com">Item</a></th>
+            <td class="menu-item"><a href="https://example.com">Item</a></td>
           </tr></tbody></table>
         </td></tr></tbody></table>
       HTML
@@ -47,9 +47,9 @@ class MenuTest < ActiveMailTest
 
     assert_equal 'nav', fragment.at_css('table.menu')['id']
     assert_equal 'Nav', fragment.at_css('table.menu')['aria-label']
-    assert_equal 'first', fragment.at_css('th.menu-item')['id']
-    assert_equal '1', fragment.at_css('th.menu-item')['data-x']
-    assert_nil fragment.at_css('th.menu-item')['href']
+    assert_equal 'first', fragment.at_css('td.menu-item')['id']
+    assert_equal '1', fragment.at_css('td.menu-item')['data-x']
+    assert_nil fragment.at_css('td.menu-item')['href']
   end
 
   def test_menu_merges_classes
@@ -66,7 +66,7 @@ class MenuTest < ActiveMailTest
 
   def test_item_href_with_double_quote_is_escaped
     output = render('<menu><item href="https://x.test/?q=&quot;a&quot;">I</item></menu>')
-    anchor = Nokogiri::HTML.fragment(output).at_css('th.menu-item a')
+    anchor = Nokogiri::HTML.fragment(output).at_css('td.menu-item a')
 
     assert_equal 'https://x.test/?q="a"', anchor['href']
   end

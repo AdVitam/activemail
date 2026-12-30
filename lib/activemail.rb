@@ -24,6 +24,7 @@ require_relative 'activemail/components/wrapper'
 require_relative 'activemail/components/cta'
 require_relative 'activemail/components/info_box'
 require_relative 'activemail/configuration'
+require_relative 'activemail/grid_layout'
 require_relative 'activemail/pipeline'
 require_relative 'activemail/parse_error_reporter'
 require_relative 'activemail/unknown_tag_collector'
@@ -32,10 +33,6 @@ module ActiveMail
   class Core
     extend T::Sig
 
-    # Nokogiri cannot parse a bare <th> outside a <tr>; components that emit
-    # <th> use this placeholder, swapped back at the end.
-    INTERIM_TH_TAG = 'activemail-interim-th'
-
     # Comment placeholder handed to components as `inner`; the transformed children
     # are moved there without being re-serialized.
     SLOT_TEXT = 'activemail-slot'
@@ -43,11 +40,8 @@ module ActiveMail
 
     RAW_REGEX = T.let(%r{< *raw *>([\s\S]*?)</ *raw *>}i, Regexp)
 
-    # One pass over the serialized output; <style>/<script> bodies are matched first so they are left alone.
-    POSTPROCESS_REGEX = T.let(
-      %r{(?<verbatim><(?<tag>style|script)\b[\s\S]*?</\k<tag>\s*>)|(?<=<|</)#{Regexp.escape(INTERIM_TH_TAG)}(?![\w-])|\u00A0}i,
-      Regexp
-    )
+    # <style>/<script> bodies are matched first so they are left alone.
+    NBSP_REGEX = T.let(%r{(?<verbatim><(?<tag>style|script)\b[\s\S]*?</\k<tag>\s*>)|\u00A0}i, Regexp)
 
     DEFAULT_COMPONENTS = T.let(
       {
@@ -89,6 +83,7 @@ module ActiveMail
       @column_count = T.let(ActiveMail.positive_integer!(:column_count, column_count || config.column_count), Integer)
       @container_width = T.let(ActiveMail.positive_integer!(:container_width, container_width || config.container_width), Integer)
       @error_reporter = T.let(ParseErrorReporter.new(config), ParseErrorReporter)
+      @grid_layout = T.let(GridLayout.for(self, @component_instances), T.nilable(GridLayout))
     end
 
     # Object, not String: ActionView::OutputBuffer is no longer a String since Rails 7.1.
@@ -100,7 +95,7 @@ module ActiveMail
       str = extract_raws(normalize_input(html_string), marker, raws)
       html = Nokogiri::HTML.public_send(::ActiveMail.full_document?(str) ? :parse : :fragment, str)
       transform_and_report(html)
-      re_inject_raws(postprocess(html.to_html), marker, raws)
+      re_inject_raws(encode_nbsp(html.to_html(save_with: Libxml::COMPACT_HTML)), marker, raws)
     end
 
     private
@@ -110,6 +105,7 @@ module ActiveMail
     def transform_and_report(html)
       errors = html.errors.dup
       collector = UnknownTagCollector.new(@component_instances.keys)
+      @grid_layout&.call(html)
       transform_doc(html, collector)
       @error_reporter.call(errors, collector.names)
     end
@@ -155,12 +151,8 @@ module ActiveMail
 
     # U+00A0 is what Nokogiri decodes the nbsp entity to; re-encoded for email clients that mishandle raw NBSP bytes.
     sig { params(string: String).returns(String) }
-    def postprocess(string)
-      string.gsub(POSTPROCESS_REGEX) do |match|
-        next match if Regexp.last_match(:verbatim)
-
-        match == "\u00A0" ? '&nbsp;' : 'th'
-      end
+    def encode_nbsp(string)
+      string.gsub(NBSP_REGEX) { Regexp.last_match(:verbatim) || '&nbsp;' }
     end
 
     sig { params(string: String, marker: String, raws: T::Hash[String, String]).returns(String) }

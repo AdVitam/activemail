@@ -3,235 +3,194 @@
 require 'test_helper'
 
 class GridTest < ActiveMailTest
+  RESET = 'role="presentation" border="0" cellpadding="0" cellspacing="0"'
+
   def test_row_renders_a_presentation_table
     assert_renders(
       '<row></row>',
-      '<table class="row" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr></tr></tbody></table>'
+      %(<table class="row" style="width:100%;" #{RESET}><tbody><tr><td></td></tr></tbody></table>)
     )
   end
 
-  def test_single_column_default_classes_and_ghost_cells
-    assert_renders(
-      '<columns>One</columns>',
-      <<~HTML
-        <!--[if mso]><td width="600" valign="top"><table role="presentation" border="0" cellpadding="0" cellspacing="0" width="600"><tr><![endif]-->
-        <th class="small-12 large-12 columns first last" style="display:inline-block;vertical-align:top;width:100%;max-width:600px;"><table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;"><tbody><tr><th style="font-weight:normal;text-align:left;">One</th><th class="expander"></th></tr></tbody></table></th>
-        <!--[if mso]></tr></table></td><![endif]-->
-      HTML
+  def test_column_is_an_inline_block_box_inside_an_outlook_ghost_cell
+    assert_equal(
+      %(<!--[if mso]><table #{RESET} width="600"><tr><![endif]-->) +
+        '<!--[if mso]><td width="600" valign="top"><![endif]-->' \
+        '<div class="column small-12" style="display:inline-block;width:100%;max-width:600px;vertical-align:top;">' \
+        "<table #{RESET} width=\"100%\"><tbody><tr><td class=\"edge-left edge-right columns\">One</td></tr></tbody></table></div>" \
+        '<!--[if mso]></td><![endif]-->' \
+        '<!--[if mso]></tr></table><![endif]-->',
+      render('<columns>One</columns>')
     )
   end
 
-  def test_ghost_cell_wraps_the_column_in_its_own_table
-    ghost = render('<columns large="6">One</columns>')[/<!--\[if mso\]><td.*?<!\[endif\]-->/m]
-
-    assert_includes ghost, '<td width="300" valign="top"><table role="presentation" border="0" cellpadding="0" cellspacing="0" width="300"><tr>'
+  def test_widths_follow_large
+    assert_equal [400, 200], widths('<row><columns large="8">A</columns><columns large="4">B</columns></row>')
   end
 
-  def test_nested_ghost_width_is_relative_to_the_enclosing_column
-    output = render('<row><columns large="6"><row><columns large="6">in</columns><columns large="6">in</columns></row></columns></row>')
-    ghosts = output.scan(/<!--\[if mso\]><td width="(\d+)"/).flatten.map(&:to_i)
+  def test_outlook_and_the_other_clients_get_the_same_widths
+    output = render('<row><columns large="8">A</columns><columns large="4">B</columns></row>')
 
-    # The parent column (300px) keeps a 16px container gutter on each side: 268px of content.
-    assert_equal [300, 134, 134], ghosts
-    assert_equal [134, 134, 300], output.scan(/max-width:(\d+)px/).flatten.map(&:to_i).sort
+    assert_equal ghost_widths(output), output.scan(/max-width:(\d+)px/).flatten.map(&:to_i)
   end
 
-  def test_nested_columns_fit_in_a_full_width_parent
-    output = render('<row><columns><row><columns large="6">A</columns><columns large="6">B</columns></row></columns></row>')
-
-    assert_equal [600, 284, 284], output.scan(/<!--\[if mso\]><td width="(\d+)"/).flatten.map(&:to_i)
+  def test_unsized_columns_share_the_whole_line
+    assert_equal [120] * 5, widths("<row>#{'<columns>x</columns>' * 5}</row>")
   end
 
-  def test_nested_columns_take_the_inner_gutter_of_a_middle_parent
-    output = render('<row><columns large="4">a</columns><columns large="4"><row><columns>in</columns></row></columns><columns large="4">c</columns></row>')
+  def test_unsized_columns_split_what_the_sized_ones_leave
+    assert_equal [400, 200], widths('<row><columns large="8">A</columns><columns>B</columns></row>')
+    assert_equal [300, 150, 150], widths('<row><columns large="6">A</columns><columns>B</columns><columns>C</columns></row>')
+  end
 
-    assert_includes output.scan(/<!--\[if mso\]><td width="(\d+)"/).flatten.map(&:to_i), 184
+  def test_rounding_never_overflows_the_line
+    assert_operator widths("<row>#{'<columns>x</columns>' * 7}</row>").sum, :<=, 600
+  end
+
+  def test_large_is_borrowed_from_small
+    assert_equal [200, 400], widths('<row><columns small="4">A</columns><columns small="8">B</columns></row>')
+  end
+
+  def test_invalid_sizes_fall_back_to_a_full_width_column
+    ['large="abc"', 'large="-3"', 'large="14"', 'small="abc"', 'small="0"'].each do |attribute|
+      output = render("<columns #{attribute}>x</columns>")
+
+      assert_equal [600], ghost_widths(output), attribute
+      assert_includes output, 'class="column small-12"', attribute
+    end
+  end
+
+  def test_sizes_are_matched_case_insensitively
+    output = render('<columns SMALL="6" Large="4">x</columns>')
+
+    assert_equal [200], ghost_widths(output)
+    assert_includes output, 'class="column small-6"'
+  end
+
+  def test_columns_that_overflow_the_line_open_a_new_outlook_table
+    output = render("<row>#{'<columns large="6">x</columns>' * 4}</row>")
+
+    assert_equal [600, 600], output.scan(/cellspacing="0" width="(\d+)"><tr><!\[endif\]/).flatten.map(&:to_i)
+    assert_equal(%w[edge-left edge-right edge-left edge-right], cells(output).map { |cell| cell['class'][/edge-\w+/] })
+  end
+
+  def test_content_between_columns_is_kept_out_of_the_outlook_table
+    output = render('<row><columns>One</columns><p>between</p><columns>Two</columns></row>')
+
+    assert_equal [600, 600], ghost_widths(output)
+    assert_includes output, '</tr></table><![endif]--><p>between</p><!--[if mso]><table'
+  end
+
+  def test_blanks_between_columns_never_reach_the_client
+    output = render("<row>\n  <columns large=\"6\">A</columns>\n  <!-- note -->\n  <columns large=\"6\">B</columns>\n</row>")
+
+    assert_includes output, '</div><!--[if mso]></td><![endif]--><!-- note --><!--[if mso]><td'
+    assert_equal [300, 300], ghost_widths(output)
+  end
+
+  def test_a_lone_column_renders_without_a_row
+    output = render('<container><columns>x</columns></container>')
+
+    assert_includes output, %(<tr><td><!--[if mso]><table #{RESET} width="600"><tr><![endif]--><!--[if mso]><td width="600")
+  end
+
+  def test_column_count_and_container_width_options
+    assert_equal [200], widths('<columns large="2">x</columns>', column_count: 6)
+    assert_equal [400], widths('<columns large="6">x</columns>', container_width: 800)
+  end
+
+  def test_nested_columns_fit_in_the_gutters_of_their_parent
+    assert_equal [300, 138, 138], widths(<<~INKY)
+      <row><columns large="6"><row><columns large="6">in</columns><columns large="6">in</columns></row></columns><columns large="6"></columns></row>
+    INKY
+      .first(3)
+  end
+
+  def test_nested_columns_of_a_middle_parent
+    assert_includes widths(<<~INKY), 184
+      <row><columns large="4">a</columns><columns large="4"><row><columns>in</columns></row></columns><columns large="4">c</columns></row>
+    INKY
   end
 
   def test_nested_columns_of_a_collapsed_row_use_the_whole_parent
-    output = render('<row class="collapse"><columns large="6"><row><columns large="6">in</columns></row></columns></row>')
-
-    assert_equal [300, 150], output.scan(/<!--\[if mso\]><td width="(\d+)"/).flatten.map(&:to_i)
+    assert_equal [300, 150], widths('<row class="collapse"><columns large="6"><row><columns large="6">in</columns></row></columns></row>')
   end
 
-  def test_ghost_width_clamps_an_oversized_share_per_level
-    output = render('<row><columns large="20"><row><columns large="12">in</columns></row></columns></row>')
-
-    assert_equal [600, 568], output.scan(/<!--\[if mso\]><td width="(\d+)"/).flatten.map(&:to_i)
+  def test_nested_columns_leave_room_for_the_padding_of_a_panel
+    # 600 - 2 × 16 of gutters, then 2 × 16 of padding, plus the 5px border of the info box.
+    assert_equal [600, 268, 268], widths("<row><columns><callout>#{halves}</callout></columns></row>")
+    assert_equal [600, 265, 265], widths("<row><columns><info-box>#{halves}</info-box></columns></row>")
   end
 
-  def test_column_count_option_changes_default_sizes
-    output = render('<columns>One</columns>', column_count: 5)
+  def test_edges_and_mobile_gutters_are_named_by_classes
+    output = render("<row>#{'<columns large="4">x</columns>' * 3}</row>")
 
-    assert_includes output, 'small-5 large-5'
+    assert_equal(['edge-left stack-edge columns', 'stack-edge columns', 'edge-right stack-edge columns'], cells(output).map { |cell| cell['class'] })
   end
 
-  def test_column_count_from_global_configuration
-    ActiveMail.configure { |config| config.column_count = 5 }
-    output = render('<columns>One</columns>')
+  def test_columns_kept_side_by_side_on_mobile_keep_their_gutters
+    output = render("<row>#{'<columns small="4" large="4">x</columns>' * 3}</row>")
 
-    assert_includes output, 'small-5 large-5'
+    assert_equal(['edge-left columns', 'columns', 'edge-right columns'], cells(output).map { |cell| cell['class'] })
+    assert_equal 3, output.scan('class="column small-4"').size
   end
 
-  def test_two_columns_get_first_and_last
-    output = render(<<~INKY)
-      <div>
-        <columns large="6" small="12">One</columns>
-        <columns large="6" small="12">Two</columns>
-      </div>
-    INKY
+  def test_nested_edges_are_flush
+    nested = cells(render("<row><columns>#{halves}</columns></row>")).select { |cell| cell['class'].include?('flush') }
 
-    assert_includes output, 'small-12 large-6 columns first'
-    assert_includes output, 'small-12 large-6 columns last'
+    assert_equal(['flush-left stack-flush columns', 'flush-right stack-flush columns'], nested.map { |cell| cell['class'] })
   end
 
-  def test_three_columns_middle_has_no_first_or_last
-    output = render(<<~INKY)
-      <div>
-        <columns large="4" small="12">One</columns>
-        <columns large="4" small="12">Two</columns>
-        <columns large="4" small="12">Three</columns>
-      </div>
-    INKY
+  def test_valign_reaches_the_outlook_cell_and_the_box
+    output = render('<columns valign="middle">x</columns>')
 
-    middle = output.scan(/class="([^"]*)"/).flatten.find { |c| c.include?('large-4') && !c.include?('first') && !c.include?('last') }
-
-    refute_nil middle
+    assert_includes output, '<td width="600" valign="middle">'
+    assert_includes output, 'vertical-align:middle;'
   end
 
-  def test_borrows_large_from_small_when_large_missing
-    output = render('<div><columns small="4">One</columns><columns small="8">Two</columns></div>')
-
-    assert_includes output, 'small-4 large-4'
-    assert_includes output, 'small-8 large-8'
+  def test_unknown_valign_falls_back_to_top
+    assert_includes render('<columns valign="&quot;>oops">x</columns>'), '<td width="600" valign="top"><![endif]-->'
   end
 
-  def test_small_defaults_to_full_width_when_only_large_given
-    output = render('<div><columns large="4">One</columns><columns large="8">Two</columns></div>')
+  def test_author_attributes_land_on_the_content_cell
+    cell = cells(render('<columns id="col" class="quote" style="background:#fff" title="a &quot;b&quot;" align="center">x</columns>')).first
 
-    assert_includes output, 'small-12 large-4'
-    assert_includes output, 'small-12 large-8'
+    assert_equal(['col', 'background:#fff;', 'a "b"', 'center'], %w[id style title align].map { |name| cell[name] })
+    assert_includes cell['class'].split, 'quote'
+    assert_nil cell['width']
   end
 
-  def test_two_columns_without_sizes_split_large_in_half
-    output = render('<div><columns>One</columns><columns>Two</columns></div>')
+  def test_visibility_classes_apply_to_the_whole_box
+    hidden = Nokogiri::HTML.fragment(render('<columns class="hide-for-large note">x</columns>'))
+    shown = render('<columns class="show-for-large">x</columns>')
 
-    assert_includes output, 'small-12 large-6 columns first'
-    assert_includes output, 'small-12 large-6 columns last'
+    assert_equal 'column small-12 hide-for-large', hidden.at_css('.column')['class']
+    assert_equal 'note edge-left edge-right columns', hidden.at_css('.columns')['class']
+    # An inline display would beat the class that hides the box.
+    refute_includes shown, 'display:inline-block'
   end
 
-  def test_transfers_extra_classes_and_attributes
-    output = render('<columns small="6" valign="middle" foo="bar">x</columns>')
+  def test_a_replaced_columns_component_receives_the_authored_node
+    output = ActiveMail::Core.new(components: { 'columns' => CustomComponent }).transpile('<row><columns large="6">x</columns></row>')
 
-    assert_includes output, 'valign="middle"'
-    assert_includes output, 'foo="bar"'
-    assert_includes output, 'small-6 large-6'
+    assert_includes output, '<td><div class="custom">x</div></td>'
   end
 
-  def test_passed_through_attribute_values_are_escaped
-    output = render('<columns title="a &quot;b&quot;">x</columns>')
-    th = Nokogiri::HTML.fragment(output).at_css('th.columns')
+  private
 
-    assert_equal 'a "b"', th['title']
+  def halves
+    '<row><columns large="6">A</columns><columns large="6">B</columns></row>'
   end
 
-  def test_expander_only_on_full_width_without_nested_row
-    full = render('<columns>One</columns>')
-    nested = render('<row><columns><row></row></columns></row>')
-
-    assert_includes full, 'class="expander"'
-    refute_includes nested, 'class="expander"'
+  def cells(output)
+    Nokogiri::HTML.fragment(output).css('td.columns')
   end
 
-  def test_supports_nested_grids
-    output = render('<row><columns><row></row></columns></row>')
-
-    assert_equal 2, output.scan('class="row"').size
+  def ghost_widths(output)
+    output.scan(/<!--\[if mso\]><td width="(\d+)"/).flatten.map(&:to_i)
   end
 
-  def test_sizing_attributes_do_not_leak_into_output
-    output = render('<columns small="6" large="8">x</columns>')
-    th = Nokogiri::HTML.fragment(output).at_css('th.columns')
-
-    assert_nil th['small']
-    assert_nil th['large']
-  end
-
-  def test_sizing_attributes_are_matched_case_insensitively
-    output = render('<columns SMALL="12" Large="6">x</columns>')
-    th = Nokogiri::HTML.fragment(output).at_css('th.columns')
-
-    assert_nil th['small']
-    assert_nil th['large']
-    assert_includes output, 'large-6'
-  end
-
-  def test_id_and_aria_attributes_pass_through
-    output = render('<columns id="col" aria-label="Left" role="region">x</columns>')
-    th = Nokogiri::HTML.fragment(output).at_css('th.columns')
-
-    assert_equal 'col', th['id']
-    assert_equal 'Left', th['aria-label']
-    assert_equal 'region', th['role']
-  end
-
-  def test_only_column_siblings_count_for_the_default_width
-    output = render('<div><columns>One</columns><p>between</p><columns>Two</columns></div>')
-
-    assert_equal 2, output.scan('large-6').size
-    assert_includes output, 'columns first'
-    assert_includes output, 'columns last'
-  end
-
-  def test_non_column_sibling_does_not_break_first_and_last
-    output = render('<div><p>intro</p><columns>One</columns></div>')
-
-    assert_includes output, 'large-12 columns first last'
-  end
-
-  def test_user_style_is_not_emitted_twice_on_the_column
-    output = render('<columns style="background:#fff">x</columns>')
-    th_open_tag = output[/<th class="[^"]*columns[^"]*"[^>]*>/]
-
-    assert_equal 1, th_open_tag.scan('style="').size
-  end
-
-  def test_column_max_width_scales_with_large_size
-    output = render('<div><columns large="6">One</columns><columns large="6">Two</columns></div>')
-
-    assert_includes output, 'max-width:300px'
-  end
-
-  def test_non_numeric_small_falls_back_to_default
-    output = render('<columns small="abc">x</columns>')
-
-    assert_includes output, 'small-12'
-    refute_includes output, 'small-0'
-  end
-
-  def test_negative_large_falls_back_to_default
-    output = render('<columns large="-3">x</columns>')
-
-    assert_includes output, 'large-12'
-  end
-
-  def test_non_numeric_large_borrows_valid_small
-    output = render('<columns small="6" large="abc">x</columns>')
-
-    assert_includes output, 'small-6 large-6'
-  end
-
-  def test_ghost_cell_width_is_clamped_to_container_width
-    output = render('<columns large="14">One</columns>')
-
-    assert_includes output, 'width="600"'
-    assert_includes output, 'max-width:600px'
-    refute_includes output, 'max-width:700px'
-  end
-
-  def test_column_content_cell_neutralizes_th_defaults
-    output = render('<columns>One</columns>')
-
-    assert_includes output, 'font-weight:normal;text-align:left;'
+  def widths(input, **)
+    ghost_widths(render(input, **))
   end
 end

@@ -51,6 +51,12 @@ module ActiveMail
       fetch!(:spacing, name)
     end
 
+    # The grid computes in pixels: a spacing in another unit raises.
+    sig { params(name: T.any(String, Symbol)).returns(Rational) }
+    def spacing_px(name)
+      Rational(spacing!(name).delete_suffix('px'))
+    end
+
     sig { params(name: T.any(String, Symbol)).returns(String) }
     def radius!(name)
       fetch!(:radius, name)

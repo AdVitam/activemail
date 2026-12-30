@@ -9,6 +9,8 @@ module ActiveMail
     class InfoBox < TableComponent
       extend T::Sig
 
+      BORDER_WIDTH = 5
+
       sig { override.overridable.params(node: Nokogiri::XML::Node, inner: String).returns(String) }
       def transform(node, inner)
         [
@@ -16,6 +18,11 @@ module ActiveMail
           %(<td style="#{cell_style}">#{inner}</td>),
           '</tr></tbody></table>'
         ].join
+      end
+
+      sig { override.returns(Rational) }
+      def horizontal_inset
+        (2 * core.config.tokens.spacing_px(:md)) + BORDER_WIDTH
       end
 
       private

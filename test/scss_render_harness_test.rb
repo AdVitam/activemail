@@ -23,6 +23,8 @@ class ScssRenderHarnessTest < ActiveMailTest
   SAMPLE = '<row><columns large="6">A</columns>' \
            '<columns large="6">B</columns></row>'
 
+  XHTML_DOCTYPE = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">'
+
   def setup
     super
     @css = ScssCompiler.compile
@@ -33,19 +35,6 @@ class ScssRenderHarnessTest < ActiveMailTest
     assert_includes @css, '.container'
     assert_includes @css, '.columns'
     refute_empty @css
-  end
-
-  # (b) invariant: gutter padding stays inside the column width (no overflow).
-  def test_columns_are_border_box
-    block = css_block('.columns')
-
-    assert_match(/box-sizing:\s*border-box/, block, 'columns must be border-box so the gutter does not overflow the row')
-  end
-
-  # (b) invariant: collapse targets the real markup path (descendant, not child).
-  def test_collapse_selector_targets_the_real_markup
-    refute_match(/\.row\.collapse\s*>\s*\.columns/, @css, 'child selector never matches the nested <th class="columns">')
-    assert_match(/\.row\.collapse\s+\.columns/, @css, 'collapse must use a descendant selector')
   end
 
   # (b) invariant: .container width tracks config.container_width through the bridge.
@@ -65,53 +54,56 @@ class ScssRenderHarnessTest < ActiveMailTest
     assert_includes @css, '[data-ogsc]'
   end
 
-  # (c) end-to-end: transpile the sample in the default layout head, run it through
-  # the Premailer adapter, and assert the framework CSS lands inline on the columns.
+  # (c) end-to-end: transpile the sample in the default layout, run it through the Premailer
+  # adapter, and assert the framework CSS lands inline on every column, header and footer included.
   def test_delivered_email_has_framework_css_inlined
-    delivered = inline(rendered_email)
-    doc = Nokogiri::HTML(delivered)
-    # Every column (sample + layout head/footer) must carry the inlined framework rule.
-    columns = doc.css('th.columns')
+    columns = delivered(rendered_email).css('td.columns')
 
     refute_empty columns, 'no columns rendered — layout/helper did not produce inlinable markup'
-    columns.each do |col|
-      assert_match(/box-sizing:\s*border-box/, col['style'].to_s, 'framework gutter rule was not inlined onto the column')
-    end
-  end
-
-  # (c) end-to-end: the sample's two large=6 columns fit within container_width once inlined.
-  def test_two_half_columns_fit_within_container_width
-    doc = Nokogiri::HTML(inline(rendered_email))
-    halves = doc.css('th.large-6.columns')
-
-    assert_equal 2, halves.size
-    total = halves.sum { |col| outer_width(col['style'].to_s) }
-    assert_operator total, :<=, ActiveMail.configuration.container_width,
-                    "columns (#{total}px) overflow container (#{ActiveMail.configuration.container_width}px)"
+    assert(columns.all? { |column| column['style'].include?('padding-left:') })
   end
 
   def test_outer_gutter_is_inlined_on_the_edge_columns_only
-    first, last = Nokogiri::HTML(inline(rendered_email)).css('th.large-6.columns').map { |col| col['style'].to_s }
+    first, last = delivered(rendered_email).css('.columns').select { |column| %w[A B].include?(column.text) }
 
-    assert_match(/padding-left:\s*16px/, first)
-    assert_match(/padding-right:\s*8px/, first)
-    assert_match(/padding-left:\s*8px/, last)
-    assert_match(/padding-right:\s*16px/, last)
+    assert_equal [16, 8], gutters(first)
+    assert_equal [8, 16], gutters(last)
   end
 
   def test_container_gutter_follows_the_token
     ActiveMail.tokens.spacing(:container_gutter, '0px')
-    first = Nokogiri::HTML(inline(rendered_email(css: ScssCompiler.compile))).at_css('th.large-6.columns.first')
 
-    assert_match(/padding-left:\s*0/, first['style'].to_s)
+    assert_equal [0, 0], gutters(delivered(rendered_email(sample: '<columns id="x">x</columns>', css: ScssCompiler.compile)).at_css('#x'))
   end
 
   def test_nested_columns_do_not_repeat_the_outer_gutter
-    nested = '<row><columns large="6"><row><columns large="6">a</columns><columns large="6">b</columns></row></columns></row>'
-    doc = Nokogiri::HTML(inline(rendered_email(sample: nested)))
-    inner_first = doc.at_css('th.columns th.columns.first')
+    nested = '<row><columns><row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row></columns></row>'
+    doc = delivered(rendered_email(sample: nested))
 
-    assert_match(/padding-left:\s*0/, inner_first['style'].to_s)
+    assert_equal [0, 8], gutters(doc.at_css('#a'))
+    assert_equal [8, 0], gutters(doc.at_css('#b'))
+  end
+
+  def test_a_collapsed_row_has_no_gutter
+    doc = delivered(rendered_email(sample: '<row class="collapse"><columns id="a">a</columns></row>'))
+
+    assert_equal [0, 0], gutters(doc.at_css('#a'))
+  end
+
+  def test_a_host_class_overrides_the_gutters_without_important
+    css = "#{@css}\n.quote { padding: 16px 20px; }"
+    doc = delivered(rendered_email(sample: '<row><columns class="quote" id="a">a</columns></row>', css: css))
+
+    assert_equal [20, 20], gutters(doc.at_css('#a'))
+  end
+
+  # Formatting whitespace between two inline-block boxes would wrap the line.
+  def test_columns_stay_glued_after_inlining
+    ['', '<!DOCTYPE html>', XHTML_DOCTYPE].each do |doctype|
+      output = inline("#{doctype}<html><head></head><body>#{render(SAMPLE)}</body></html>")
+
+      assert_equal 1, output.scan('</div><!--[if mso]></td><![endif]--><!--[if mso]><td').size, doctype
+    end
   end
 
   private
@@ -138,21 +130,14 @@ class ScssRenderHarnessTest < ActiveMailTest
     ActiveMail::Inliner::Premailer.new.inline(html)
   end
 
-  # The effective horizontal footprint: border-box folds padding into the width,
-  # so the inline max-width already is the outer width. Otherwise add the actual
-  # left/right padding — `padding:` shorthand contributes to both sides.
-  def outer_width(style)
-    width = style[/max-width:\s*(\d+)px/, 1].to_i
-    return width if style.include?('border-box')
-
-    width + horizontal_padding(style)
+  def delivered(html)
+    Nokogiri::HTML(inline(html))
   end
 
-  def horizontal_padding(style)
-    left = style[/padding-left:\s*(\d+)px/, 1]&.to_i
-    right = style[/padding-right:\s*(\d+)px/, 1]&.to_i
-    shorthand = style[/(?<!-)padding:\s*(\d+)px/, 1].to_i
-    (left || shorthand) + (right || shorthand)
+  def gutters(cell)
+    rules = CssParser::RuleSet.new(block: cell['style'])
+    rules.expand_shorthand!
+    %w[padding-left padding-right].map { |property| rules[property].to_i }
   end
 
   def css_block(selector, css = @css)

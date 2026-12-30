@@ -17,6 +17,11 @@ module ActiveMail
           '</tr></tbody></table>'
         ].join
       end
+
+      sig { override.returns(Rational) }
+      def horizontal_inset
+        2 * core.config.tokens.spacing_px(:md)
+      end
     end
   end
 end

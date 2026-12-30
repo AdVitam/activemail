@@ -44,6 +44,12 @@ module ActiveMail
       sig { abstract.params(node: Nokogiri::XML::Node, inner: String).returns(String) }
       def transform(node, inner); end
 
+      # Pixels a component takes from the width of the grid nested in it.
+      sig { overridable.returns(Rational) }
+      def horizontal_inset
+        Rational(0)
+      end
+
       private
 
       # Private: a component is a pure transformer; the engine handle stays internal.

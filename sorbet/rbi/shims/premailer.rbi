@@ -10,6 +10,12 @@ class Premailer
   sig { returns(String) }
   def to_inline_css; end
 
+  sig { returns(T.untyped) }
+  def processed_doc; end
+
+  sig { returns(T::Boolean) }
+  def xhtml?; end
+
   protected
 
   sig { void }

@@ -24,23 +24,14 @@
   text-align: center;
 }
 
-// Shown only on large screens. Hidden by default (mobile-first); the media
-// query below reveals it as an enhancement.
+// Hidden by default: a client without media queries is most often a phone.
 .show-for-large {
   display: none;
-  font-size: 0;
-  max-height: 0;
-  line-height: 0;
-  overflow: hidden;
 }
 
 @media only screen and (min-width: $am-breakpoint) {
   .show-for-large {
     display: block !important;
-    font-size: inherit;
-    max-height: none;
-    line-height: inherit;
-    overflow: visible;
   }
 
   .hide-for-large {
