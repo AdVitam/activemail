@@ -76,12 +76,19 @@ module ActiveMail
 
     sig { params(run: T::Array[Node], bounds: [Node, Node], scope: Scope, content_widths: ContentWidths).void }
     def lay_out(run, bounds, scope, content_widths)
-      lines = Line.split(run, @core.column_count)
-      lines.each do |line|
-        from = line == lines.first ? bounds.first : line.first
-        to = line == lines.last ? bounds.last : line.last
-        line.wrap_in_ghost_table(from, to, size(line, scope, content_widths))
+      # Between two lines, one comment both closes and opens: a condition may drop it with its column.
+      closing = ''
+      Line.split(run, @core.column_count).each_with_index do |line, index|
+        opening = "<table #{Components::Base::TABLE_RESET} width=\"#{size(line, scope, content_widths)}\"><tr>"
+        (index.zero? ? bounds.first : line.first).add_previous_sibling(ghost(run, closing + opening))
+        closing = '</tr></table>'
       end
+      bounds.last.add_next_sibling(ghost(run, closing))
+    end
+
+    sig { params(run: T::Array[Node], markup: String).returns(Nokogiri::XML::Comment) }
+    def ghost(run, markup)
+      Nokogiri::XML::Comment.new(run.fetch(0).document, "[if mso]>#{markup}<![endif]")
     end
 
     sig { params(line: Line, scope: Scope, content_widths: ContentWidths).returns(Integer) }

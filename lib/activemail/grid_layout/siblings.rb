@@ -11,6 +11,8 @@ module ActiveMail
     class Siblings
       extend T::Sig
 
+      TAG = T.let(%r{</?[a-z]}i, Regexp)
+
       # `raw_marker` starts the placeholder text of every <raw> block.
       sig { params(raw_marker: String).void }
       def initialize(raw_marker)
@@ -24,19 +26,26 @@ module ActiveMail
                .each { |run| run[0...-1].each { |column| drop_blanks_after(column) } }
       end
 
-      # When the columns are all a <row> holds, its table also spans the markers around them:
-      # a condition dropping the first or the last column must not take a table tag with it.
+      # When the columns are all their parent holds, the ghost table also spans the markers around
+      # them: a condition dropping the first or the last column must not take a table tag with it.
       sig { params(run: T::Array[Node]).returns([Node, Node]) }
       def bounds(run)
         first = run.fetch(0)
         last = run.fetch(-1)
-        outer_first = markers(first, :previous).last || first
-        outer_last = markers(last, :next).last || last
-        whole_row = first.parent.name == 'row' && outer_first.previous.nil? && outer_last.next.nil?
-        whole_row ? [outer_first, outer_last] : [first, last]
+        before = markers(first, :previous)
+        after = markers(last, :next)
+        return [first, last] if (before.last || first).previous || (after.last || last).next
+
+        [outside_markup(before).last || first, outside_markup(after).last || last]
       end
 
       private
+
+      # Ours must stay within a ghost table of the author's, written in a comment.
+      sig { params(markers: T::Array[Node]).returns(T::Array[Node]) }
+      def outside_markup(markers)
+        markers.take_while { |marker| !marker.comment? || !marker.content.match?(TAG) }
+      end
 
       # A blank between two inline-block columns would render as a space and wrap the line.
       sig { params(column: Node).void }

@@ -109,14 +109,4 @@ class CtaTest < ActiveMailTest
     assert_equal 1, output.scan('target="').size
     assert_equal 1, output.scan('rel="').size
   end
-
-  def test_info_box_keeps_user_style_and_passthrough
-    output = render('<info-box style="margin:0" id="note" data-x="1">note</info-box>')
-    table = Nokogiri::HTML.fragment(output).at_css('table.info-box')
-
-    assert_includes table['style'], 'width:100%'
-    assert_includes table['style'], 'margin:0'
-    assert_equal 'note', table['id']
-    assert_equal '1', table['data-x']
-  end
 end

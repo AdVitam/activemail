@@ -256,7 +256,8 @@ only, and a variant border sits on the cell as well. `class="secondary"` selects
 `expand` makes it full width; without `href` the label renders as a `<span>`. The
 padding comes from the `button_y` and `button_x` spacing tokens. In an author
 `style`, `background`, `border` and `box-shadow` go to the cell, the rest to the
-link.
+link. In dark mode the stylesheet repaints the fill and the label: override them by
+class in `am-dark`.
 
 ```html
 <button href="#" class="secondary">Go</button>
@@ -328,7 +329,7 @@ Brand-neutral, token-styled components, registered by default.
 
 `<cta>` renders exactly like `<button>` with a `cta` class; it raises if `href`
 is missing. `<info-box>` is a callout with a left border, styled by the stylesheet
-from the `info_box_*` tokens on `.info-box-inner`.
+from the `info_box_*` tokens; `class` and `style` go to its cell (`.info-box-inner`).
 
 Every component keeps the author's `class` and `style` (merged, never
 duplicated) and passes `id`, `aria-*`, `data-*` and other attributes through to

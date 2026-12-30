@@ -37,7 +37,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
   of a 12-row email is 29% lighter, and transpiling and inlining it 12% faster.
 - `<button>` and `<cta>` share one class. Author `background`, `border` and
   `box-shadow` go to the painted cell, the rest to the text.
-- Author `class` and `style` of `<callout>` and `<h-line>` go to their cell.
+- Author `class` and `style` of `<callout>`, `<info-box>` and `<h-line>` go to
+  their cell.
 - `<info-box>` is styled by the stylesheet only, on `.info-box-inner`.
 - `font-family` is inlined on the containers, columns and headings instead of
   every table, cell, paragraph and link.

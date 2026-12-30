@@ -15,6 +15,21 @@ class InfoBoxTest < ActiveMailTest
     )
   end
 
+  def test_author_class_and_style_go_to_the_painted_cell
+    assert_renders(
+      '<info-box class="alert" style="background-color:#ffeeee" id="note" data-x="1">note</info-box>',
+      <<~HTML
+        <table class="info-box" id="note" data-x="1" style="width:100%;" role="presentation" border="0" cellpadding="0" cellspacing="0"><tbody><tr>
+          <td class="alert info-box-inner" style="background-color:#ffeeee;">note</td>
+        </tr></tbody></table>
+      HTML
+    )
+  end
+
+  def test_author_background_beats_the_stylesheet
+    assert_equal '#ffeeee', inlined('<info-box style="background-color:#ffeeee">n</info-box>').at_css('td.info-box-inner')['bgcolor']
+  end
+
   def test_falls_back_to_page_palette
     ActiveMail.tokens.load(color: { background: '#fafafa', border: '#445566', text: '#111111' })
     cell = inlined('<info-box>note</info-box>').at_css('td.info-box-inner')

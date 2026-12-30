@@ -40,11 +40,21 @@ cell carries `columns` and your own `class`, `style` and attributes.
 | `.info-box td` | `.info-box-inner` |
 | `.h-line` on the table | `.h-line` on the cell |
 | `style` of a `<button>` on the link | `background`, `border`, `box-shadow` on the cell, the rest on the link |
-| `style` of a `<callout>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
+| `class` and `style` of a `<callout>`, `<info-box>` or `<h-line>` on the table | on the cell: `margin` and `width` no longer act on the table |
 | `Components::ButtonRenderer` | `Components::Button` |
 
 `<info-box>` needs the framework stylesheet: it has no inline colours of its own,
 so tokens given to a dedicated `Core` do not reach it.
+
+The default dark rules repaint the button cell, so a `background` set in the
+`style` of a `<button>` no longer shows in dark mode. Give the button a class and
+restore its fill with `am-dark`:
+
+```scss
+@include am.am-dark {
+  .button.danger table td { background: #cc0000 !important; }
+}
+```
 
 ## Layouts
 

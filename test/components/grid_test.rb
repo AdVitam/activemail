@@ -98,6 +98,30 @@ class GridTest < ActiveMailTest
     assert_match(%r{\{% endif %\}\s*<!--\[if mso\]></tr></table>}, output)
   end
 
+  def test_dropping_a_conditional_column_never_unbalances_the_outlook_tables
+    column = ->(large, text) { "<columns large=\"#{large}\">#{text}</columns>" }
+    conditional = ->(content) { "<raw>{% if a %}</raw>#{content}<raw>{% endif %}</raw>" }
+    [
+      "<row>#{conditional[column[12, 'A']]}#{column[12, 'B']}</row>",
+      "<row>#{column[12, 'A']}#{conditional[column[12, 'B']]}</row>",
+      "<row>#{column[12, 'A']}#{conditional[column[12, 'B']]}#{column[12, 'C']}</row>",
+      "<container>#{conditional[column[6, 'A']]}#{column[6, 'B']}</container>"
+    ].each do |source|
+      output = render(source)
+
+      [output, output.gsub(/\{% if a %\}.*?\{% endif %\}/m, '')].each do |html|
+        assert_equal html.scan('<table').size, html.scan('</table>').size, source
+      end
+    end
+  end
+
+  def test_the_outlook_table_stays_within_one_the_author_wrote
+    output = render('<container><!--[if mso]><table><tr><td><![endif]--><columns>A</columns><!--[if mso]></td></tr></table><![endif]--></container>')
+
+    assert_match(/<table><tr><td><!\[endif\]--><!--\[if mso\]><table/, output)
+    assert_match(%r{</tr></table><!\[endif\]--><!--\[if mso\]></td></tr></table>}, output)
+  end
+
   def test_an_authored_conditional_around_a_column_stays_inside_the_outlook_table
     output = render('<row><!--[if !mso]><!--><columns large="6">A</columns><!--<![endif]--><columns large="6">B</columns></row>')
 

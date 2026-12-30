@@ -4,17 +4,14 @@
 require 'nokogiri'
 require 'sorbet-runtime'
 
-require_relative '../components/base'
 require_relative 'column'
 require_relative 'scope'
 
 module ActiveMail
   class GridLayout
-    # The columns sharing one line: Outlook Word gets one ghost table per line.
+    # The columns sharing one line.
     class Line
       extend T::Sig
-
-      GHOST_CLOSE = '[if mso]></tr></table><![endif]'
 
       class << self
         extend T::Sig
@@ -48,21 +45,11 @@ module ActiveMail
       sig { returns(Node) }
       def first = @nodes.fetch(0)
 
-      sig { returns(Node) }
-      def last = @nodes.fetch(-1)
-
       sig { params(scope: Scope).returns(T::Array[Column]) }
       def columns(scope)
         @nodes.zip(shares).map do |node, share|
-          Column.new(node, T.must(share), scope, first: node == first, last: node == last)
+          Column.new(node, T.must(share), scope, first: node == first, last: node == @nodes.last)
         end
-      end
-
-      sig { params(from: Node, to: Node, width: Integer).void }
-      def wrap_in_ghost_table(from, to, width)
-        opening = "[if mso]><table #{Components::Base::TABLE_RESET} width=\"#{width}\"><tr><![endif]"
-        from.add_previous_sibling(Nokogiri::XML::Comment.new(from.document, opening))
-        to.add_next_sibling(Nokogiri::XML::Comment.new(to.document, GHOST_CLOSE))
       end
 
       private
