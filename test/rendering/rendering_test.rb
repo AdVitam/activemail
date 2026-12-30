@@ -1,0 +1,200 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require 'support/scss_compiler'
+require_relative 'browser'
+
+# The markup tests cannot see a wrapped line or a column that stops short of the screen edge: these measure them.
+class RenderingTest < ActiveMailTest
+  DESKTOP = 1000
+  MOBILE = 375
+  CONTAINER = 600
+  GUTTER = 16
+  PANEL_PADDING = 16
+  INFO_BOX_BORDER = 5
+  # Column widths are floored to a whole pixel.
+  ROUNDING = 1
+
+  SAMPLES = {
+    halves: '<row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
+    thirds: '<row><columns large="4" id="a">a</columns><columns large="4" id="b">b</columns><columns large="4" id="c">c</columns></row>',
+    remainder: '<row><columns large="8" id="a">a</columns><columns id="b">b</columns></row>',
+    five: "<row>#{%w[a b c d e].map { |id| %(<columns id="#{id}">#{id}</columns>) }.join("\n")}</row>",
+    small_thirds: "<row>#{%w[a b c].map { |id| %(<columns small="4" large="4" id="#{id}">#{id}</columns>) }.join}</row>",
+    small_quote: '<row><columns small="1" large="2" id="a"></columns><columns small="10" large="8" id="b">b</columns>' \
+                 '<columns small="1" large="2" id="c"></columns></row>',
+    collapse: '<row class="collapse"><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>',
+    middle: '<row><columns large="6" valign="middle" id="a"><spacer size="100"></spacer></columns>' \
+            '<columns large="6" valign="middle" id="b">b</columns></row>',
+    top: '<row><columns large="6" id="a"><spacer size="100"></spacer></columns><columns large="6" id="b">b</columns></row>',
+    visibility: '<row><columns large="6" class="show-for-large" id="a">a</columns>' \
+                '<columns large="6" class="hide-for-large" id="b">b</columns><columns large="6" id="c">c</columns></row>',
+    callout: '<row><columns id="outer"><callout><row><columns large="6" id="a">a</columns>' \
+             '<columns large="6" id="b">b</columns></row></callout></columns></row>',
+    info_box: '<row><columns id="outer"><info-box><row><columns large="6" id="a">a</columns>' \
+              '<columns large="6" id="b">b</columns></row></info-box></columns></row>',
+    spacer: '<row><columns id="a"><spacer size-sm="10" size-lg="40"></spacer></columns></row>',
+    button: '<row><columns><button class="expand" href="https://example.com" id="a">Go</button></columns></row>',
+    # Its first column is widened after delivery.
+    oversized: '<row><columns large="6" id="a">a</columns><columns large="6" id="b">b</columns></row>'
+  }.freeze
+
+  # What each family of clients leaves of the delivered email.
+  CLIENTS = {
+    full: ->(html) { html },
+    # LaPoste, SFR, Gmail with a third-party account.
+    without_style: ->(html) { html.gsub(%r{<style\b.*?</style>}m, '') },
+    # Orange.
+    orange: ->(html) { html.gsub(/(?:box-sizing|border-radius)\s*:[^;"}]*;?/, '').gsub(' role="presentation"', '') }
+  }.freeze
+
+  # Available width of each sample, in the grid that holds the ids listed.
+  DESKTOP_LINES = {
+    halves: [CONTAINER, %w[a b]],
+    thirds: [CONTAINER, %w[a b c]],
+    remainder: [CONTAINER, %w[a b]],
+    five: [CONTAINER, %w[a b c d e]],
+    small_thirds: [CONTAINER, %w[a b c]],
+    small_quote: [CONTAINER, %w[a b c]],
+    collapse: [CONTAINER, %w[a b]],
+    middle: [CONTAINER, %w[a b]],
+    callout: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING), %w[a b]],
+    info_box: [CONTAINER - (2 * GUTTER) - (2 * PANEL_PADDING) - INFO_BOX_BORDER, %w[a b]]
+  }.freeze
+
+  class << self
+    def pages
+      @pages ||= Browser.measure(documents)
+    end
+
+    private
+
+    def documents
+      css = ScssCompiler.compile
+      SAMPLES.each_key.with_object({}) do |sample, documents|
+        html = deliver(sample, css)
+        CLIENTS.keys.product([DESKTOP, MOBILE]) do |client, width|
+          documents["#{sample}-#{client}-#{width}"] = [width, CLIENTS.fetch(client).call(html)]
+        end
+      end
+    end
+
+    def deliver(sample, css)
+      template = "<!DOCTYPE html><html><head><style>#{css}</style></head><body><container>#{SAMPLES.fetch(sample)}</container></body></html>"
+      html = ActiveMail::Inliner::Premailer.new.inline(ActiveMail::Core.new.transpile(template))
+      sample == :oversized ? html.sub(/max-width:\s*300px/, 'max-width:310px') : html
+    end
+  end
+
+  def setup
+    super
+    return if Browser.executable
+
+    message = 'no Chrome in PATH: install one or set CHROME_BIN'
+    ENV['CI'] ? flunk(message) : skip(message)
+  end
+
+  CLIENTS.each_key do |client|
+    DESKTOP_LINES.each do |sample, (available, ids)|
+      define_method("test_#{sample}_fills_one_line_on_desktop_#{client}") do
+        assert_one_line(columns(sample, ids, client: client), available)
+      end
+    end
+
+    SAMPLES.each_key do |sample|
+      [DESKTOP, MOBILE].each do |width|
+        define_method("test_#{sample}_does_not_overflow_#{width}_#{client}") do
+          assert_operator page(sample, client: client, width: width).scroll_width, :<=, width
+        end
+      end
+    end
+  end
+
+  %i[halves thirds remainder five collapse middle].each do |sample|
+    define_method("test_#{sample}_stacks_at_full_width_on_mobile") do
+      assert_stacked columns(sample, DESKTOP_LINES.fetch(sample).last, width: MOBILE), MOBILE
+    end
+  end
+
+  { callout: 2 * PANEL_PADDING, info_box: (2 * PANEL_PADDING) + INFO_BOX_BORDER }.each do |sample, inset|
+    define_method("test_#{sample}_grid_stacks_at_full_width_on_mobile") do
+      assert_stacked columns(sample, %w[a b], width: MOBILE), MOBILE - (2 * GUTTER) - inset
+    end
+  end
+
+  def test_small_columns_stay_side_by_side_on_mobile
+    assert_one_line columns(:small_thirds, %w[a b c], width: MOBILE), MOBILE
+    assert_one_line columns(:small_quote, %w[a b c], width: MOBILE), MOBILE
+    assert_in_delta MOBILE * 10 / 12.0, columns(:small_quote, %w[b], width: MOBILE).first.width, ROUNDING
+  end
+
+  def test_visibility_classes_swap_columns_at_the_breakpoint
+    desktop = widths(:visibility, %w[a b c], width: DESKTOP)
+    mobile = widths(:visibility, %w[a b c], width: MOBILE)
+
+    assert_equal [true, false, true], desktop.map(&:positive?), desktop
+    assert_equal [false, true, true], mobile.map(&:positive?), mobile
+    assert_one_line columns(:visibility, %w[a c]), CONTAINER
+  end
+
+  # Without media queries the mobile column is the one that remains.
+  def test_visibility_keeps_a_single_alternative_without_style
+    assert_equal 0, columns(:visibility, %w[a], client: :without_style).first.width
+    assert_one_line columns(:visibility, %w[b c], client: :without_style), CONTAINER
+  end
+
+  def test_valign_moves_the_shorter_column
+    tall, short = columns(:middle, %w[a b])
+
+    assert_in_delta tall.middle, short.middle, ROUNDING
+    assert_operator short.top, :>, tall.top + 10
+
+    tall, short = columns(:top, %w[a b])
+
+    assert_in_delta tall.top, short.top, ROUNDING
+  end
+
+  def test_responsive_spacer_shows_a_single_height
+    assert_in_delta 40, element(:spacer, 'a').cell.height, ROUNDING
+    assert_in_delta 10, element(:spacer, 'a', width: MOBILE).cell.height, ROUNDING
+  end
+
+  def test_expand_button_fills_the_column
+    CLIENTS.each_key do |client|
+      assert_in_delta CONTAINER - (2 * GUTTER), element(:button, 'a', client: client).cell.width, ROUNDING, client
+      assert_in_delta MOBILE - (2 * GUTTER), element(:button, 'a', client: client, width: MOBILE).cell.width, ROUNDING, client
+    end
+  end
+
+  def test_the_measures_see_a_wrapped_line
+    assert_raises(Minitest::Assertion) { assert_one_line columns(:oversized, %w[a b]), CONTAINER }
+  end
+
+  private
+
+  def page(sample, client: :full, width: DESKTOP)
+    self.class.pages.fetch("#{sample}-#{client}-#{width}")
+  end
+
+  def element(sample, id, **)
+    page(sample, **).elements.fetch(id)
+  end
+
+  def columns(sample, ids, **)
+    ids.map { |id| element(sample, id, **).column }
+  end
+
+  def widths(sample, ids, **)
+    columns(sample, ids, **).map(&:width)
+  end
+
+  def assert_one_line(boxes, available)
+    boxes.each_cons(2) { |left, right| assert_in_delta left.right, right.left, 0.5, "gap or wrapped line: #{boxes.map(&:to_h)}" }
+    assert_in_delta available, boxes.sum(&:width), ROUNDING * boxes.size
+  end
+
+  def assert_stacked(boxes, available)
+    boxes.each { |box| assert_in_delta available, box.width, ROUNDING, boxes.map(&:to_h) }
+    boxes.each_cons(2) { |upper, lower| assert_operator lower.top, :>=, upper.top + upper.height - ROUNDING, boxes.map(&:to_h) }
+  end
+end
