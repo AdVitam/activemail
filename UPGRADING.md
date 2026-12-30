@@ -6,7 +6,8 @@
 gem 'activemail', '~> 3.0'
 ```
 
-Ruby 3.3 or later is required. Compiling the stylesheet needs Dart Sass 1.79 or later. Under Propshaft, run
+Ruby 3.3 or later and Premailer 1.36 or later are required. Compiling the stylesheet
+needs Dart Sass 1.79 or later. Under Propshaft, run
 `rake activemail:tokens:export` again: it now writes
 `app/assets/stylesheets/_activemail_tokens.scss`, and the copy in `activemail/` must
 be deleted: ejected partials would keep reading it.

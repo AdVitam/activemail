@@ -59,6 +59,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - Dart Sass 1.79 or later is required to compile the stylesheet.
 - Ruby 3.3 or later is required: Ruby 3.2 is end-of-life, and current Nokogiri
   and Premailer releases no longer support it.
+- Premailer 1.36 or later is required: earlier releases move an `rgb()` background to
+  `bgcolor`, where browsers read it as an unrelated colour.
 - Ruby 4.1 is part of the test matrix.
 
 ### Fixed
