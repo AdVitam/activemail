@@ -11,7 +11,7 @@ class GuardTest < QualityTest
       <head><meta charset="utf-8"><title>Welcome</title></head>
       <body>
         <table role="presentation"><tr><td>#{'padding ' * 200}</td></tr></table>
-        <img src="logo.png" alt="Logo">
+        <img src="logo.png" alt="Logo" width="120">
       </body>
     </html>
   HTML
@@ -24,6 +24,7 @@ class GuardTest < QualityTest
   def test_rejects_non_positive_thresholds
     assert_raises(ArgumentError) { ActiveMail::Quality::Guard.new(max_bytes: 0) }
     assert_raises(ArgumentError) { ActiveMail::Quality::Guard.new(min_full_doc_bytes: -1) }
+    assert_raises(ArgumentError) { ActiveMail::Quality::Guard.new(max_style_chars: 0) }
   end
 
   def test_rejects_unknown_disable_rule
@@ -265,15 +266,81 @@ class GuardTest < QualityTest
   end
 
   def test_unsupported_color_in_inline_style_is_a_violation
-    ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)'].each do |style|
+    ['color:rgb(0 0 0 / 50%)', 'color:rgba(0,0,0,50%)', 'color:hsl(10 20% 30%)', 'color:color-mix(in srgb, red, blue)', 'color:var(--brand)',
+     'color:rgba(0, 0, 0, 0.5)', 'color:rgb(0 0 0 / 0.5)'].each do |style|
       assert_includes rules(CLEAN_DOC.sub('<img', %(<p style="#{style}">x</p><img))), :unsupported_color, style
     end
   end
 
   def test_supported_colors_pass
-    html = CLEAN_DOC.sub('<img', '<p style="color:#fff;background:rgb(1, 2, 3);border-color:rgba(0,0,0,0.5)">x</p><img')
+    html = CLEAN_DOC.sub('<img', '<p style="color:#fff;background:rgb(1, 2, 3)">x</p><img')
 
     refute_includes rules(html), :unsupported_color
+  end
+
+  def test_unsupported_color_outside_a_style_attribute_passes
+    html = with_styles('.a { color: rgba(0, 0, 0, 0.5); }').sub('<img', '<p>rgba(0, 0, 0, 0.5)</p><img')
+
+    refute_includes rules(html), :unsupported_color
+  end
+
+  def test_data_table_with_its_own_scoped_headers_needs_no_role
+    table = '<table><thead><tr><th scope="col">A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>'
+
+    refute_includes rules(table), :table_role
+    refute_includes rules(table.gsub(%r{</?t(?:head|body)>}, '')), :table_role
+    assert_includes rules(table.sub(' scope="col"', '')), :table_role
+  end
+
+  def test_scoped_headers_of_a_nested_table_do_not_exempt_the_outer_one
+    nested = '<table><tr><td><table><tr><th scope="row">A</th></tr></table></td></tr></table>'
+
+    assert_equal ['1 <table> missing role="presentation" (layout) or th[scope] (data)'], messages(nested, :table_role)
+  end
+
+  def test_layout_table_nested_in_a_data_table_still_needs_its_role
+    nested = '<table><tr><th scope="row"><table><tr><td>A</td></tr></table></th></tr></table>'
+
+    assert_equal 1, messages(nested, :table_role).size
+  end
+
+  def test_img_without_a_width_in_pixels_violates
+    ['', 'width=""', 'width="100%"', 'width="auto"', 'width="120px"'].each do |width|
+      html = CLEAN_DOC.sub('width="120"', width)
+
+      assert_match(/\A1 <img> .*logo\.png\z/, messages(html, :img_width).first, width)
+    end
+  end
+
+  def test_img_with_a_width_in_pixels_passes
+    refute_includes rules(CLEAN_DOC), :img_width
+  end
+
+  def test_style_blocks_are_measured_together
+    limit = ActiveMail::Quality::Guard::DEFAULT_MAX_STYLE_CHARS
+    half = 'a' * (limit / 2)
+
+    refute_includes rules(with_styles(half, half)), :head_style_size
+    assert_includes rules(with_styles(half, half, 'a')), :head_style_size
+  end
+
+  def test_style_size_threshold_is_configurable_and_counts_characters
+    guard = ActiveMail::Quality::Guard.new(max_style_chars: 4)
+
+    assert guard.valid?(with_styles('éééé'))
+    assert_equal [:head_style_size], guard.violations(with_styles('ééééé')).map(&:rule)
+  end
+
+  def test_adjacent_braces_in_any_style_block_violate
+    html = with_styles('a { b: c }', '@media print{a{b:c}}')
+
+    assert_equal [:adjacent_braces], rules(html)
+    assert_match(/\A1 <style>/, messages(html, :adjacent_braces).first)
+  end
+
+  def test_separated_braces_and_placeholders_are_not_adjacent_braces
+    refute_includes rules(with_styles("@media print { a { b: c } }\n@media print {a{b:c}\n}")), :adjacent_braces
+    refute_includes rules(CLEAN_DOC.sub('<img', '{{name}}<img')), :adjacent_braces
   end
 
   def test_html_entities_in_the_text_part_are_a_violation
@@ -419,6 +486,14 @@ class GuardTest < QualityTest
   end
 
   private
+
+  def with_styles(*blocks)
+    CLEAN_DOC.sub('</head>') { "#{blocks.map { |css| "<style>#{css}</style>" }.join}</head>" }
+  end
+
+  def messages(html, rule)
+    @guard.violations(html).select { |violation| violation.rule == rule }.map(&:message)
+  end
 
   def message_rules(mail)
     @guard.violations(mail).map(&:rule)

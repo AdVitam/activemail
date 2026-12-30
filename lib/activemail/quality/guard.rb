@@ -28,15 +28,22 @@ module ActiveMail
       DISABLEABLE = BuiltinRules::NAMES
       # Gmail clips messages past ~102KB.
       DEFAULT_MAX_BYTES = 102_400
+      # Gmail drops the <style> blocks past 16,384 characters in total.
+      DEFAULT_MAX_STYLE_CHARS = 16_384
       # A full HTML document smaller than this carries no real layout and is suspect.
       DEFAULT_MIN_FULL_DOC_BYTES = 1_024
       NO_SKIP = T.let([].freeze, T::Array[Symbol])
 
-      sig { params(max_bytes: Integer, min_full_doc_bytes: Integer, disable: T::Array[Symbol], rules: T::Array[Rule]).void }
-      def initialize(max_bytes: DEFAULT_MAX_BYTES, min_full_doc_bytes: DEFAULT_MIN_FULL_DOC_BYTES, disable: [], rules: [])
-        all = assemble_rules(BuiltinRules.new(max_bytes: max_bytes, min_full_doc_bytes: min_full_doc_bytes), disable, rules)
-        @html_rules = T.let(all.select { |rule| rule.level == :html }, T::Array[Rule])
-        @message_rules = T.let(all.select { |rule| rule.level == :message }, T::Array[Rule])
+      sig do
+        params(max_bytes: Integer, min_full_doc_bytes: Integer, max_style_chars: Integer, disable: T::Array[Symbol], rules: T::Array[Rule]).void
+      end
+      def initialize(max_bytes: DEFAULT_MAX_BYTES, min_full_doc_bytes: DEFAULT_MIN_FULL_DOC_BYTES,
+                     max_style_chars: DEFAULT_MAX_STYLE_CHARS, disable: [], rules: [])
+        builtin = BuiltinRules.new(max_bytes: max_bytes, min_full_doc_bytes: min_full_doc_bytes, max_style_chars: max_style_chars)
+        all = assemble_rules(builtin, disable, rules)
+        html_rules, message_rules = all.partition { |rule| rule.level == :html }
+        @html_rules = T.let(html_rules, T::Array[Rule])
+        @message_rules = T.let(message_rules, T::Array[Rule])
         # A disabled built-in rule stays a known name: exempting a preview from it is harmless, not a typo.
         @rule_names = T.let((DISABLEABLE + rules.map(&:name)).freeze, T::Array[Symbol])
       end

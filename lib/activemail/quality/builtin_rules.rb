@@ -6,6 +6,7 @@ require 'sorbet-runtime'
 
 require_relative '../libxml'
 require_relative 'builtin_message_rules'
+require_relative 'builtin_style_rules'
 require_relative 'preview_renderer'
 require_relative 'rule'
 
@@ -16,9 +17,9 @@ module ActiveMail
 
       NAMES = T.let(
         %i[
-          max_bytes parse_error table_role img_alt lang min_full_doc_bytes translation_missing single_root
+          max_bytes parse_error table_role img_alt img_width lang min_full_doc_bytes translation_missing single_root
           translation_missing_text html_part_present text_part_present text_part_plain
-          title anchor_href placeholder unsupported_color text_entities
+          title anchor_href placeholder text_entities head_style_size adjacent_braces unsupported_color
         ].freeze,
         T::Array[Symbol]
       )
@@ -26,22 +27,24 @@ module ActiveMail
       MISSING_TRANSLATION = /translation[ _]missing/i
       # An unresolved `{{variable}}` of a user-editable template; public so a host can refuse it before sending.
       PLACEHOLDER = /\{\{[^{}]+\}\}/
-      # Clients drop or mangle these CSS color forms in a style attribute.
-      UNSUPPORTED_COLOR = /rgba?\([^)]*%[^)]*\)|hsla?\(|color-mix\(|\bvar\(/i
+      # A data table announces its headers; any other table is layout.
+      UNMARKED_TABLE = '//table[not(@role="presentation") and not(tr/th[@scope]) and not(*/tr/th[@scope])]'
       HTML_ENTITY = /&(?:[a-z][a-z0-9]*|#\d+|#x\h+);/i
       STYLE_AND_SCRIPT = %r{<(style|script)\b[\s\S]*?</\1\s*>}i
+      PIXELS = /\A\d+\z/
       ROOTS = T.let({ html: /<html[\s>]/i, body: /<body[\s>]/i }.freeze, T::Hash[Symbol, Regexp])
 
-      sig { params(max_bytes: Integer, min_full_doc_bytes: Integer).void }
-      def initialize(max_bytes:, min_full_doc_bytes:)
+      sig { params(max_bytes: Integer, min_full_doc_bytes: Integer, max_style_chars: Integer).void }
+      def initialize(max_bytes:, min_full_doc_bytes:, max_style_chars:)
         # A non-positive threshold would silently disable (or invert) a check.
         @max_bytes = T.let(::ActiveMail.positive_integer!(:max_bytes, max_bytes), Integer)
         @min_full_doc_bytes = T.let(::ActiveMail.positive_integer!(:min_full_doc_bytes, min_full_doc_bytes), Integer)
+        @style_rules = T.let(BuiltinStyleRules.new(max_style_chars: max_style_chars), BuiltinStyleRules)
       end
 
       sig { returns(T::Array[Rule]) }
       def rules
-        structure_rules + content_rules + BuiltinMessageRules.new.rules
+        structure_rules + content_rules + @style_rules.rules + BuiltinMessageRules.new.rules
       end
 
       private
@@ -55,8 +58,8 @@ module ActiveMail
           Rule.html(:parse_error) { |doc, _html| parse_error_message(doc) },
           Rule.html(:table_role) { |doc, _html| table_role_message(doc) },
           Rule.html(:img_alt) { |doc, _html| img_alt_message(doc) },
-          Rule.html(:anchor_href) { |doc, _html| anchor_href_message(doc) },
-          Rule.html(:unsupported_color) { |doc, html| unsupported_color_message(doc, html) }
+          Rule.html(:img_width) { |doc, _html| img_width_message(doc) },
+          Rule.html(:anchor_href) { |doc, _html| anchor_href_message(doc) }
         ]
       end
 
@@ -89,31 +92,29 @@ module ActiveMail
 
       sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
       def table_role_message(doc)
-        offenders = doc.css('table').count { |table| table['role'] != 'presentation' }
-        %(#{offenders} <table> missing role="presentation") unless offenders.zero?
+        offenders = doc.xpath(UNMARKED_TABLE).size
+        %(#{offenders} <table> missing role="presentation" (layout) or th[scope] (data)) unless offenders.zero?
       end
 
       sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
       def img_alt_message(doc)
-        offenders = doc.css('img').count { |img| !img.key?('alt') }
+        offenders = doc.xpath('//img[not(@alt)]').size
         "#{offenders} <img> missing an alt attribute" unless offenders.zero?
+      end
+
+      sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
+      def img_width_message(doc)
+        offenders = doc.xpath('//img').reject { |img| img['width'].to_s.match?(PIXELS) }
+        return if offenders.empty?
+
+        "#{offenders.size} <img> without a width in pixels (Outlook uses the size of the file): " \
+          "#{offenders.first(3).map { |img| img['src'].to_s[0, 80] }.join(', ')}"
       end
 
       sig { params(doc: Nokogiri::XML::Document).returns(T.nilable(String)) }
       def anchor_href_message(doc)
         offenders = doc.css('a').count { |anchor| anchor['href'].to_s.strip.empty? }
         "#{offenders} <a> without a href" unless offenders.zero?
-      end
-
-      # The raw-string pre-check keeps the per-node scan off the common, clean path.
-      sig { params(doc: Nokogiri::XML::Document, html: String).returns(T.nilable(String)) }
-      def unsupported_color_message(doc, html)
-        return unless html.match?(UNSUPPORTED_COLOR)
-
-        offenders = doc.xpath('//*[@style]').filter_map { |node| node['style'].to_s[UNSUPPORTED_COLOR] }
-        return if offenders.empty?
-
-        "#{offenders.size} inline style(s) use a color clients ignore (rgb(%), hsl, color-mix, var()): #{offenders.uniq.first(3).join(', ')}"
       end
 
       sig { params(html: String).returns(T.nilable(String)) }
