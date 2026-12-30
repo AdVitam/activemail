@@ -39,8 +39,10 @@ ActiveMail.configure do |config|
   #   color: { primary: "#2a9d8f", secondary_text: "#0f4447" },
   #   radius: { button: "6px", box: "8px" }
   # )
-
-  # Register components (built-ins like ActiveMail::Components::Cta, or your own
-  # Components::* from `rails g activemail:component`).
-  # config.register_component "cta", ActiveMail::Components::Cta
 end
+
+# Register your own components (`rails g activemail:component PromoBox`). Rails reloads them:
+# an initializer can only refer to them inside `to_prepare`.
+# Rails.application.config.to_prepare do
+#   ActiveMail.configuration.register_component "promo-box", Components::PromoBox
+# end

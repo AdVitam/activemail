@@ -77,6 +77,8 @@ Breaking changes: see [UPGRADING.md](UPGRADING.md).
 - `size` applies where a `<spacer>` with only `size-sm` or `size-lg` left no gap.
 - The generators answer to `activemail:install` and so on, as documented, and no longer
   to `active_mail:`.
+- The component generator and the README register a component inside `to_prepare`: the
+  documented line stopped the application from booting.
 - `<h-line>` draws its border on the cell, not on the table.
 - `<info-box>` no longer adds its border and padding to the cells nested in it.
 - Columns nested in a `<callout>` or an `<info-box>` fit inside its padding, and stay side

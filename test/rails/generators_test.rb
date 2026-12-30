@@ -168,14 +168,14 @@ class ComponentGeneratorTest < Rails::Generators::TestCase
     assert_includes content, 'def transform(node, inner)'
     assert_includes content, '# typed: false'
     refute_includes content, 'extend T::Sig'
-    assert_includes output, 'config.register_component "cta", Components::Cta'
+    assert_includes output, 'ActiveMail.configuration.register_component "cta", Components::Cta'
   end
 
   def test_multiword_name_kebab_cases_the_tag
     run_generator ['SocialLinks']
 
     content = file_content('app/mailers/components/social_links.rb')
-    assert_includes content, 'config.register_component "social-links", Components::SocialLinks'
+    assert_includes content, '  #     ActiveMail.configuration.register_component "social-links", Components::SocialLinks'
     assert_includes content, 'root_attributes(node, classes: "social-links")'
   end
 end

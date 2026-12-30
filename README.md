@@ -74,9 +74,12 @@ ActiveMail.configure do |config|
 
   # Design tokens (see below).
   config.tokens.color :primary, '#2a9d8f'
+end
 
-  # Custom components (see "Custom components").
-  config.register_component 'divider', Divider
+# Custom components (see "Custom components"). Rails reloads them: an initializer
+# can only refer to them inside `to_prepare`.
+Rails.application.config.to_prepare do
+  ActiveMail.configuration.register_component 'divider', Divider
 end
 ```
 
@@ -411,9 +414,10 @@ class Divider < ActiveMail::Components::TableComponent
     %(<table#{root_attributes(node, classes: 'divider', layout_style: 'width:100%;')} #{TABLE_RESET}><tbody><tr><td>#{inner}</td></tr></tbody></table>)
   end
 end
-
-ActiveMail.configuration.register_component('divider', Divider)
 ```
+
+Register it in `config/initializers/activemail.rb`, inside a `to_prepare` block (see
+"Configuration").
 
 `root_attributes` emits the merged `class`, the merged `style` and every
 pass-through attribute; override `consumed_attributes` to list the attributes
